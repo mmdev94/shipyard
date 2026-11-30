@@ -442,7 +442,7 @@ const STORE_KEEP = `      # the copy kept for a deploy that finds the app down; 
       - name: Keep a copy of the app's data
         if: \${{ !cancelled() }}
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shipyard-store-data
           path: \${{ runner.temp }}/store-data.json
