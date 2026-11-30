@@ -153,8 +153,8 @@ function SideBySide() {
           alternately from the same place. ms.computer was {first ? 'faster' : 'slower'} at the median, and faster in {Math.round((p.msFaster ?? 0) * p.runs)} of {p.runs} run{p.runs === 1 ? '' : 's'}. Once connected, the servers
           answered in {secs(p.ms.wait50)} vs {secs(p.other.wait50)}.
           {p.ms.failed + p.other.failed > 0 && ` Failed checks: ${p.ms.failed} vs ${p.other.failed}.`}{' '}
-          <strong>Where it’s measured matters:</strong> the probe runs inside GitHub’s own cloud, next door to GitHub Pages, which favours Pages — and ms.computer is still in
-          its prelaunch mode, served from one origin before miners take over. Race them from your browser to see it from where you are.
+          <strong>Where it’s measured matters:</strong> the probe runs inside GitHub’s own cloud, next door to GitHub Pages, which favours Pages. Race them from your
+          browser to see it from where you are.
         </>
       }
     >
