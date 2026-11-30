@@ -7,11 +7,12 @@
 // does, and the store at /_store. store.config.json names the app and its
 // collections.
 
-import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pipeline } from 'node:stream'
+import { gzipSync } from 'node:zlib'
 import { createStore, readConfig } from './server.mjs'
 
 export { readConfig }
@@ -25,6 +26,19 @@ const TYPES = {
 
 export function staticSite(dir) {
   const root = realpathSync(dir)
+  // Text is sent compressed, and each file is compressed once.
+  const zipped = new Map()
+  let zippedBytes = 0
+  const zip = (f, etag) => {
+    const key = `${f.path} ${etag}`
+    if (!zipped.has(key)) {
+      const gz = gzipSync(readFileSync(f.path))
+      if (zippedBytes + gz.length > 32 * 1024 * 1024) return null
+      zippedBytes += gz.length
+      zipped.set(key, gz)
+    }
+    return zipped.get(key)
+  }
   const file = (p) => {
     try {
       const real = realpathSync(p)
@@ -54,8 +68,16 @@ export function staticSite(dir) {
     const f = hit ?? file(join(root, '404.html'))
     if (!f) return void res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
     const etag = `"${f.st.size.toString(16)}-${Math.floor(f.st.mtimeMs).toString(16)}"`
-    const head = { 'content-type': TYPES[extname(f.path).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-cache', etag, 'x-content-type-options': 'nosniff' }
+    const head = { 'content-type': TYPES[extname(f.path).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-cache', etag, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', vary: 'accept-encoding' }
     if (hit && req.headers['if-none-match'] === etag) return void res.writeHead(304, head).end()
+    const text = /^(text\/|application\/(json|xml|manifest)|image\/svg)/.test(head['content-type'])
+    if (text && f.st.size > 1024 && f.st.size < 8 * 1024 * 1024 && !req.headers.range && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      const gz = zip(f, etag)
+      if (gz) {
+        res.writeHead(hit ? 200 : 404, { ...head, 'content-encoding': 'gzip', 'content-length': gz.length })
+        return void res.end(req.method === 'HEAD' ? undefined : gz)
+      }
+    }
     // One range, as browsers ask for when seeking in media.
     const range = hit && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
     let from = 0

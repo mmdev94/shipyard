@@ -31,17 +31,6 @@ function Sketch({ id }: { id: Template['id'] }) {
         <span className="mt-2 h-6 w-28 bg-accent" />
       </div>
     )
-  if (id === 'wall')
-    return (
-      <div className="grid h-full grid-cols-3 content-center gap-2 bg-[#f3f0e8] px-6">
-        {['h-12', 'h-9', 'h-12', 'h-9', 'h-12', 'h-9'].map((h, i) => (
-          <span key={i} className={`flex flex-col gap-1 border-t-[3px] border-[#f4d35e] bg-white p-1.5 ${h}`}>
-            <span className="h-1.5 w-full rounded bg-ink/60" />
-            <span className="h-1.5 w-2/3 rounded bg-muted/40" />
-          </span>
-        ))}
-      </div>
-    )
   return (
     <div className="flex h-full flex-col justify-center gap-2.5 bg-[#fffdf8] px-6">
       <span className="h-4 w-28 rounded bg-ink" />
@@ -118,7 +107,7 @@ export function NewSite({ initial }: { initial?: string }) {
         </div>
 
         {/* 1 — pick */}
-        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
           {TEMPLATES.map((t) => (
             <button
               key={t.id}

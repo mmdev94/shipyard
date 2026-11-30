@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { SITES } from '../components/Gallery'
+import { LikeButton } from '../components/LikeButton'
 import { useSession } from '../lib/github/client.ts'
+import { siteKey, tally, useLikes, useStore, type Store } from '../lib/likes.ts'
 import { href } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { displayName, loadShowcase, TOPIC, type Listing } from '../lib/showcase'
@@ -62,7 +64,17 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   )
 }
 
-function ListingCard({ l }: { l: Listing }) {
+interface Likes {
+  store: Store | null | undefined
+  count: Map<string, number>
+  mine: Set<string>
+}
+function Like({ url, name, likes, className }: { url: string | null; name: string; likes: Likes; className?: string }) {
+  const site = url && siteKey(url)
+  return site ? <LikeButton store={likes.store} site={site} name={name} count={likes.count.get(site) ?? 0} mine={likes.mine.has(site)} className={className} /> : null
+}
+
+function ListingCard({ l, likes }: { l: Listing; likes: Likes }) {
   const name = displayName(l.repo)
   return (
     <article className="group flex flex-col overflow-hidden border border-line bg-white transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
@@ -86,12 +98,15 @@ function ListingCard({ l }: { l: Listing }) {
               name
             )}
           </h3>
-          {l.viaShipyard && (
+          <Like url={l.url} name={name} likes={likes} className="shrink-0" />
+        </div>
+        {l.viaShipyard && (
+          <div className="mt-1.5">
             <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-accent2">
               auto-deploys
             </span>
-          )}
-        </div>
+          </div>
+        )}
         {l.description && <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-muted">{l.description}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 text-[12.5px] text-muted">
           <img src={l.avatar} alt="" className="h-5 w-5 rounded-full border border-line" loading="lazy" />
@@ -154,6 +169,9 @@ export function Showcase() {
   const [listings, setListings] = useState<Listing[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const store = useStore()
+  const items = useLikes(store)
+  const likes = useMemo<Likes>(() => ({ store, ...tally(items) }), [store, items])
 
   useEffect(() => {
     let alive = true
@@ -190,6 +208,12 @@ export function Showcase() {
             {listings && (
               <p className="font-mono mt-4 text-sm text-muted">
                 {listings.length} listed · {live} live
+                {store && items.length > 0 && (
+                  <>
+                    {' · '}
+                    {items.filter((i) => i.value === 1).length} likes, <a href={href.store} className="underline underline-offset-2 hover:text-accent">kept on ms.computer</a>
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -221,7 +245,7 @@ export function Showcase() {
           {shown && shown.length > 0 && (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((l) => (
-                <ListingCard key={`${l.owner}/${l.repo}`} l={l} />
+                <ListingCard key={`${l.owner}/${l.repo}`} l={l} likes={likes} />
               ))}
             </div>
           )}
@@ -234,7 +258,8 @@ export function Showcase() {
           <p className="mt-2 max-w-[60ch] text-muted">Sites we found on ms.computer before the showcase existed. Their makers can tag their repos to join the list above.</p>
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {picks.map((s) => (
-              <a key={s.url} href={s.url} target="_blank" rel="noopener" className="group overflow-hidden border border-line bg-white hover:border-ink/25">
+              <div key={s.url} className="relative flex flex-col border border-line bg-white hover:border-ink/25">
+              <a href={s.url} target="_blank" rel="noopener" className="group flex-1 overflow-hidden">
                 <img src={s.img} alt={`${s.title} preview`} loading="lazy" className="aspect-[4/3] w-full border-b border-line object-cover object-top" />
                 <div className="p-4">
                   <p className="font-semibold group-hover:text-accent">{s.title}</p>
@@ -242,6 +267,8 @@ export function Showcase() {
                   <p className="font-mono mt-2 text-[11px] text-muted">by {s.author} · {s.tag}</p>
                 </div>
               </a>
+              <div className="px-4 pb-4 empty:hidden"><Like url={s.url} name={s.title} likes={likes} /></div>
+              </div>
             ))}
           </div>
         </div>

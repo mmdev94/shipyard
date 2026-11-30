@@ -135,7 +135,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
               Every push to <span className="font-mono text-[0.8em] text-accent">{cfg.branch}</span> goes live.
             </h3>
             <p className="mt-3 max-w-[62ch] text-muted">
-              The build runs in your own GitHub Actions, so the app's secret key stays in your repo. Shipyard has no server.
+              The build runs in your own GitHub Actions, so the app's secret key stays in your repo. Shipyard never gets it.
             </p>
           </div>
         </div>

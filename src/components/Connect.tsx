@@ -64,9 +64,9 @@ export function ConnectGitHub({ owner, title = 'Connect GitHub to deploy in one 
       <h4 className="font-display text-[1.25rem] font-semibold tracking-[-0.02em]">{title}</h4>
       {!compact && (
         <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-muted">
-          GitHub only lets a server finish a normal sign-in, and Shipyard has no server — so you paste a short-lived token
-          instead. It stays in this tab’s memory (no cookies, no storage, gone on refresh), and this page’s security
-          policy only lets it talk to GitHub.
+          GitHub only lets a server finish a normal sign-in, and Shipyard has no sign-in server — so you paste a short-lived
+          token instead. It stays in this tab’s memory (no cookies, no storage, gone on refresh) and is sent only to
+          GitHub’s API. This page’s security policy blocks every host except GitHub and ms.computer sites.
         </p>
       )}
       <ol className="mt-4 space-y-3 text-[15px] text-ink2">

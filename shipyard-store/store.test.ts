@@ -289,6 +289,25 @@ test('a static site is served like ms.computer does, with the store beside it', 
   assert.deepEqual(await get('/..%2f..%2fetc/passwd'), [404, 'nope'])
 })
 
+test('text is sent compressed, once made; the content is the same', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-'))
+  const text = 'export const x = 1\n'.repeat(2000)
+  writeFileSync(join(dir, 'a.js'), text)
+  const server = createServer(staticSite(dir))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  open.servers.push(server)
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/a.js`
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch(url, { headers: { 'accept-encoding': 'gzip' } })
+    assert.equal(r.headers.get('content-encoding'), 'gzip')
+    assert.ok(Number(r.headers.get('content-length')) < text.length / 10)
+    assert.equal(await r.text(), text)
+  }
+  const plain = await fetch(url, { headers: { 'accept-encoding': 'identity' } })
+  assert.equal(plain.headers.get('content-encoding'), null)
+  assert.equal(await plain.text(), text)
+})
+
 test('a health check that half-closes its request still gets the page', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'site-'))
   mkdirSync(join(dir, 'public'))

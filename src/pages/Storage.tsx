@@ -1,9 +1,9 @@
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
-import { StoreSim } from '../components/StoreSim'
+import { StoreLive } from '../components/StoreLive'
 import { href } from '../lib/route'
 import { storeSnippet } from '../lib/store.ts'
-import { STORE_DEMO, STORE_PROOF } from '../lib/storeProof.ts'
+import { STORE_PROOF } from '../lib/storeProof.ts'
 
 // Each limit was measured from inside a running app on 2026-11-30, or is in
 // the CLI's own docs (`mscomputer docs agents`).
@@ -42,29 +42,22 @@ export function Storage() {
             Comments, votes, scores, a guestbook: data that outlives a lost replica and a redeploy, on a platform with no database. One pull request adds it, with no account and no extra service.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            {STORE_DEMO && (
-              <a href={STORE_DEMO} target="_blank" rel="noopener" className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
-                Open the live wall ↗
-              </a>
-            )}
-            <a href={href.home} className="border border-line bg-white px-5 py-3 font-semibold text-ink hover:border-accent hover:text-accent">
+            <a href={href.home} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
               Add it to a repo
-            </a>
-            <a href={href.newSite('wall')} className="border border-line bg-white px-5 py-3 font-semibold text-ink hover:border-accent hover:text-accent">
-              Start from the template
             </a>
           </div>
         </div>
 
         <div className="mt-14">
-          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Try to break it</h2>
-          <p className="mb-5 mt-2 max-w-[64ch] text-muted">A model that follows the store’s rules, running in this page. Visitors reach one random replica at a time, as on ms.computer.</p>
-          <StoreSim />
+          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Shipyard runs on it</h2>
+          <p className="mb-5 mt-2 max-w-[64ch] text-muted">The likes in the showcase are kept in this same storage, by this site’s own replicas on ms.computer. This is them, read and checked by your browser. Every push to Shipyard replaces all three.</p>
+          <StoreLive />
         </div>
 
         {STORE_PROOF.length > 0 && (
           <div className="mt-16">
-            <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Measured on ms.computer</h2>
+            <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Measured on a test app</h2>
+            <p className="mt-2 max-w-[64ch] text-muted">On ms.computer, 30 November 2026: 20 writes with a second browser watching, then two redeploys with notes being written while they ran.</p>
             <dl className="mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
               {STORE_PROOF.map((p) => (
                 <div key={p.label} className="flex flex-col bg-white p-5">

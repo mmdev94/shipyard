@@ -3,9 +3,6 @@
 // machine: 20 writes with a second client watching, then two real redeploys
 // with notes being written while they ran and nobody left to repair anything.
 
-/** The public demo, once it has a permanent address. */
-export const STORE_DEMO: string | null = null
-
 export const STORE_PROOF: { value: string; label: string }[] = [
   { value: '0.4 s', label: 'for a write to be confirmed by all three replicas (median of 20; the slowest took 3.1 s)' },
   { value: '0.4 s', label: 'until another visitor’s page had it (median of 20; the slowest took 0.8 s)' },

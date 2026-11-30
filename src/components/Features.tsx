@@ -2,7 +2,7 @@ import { href } from '../lib/route'
 import { Reveal } from './Reveal'
 
 const FEATURES: { title: string; body: string; link?: [string, string]; isNew?: boolean }[] = [
-  { isNew: true, title: 'Storage', body: 'ms.computer has no database. Shipyard Store gives apps one anyway: comments, votes or scores that survive lost replicas and redeploys, in one pull request.', link: ['How it works', '#/storage'] },
+  { isNew: true, title: 'Storage', body: 'ms.computer has no database. Shipyard Store gives apps one anyway: comments, votes or scores that survive lost replicas and redeploys, in one pull request. Shipyard’s own likes are kept in it.', link: ['See it running', '#/storage'] },
   { isNew: true, title: 'Move my site', body: 'On GitHub Pages, Netlify or Vercel? A move plan says what comes along, and one pull request switches it — redirects and headers included.', link: ['Move a site', '#/move'] },
   { isNew: true, title: 'Jekyll, Hugo, MkDocs, Zola', body: 'Static site generators deploy in one click too: the workflow installs the tool and builds for the site root — GitHub Pages sites included.' },
   { isNew: true, title: 'Python and Go servers', body: 'Flask, FastAPI, Gin, Echo and plain net/http — checked for what trips them up on ms.computer, then deployed and updated on every push.' },
@@ -11,7 +11,7 @@ const FEATURES: { title: string; body: string; link?: [string, string]; isNew?: 
   { isNew: true, title: 'More fixes, one click each', body: 'Start scripts and Procfiles ms.computer accepts, $PORT, deep links in single-page apps, GitHub Pages base paths, SvelteKit and Astro to static — as pull requests.' },
   { title: 'Check any repo', body: 'Every ms.computer rule, a leaked-key scan, and the exact file and line behind each finding. Re-checks itself when you push.', link: ['Try it', '#/'] },
   { title: 'Deploy three ways', body: 'One click with a token that never leaves the tab, a terminal script for the GitHub CLI, or by hand on GitHub’s own pages.' },
-  { title: 'Start from a template', body: 'A page, a React app, a blog or a wall that remembers — in a new repo and live in about three minutes.', link: ['Templates', '#/new'] },
+  { title: 'Start from a template', body: 'A page, a React app or a blog — in a new repo and live in about three minutes.', link: ['Templates', '#/new'] },
   { title: 'Watch every deploy', body: 'Step-by-step progress, the reason in plain words when something fails, and the full log one click away.' },
   { title: 'Roll back', body: 'Every deploy on record; put any earlier commit back live at the same address, in one click.' },
   { title: 'Preview pull requests', body: 'Each pull request gets its own address, updated on every push and gone when it closes.' },
@@ -32,7 +32,7 @@ export function Features() {
               From GitHub to live — and everything after.
             </h2>
             <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">
-              No Shipyard server and no account: it all runs in your browser and your own GitHub Actions.
+              No account: checks and deploys run in your browser and your own GitHub Actions. Shipyard’s only server keeps likes.
             </p>
           </div>
           <a href={href.roadmap} className="shrink-0 border border-accent bg-accent px-5 py-3 font-semibold text-white transition-colors hover:bg-[#7d4ff0]">

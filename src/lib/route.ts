@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// Hash routes keep this a plain static site (no server rewrites needed):
+// Hash routes need no server rewrites:
 //   #/                      home (checker)
 //   #/check/owner/repo      home with that repo checked
 //   #/track/owner/repo      live deploy status

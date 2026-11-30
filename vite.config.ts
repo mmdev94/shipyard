@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 // The page may hold a visitor's GitHub token in memory. This policy is the
-// proof of where it can go: scripts only from this site, and network calls
-// only to GitHub's API, its raw-file host and its Actions log storage.
+// limit on where it can go: scripts only from this site, and network calls
+// only to GitHub (API, raw files, Actions logs) and ms.computer sites.
 // Anyone can read it in the page source or dev tools.
 const CSP = [
   "default-src 'self'",

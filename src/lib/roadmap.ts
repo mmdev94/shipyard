@@ -147,7 +147,7 @@ export const SHIPPED: Shipped[] = [
   {
     date: '2026-11-30',
     title: 'Storage for ms.computer apps',
-    detail: 'ms.computer has no database, so Shipyard Store keeps an app’s data in its three replicas and its visitors’ browsers: signed entries, live updates, replicas refilled by visitors, and a deploy that carries everything into the new version. One pull request adds it; a wall template starts with it.',
+    detail: 'ms.computer has no database, so Shipyard Store keeps an app’s data in its three replicas and its visitors’ browsers: signed entries, live updates, replicas refilled by visitors, and a deploy that carries everything into the new version. One pull request adds it, and Shipyard keeps its own data in it.',
     commits: ['415f6b5', '38cb1bb'],
     link: '#/storage',
   },

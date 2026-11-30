@@ -1,0 +1,5 @@
+{
+  "app": "shipyard",
+  "collections": { "likes": "own" },
+  "admins": []
+}
