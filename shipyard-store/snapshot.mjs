@@ -1,84 +1,144 @@
-// Shipyard Store — carries the data across a redeploy. Run just before one:
+// Shipyard Store — carries the data across a redeploy.
 //
-//   node shipyard-store/snapshot.mjs take https://yourapp.ms.computer store-snapshot.json
-//   node shipyard-store/snapshot.mjs give https://yourapp.ms.computer store-snapshot.json
+//   node shipyard-store/snapshot.mjs take https://yourapp.ms.computer out.json --config store.config.json [--backup saved.json]
+//   node shipyard-store/snapshot.mjs give https://yourapp.ms.computer out.json
 //
-// "take" reads the running app; "give" sends a snapshot back to one. A deploy
-// takes one into the image, then takes another just before the old version
-// goes down and gives it to the new one, so writes made meanwhile come along.
+// "take" reads everything the running replicas hold, checks every signature (a
+// replica runs on someone else's machine), merges it with the last saved copy
+// and writes one file, which server.mjs loads when the new version starts.
+// "give" sends a snapshot to a running app.
 //
-// Asks the running replicas for everything they hold, merges it, checks every
-// signature (a replica runs on someone else's machine) and writes one file
-// that server.mjs loads when the new version starts. If the running app can't
-// be read it exits with an error, so a deploy never quietly drops data; an app
-// that isn't running yet (a first deploy) is fine and writes nothing.
+// take's exit codes: 0 done; 3 the app isn't running, so the saved copy (if
+// any) was used; 1 the app is running but couldn't be read — stop the deploy.
 
+import { webcrypto } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { LIMITS, badShape, idOf, verify, wins } from './core.mjs'
+import { fileURLToPath } from 'node:url'
+import { b64u, LIMITS, REPLICA, badShape, clean, idOf, lowS, signedBytes, verify, wins } from './core.mjs'
+
+globalThis.crypto ??= webcrypto // Node 18
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const MB = 1024 * 1024
 
-export async function takeSnapshot(site, { base = '/_store', replicas = 3, maxPasses = 24, fetch: f = fetch, pause = 250, log = console.log } = {}) {
+/** If checking signatures doesn't work here, nothing would be carried over: better to stop. */
+async function selfTest() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const e = { c: 'a', k: 'a', v: 1, t: 1, by: b64u.enc(await crypto.subtle.exportKey('raw', pair.publicKey)) }
+  e.sig = b64u.enc(lowS(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, signedBytes('a', e))))
+  if (!(await verify('a', e))) throw new Error('this Node version can’t check signatures')
+}
+
+/** Reads a JSON answer, with a cap: a replica may send anything. */
+async function readJson(r, cap = 24 * MB) {
+  const parts = []
+  let n = 0
+  for await (const d of r.body ?? []) {
+    n += d.length
+    if (n > cap) throw new Error('the answer is too large')
+    parts.push(d)
+  }
+  return JSON.parse(Buffer.concat(parts).toString('utf8'))
+}
+
+/**
+ * Everything a running app holds. `none` says it isn't running (or has no
+ * store): that takes every one of several answers, so one replica can't claim
+ * it. Throws when the app is there but can't be read.
+ */
+export async function takeSnapshot(site, { app, modes, backup = null, base = '/_store', replicas = 3, fetch: f = fetch, pause = 250, budgetMs = 240_000, offline = false, log = console.log }) {
+  await selfTest()
   const root = site.replace(/\/+$/, '') + base
+  const until = Date.now() + budgetMs
+  const all = new Map()
+  let refused = 0
+  let bytes = 0
+  async function add(list) {
+    for (const raw of Array.isArray(list) ? list.slice(0, 100_000) : []) {
+      if (badShape(raw, Date.now())) continue
+      const e = clean(raw)
+      const mode = Object.hasOwn(modes, e.c) ? modes[e.c] : null
+      if (!mode) continue
+      const key = `${e.c}/${idOf(mode, e)}`
+      const had = all.get(key)
+      if (had && !wins(e, had)) continue
+      if (!(await verify(app, e))) {
+        refused++
+        continue
+      }
+      const size = JSON.stringify(e).length - (had ? JSON.stringify(had).length : 0)
+      if (bytes + size > 48 * MB) continue
+      bytes += size
+      all.set(key, e)
+    }
+  }
+  if (backup && backup.app === app) await add(backup.entries)
+  const saved = all.size
+  const result = (extra) => ({ app, at: new Date().toISOString(), entries: [...all.values()], saved, ...extra })
+  if (offline) return result({ replicas: 0 })
   const get = async (path) => {
-    let last
-    for (let i = 0; i < 5; i++) {
+    const r = await f(`${root}/${path}`, { signal: AbortSignal.timeout(15_000) })
+    if (!r.ok) throw Object.assign(new Error(`${root}/${path.split('?')[0]} answered ${r.status}`), { status: r.status })
+    const j = await readJson(r)
+    if (!REPLICA.test(j?.id ?? '')) throw new SyntaxError('not a store')
+    return j
+  }
+
+  // Is the store there? Ask until one answer says yes, or all of them say no.
+  let size = 0
+  let others = null
+  const ids = new Set()
+  const gone = []
+  let last = null
+  for (let i = 0; i < 24 && ids.size < replicas; i++) {
+    try {
+      const info = await get('info')
+      if (info.app === app) {
+        ids.add(info.id)
+        size = Math.max(size, Number(info.bytes) || 0)
+      } else others = info.app
+    } catch (e) {
+      last = e
+      if ([404, 421, 503].includes(e.status) || e instanceof SyntaxError) gone.push(e.status ?? 200)
+    }
+    if (!ids.size && i >= 11 && (gone.length === i + 1 || i >= 17)) break
+    if (i > 2) await sleep(pause)
+  }
+  if (!ids.size) {
+    if (others) throw new Error(`the running app calls its store “${String(others).slice(0, 40)}”, but store.config.json says “${app}”. Keep the name, or the data can’t come along`)
+    if (gone.length >= 12 && (!last || [404, 421, 503].includes(last.status) || last instanceof SyntaxError)) return result({ none: gone.at(-1), replicas: 0 })
+    throw last ?? new Error('no answer')
+  }
+
+  // Every entry is in the same one of n parts on every replica; each part is
+  // read until every replica has answered for it. A bad answer is skipped.
+  const n = Math.min(256, Math.max(1, Math.ceil(Math.min(size, 64 * MB) / MB)))
+  const reached = new Set()
+  let thin = 0
+  for (let part = 0; part < n; part++) {
+    const from = new Set()
+    let quiet = 0
+    for (let tries = 0; from.size < replicas && tries < 60 && quiet < 18; tries++) {
+      if (Date.now() > until) throw new Error('reading the app’s data took too long')
       try {
-        const r = await f(`${root}/${path}`, { signal: AbortSignal.timeout(15_000) })
-        if (r.ok) return await r.json()
-        last = Object.assign(new Error(`${root}/${path} answered ${r.status}`), { status: r.status })
-        if (r.status === 404 || r.status === 421) break
+        const r = await get(`export?part=${part}/${n}`)
+        if (r.app !== app || r.tooBig || !Array.isArray(r.entries)) throw new Error('not an export')
+        quiet = from.has(r.id) ? quiet + 1 : 0
+        if (from.has(r.id)) continue
+        await add(r.entries)
+        from.add(r.id)
+        reached.add(r.id)
       } catch (e) {
         last = e
-        if (e instanceof SyntaxError) break
+        quiet++
+        await sleep(pause)
       }
-      await sleep(pause * 2 ** i)
     }
-    throw last
+    if (!from.size) throw last ?? new Error('no answer')
+    if (from.size < Math.min(replicas, ids.size)) thin++
   }
-  let info
-  try {
-    info = await get('info')
-  } catch (e) {
-    // 421/503: ms.computer says no app is running there. 404: the running
-    // version doesn't have the store yet.
-    if ([404, 421, 503].includes(e.status)) return { entries: [], none: e.status }
-    if (e instanceof SyntaxError) return { entries: [], none: 200 } // an app that answers every path with a page
-    throw e
-  }
-  if (!info?.app || !info.collections) return { entries: [], none: 404 } // something else answers here (a page for every path)
-  const modes = Object.fromEntries(Object.entries(info.collections).map(([c, x]) => [c, x.mode]))
-  const all = new Map()
-  const ids = new Map()
-  let refused = 0
-  let quiet = 0
-  for (let pass = 0; pass < maxPasses; pass++) {
-    let news = 0
-    let after = ''
-    for (let n = 0; n < 1000; n++) {
-      const r = await get(`export?after=${encodeURIComponent(after)}`)
-      ids.set(r.id, (ids.get(r.id) ?? 0) + 1)
-      for (const e of r.entries) {
-        if (!modes[e?.c] || badShape(e, Date.now())) continue
-        const key = `${e.c}/${idOf(modes[e.c], e)}`
-        const had = all.get(key)
-        if (had && !wins(e, had)) continue
-        if (!(await verify(info.app, e))) {
-          refused++
-          continue
-        }
-        all.set(key, e)
-        news++
-      }
-      if (r.next === null) break
-      after = r.next
-    }
-    quiet = news ? 0 : quiet + 1
-    if (ids.size >= replicas && quiet >= 2) break
-    await sleep(pause)
-  }
-  log(`Read ${all.size} entries from ${ids.size} replica${ids.size === 1 ? '' : 's'}${refused ? `; left out ${refused} with a bad signature` : ''}.`)
-  return { app: info.app, at: new Date().toISOString(), replicas: ids.size, entries: [...all.values()] }
+  log(`Read ${all.size} entries from ${reached.size} replica${reached.size === 1 ? '' : 's'}${refused ? `; left out ${refused} with a bad signature` : ''}${thin ? `; ${thin} of ${n} parts came from fewer replicas than are running` : ''}.`)
+  return result({ replicas: reached.size, refused })
 }
 
 /** Sends entries to every replica of a running app: until each distinct one seen has taken them all. */
@@ -102,8 +162,8 @@ export async function giveSnapshot(site, snap, { base = '/_store', replicas = 3,
     for (let n = 0; acked.size < replicas && (Date.now() < until || (n < maxTries && quiet < 12)); n++) {
       try {
         const r = await f(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entries: group }), signal: AbortSignal.timeout(15_000) })
-        const j = r.ok ? await r.json() : null
-        if (!j?.id || j.refused?.some((x) => x.retry)) await sleep(pause * 4)
+        const j = r.ok ? await readJson(r, MB) : null
+        if (!REPLICA.test(j?.id ?? '') || j.refused?.some((x) => x.retry)) await sleep(pause * 4)
         else {
           quiet = acked.has(j.id) ? quiet + 1 : 0
           acked.add(j.id)
@@ -122,29 +182,81 @@ export async function giveSnapshot(site, snap, { base = '/_store', replicas = 3,
   return { given, replicas: reached.size }
 }
 
-if (process.argv[1] && import.meta.url === new URL('file://' + realpathSync(process.argv[1])).href) {
-  const [what, site, out = 'store-snapshot.json', already] = process.argv.slice(2)
-  if (!/^(take|give)$/.test(what ?? '') || !/^https?:\/\//.test(site ?? '')) {
-    console.error('usage: node shipyard-store/snapshot.mjs take|give https://yourapp.ms.computer [store-snapshot.json] [a snapshot the app already has]')
-    process.exit(2)
-  }
+const readFile = (p) => {
   try {
-    if (what === 'give') {
-      const read = (p) => (p && existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : { entries: [] })
-      const had = new Set(read(already).entries.map((e) => e.sig))
-      const entries = read(out).entries.filter((e) => !had.has(e.sig))
-      // four: the temporary copy and the three replicas
-      if (entries.length) await giveSnapshot(site, { entries }, { replicas: 4, waitMs: 240_000 })
-      else console.log('Nothing was written while this version was being built.')
-      process.exit(0)
-    }
-    const snap = await takeSnapshot(site)
-    if (snap.none) {
-      console.log(`Nothing to carry over: ${site} answered ${snap.none} (no store is running there yet).`)
-      if (existsSync(out)) console.log(`Keeping the ${out} that’s already here (${JSON.parse(readFileSync(out, 'utf8')).entries?.length ?? 0} entries).`)
-    } else writeFileSync(out, JSON.stringify(snap))
-  } catch (e) {
-    console.error(`Couldn’t ${what === 'give' ? 'give the data back' : 'read the running app’s data'}: ${e.message}`)
-    process.exit(1)
+    const x = p && existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null
+    return Array.isArray(x?.entries) ? x : null
+  } catch {
+    return null
   }
 }
+
+const readModes = (path) => {
+  const c = JSON.parse(readFileSync(path, 'utf8'))
+  return { app: c.app, modes: Object.fromEntries(Object.entries(c.collections).map(([k, m]) => [k, m?.mode ?? m])) }
+}
+
+async function cli(args) {
+  const flag = (name) => {
+    const i = args.indexOf(name)
+    return i < 0 ? null : args.splice(i, 2)[1]
+  }
+  const config = flag('--config') ?? 'store.config.json'
+  const backup = readFile(flag('--backup'))
+  const baked = readFile(flag('--baked'))
+  const [what, site, out] = args
+  if (what === 'check' && site && out) {
+    // A saved copy on its own: keep what's properly signed.
+    try {
+      const { app, modes } = readModes(config)
+      const snap = await takeSnapshot('https://offline.invalid', { app, modes, backup: readFile(site), offline: true })
+      writeFileSync(out, JSON.stringify(snap))
+      console.log(`${snap.entries.length} entries in the saved copy.`)
+      return 0
+    } catch (e) {
+      console.error(e.message)
+      return 1
+    }
+  }
+  if (!/^(take|give)$/.test(what ?? '') || !/^https?:\/\//.test(site ?? '') || !out) {
+    console.error('usage: node shipyard-store/snapshot.mjs take|give https://yourapp.ms.computer file.json [--config store.config.json] [--backup saved.json]')
+    return 2
+  }
+  try {
+    if (what === 'take') {
+      const snap = await takeSnapshot(site, { ...readModes(config), backup })
+      writeFileSync(out, JSON.stringify(snap))
+      if (!snap.none) return 0
+      console.log(`The app isn’t running (it answered ${snap.none}). ${snap.saved ? `Using the copy saved by an earlier deploy: ${snap.saved} entries.` : 'There’s no saved copy of its data.'}`)
+      return 3
+    }
+    const snap = readFile(out)
+    if (!snap) {
+      console.log(`No ${out} to give.`)
+      return 0
+    }
+    // Skip it when the new version says it started with all of this.
+    const had = new Set((baked?.entries ?? []).map((e) => e.sig))
+    if (snap.entries.every((e) => had.has(e.sig))) {
+      const info = await fetch(`${site.replace(/\/+$/, '')}/_store/info`, { signal: AbortSignal.timeout(15_000) }).then((r) => r.json()).catch(() => null)
+      if (info?.fromSnapshot >= snap.entries.length) {
+        console.log(`The new version started with all ${snap.entries.length} entries, and nothing was written while it was built.`)
+        return 0
+      }
+    }
+    // four: the temporary copy and the three replicas
+    await giveSnapshot(site, snap, { replicas: 4, waitMs: 240_000 })
+    return 0
+  } catch (e) {
+    console.error(`Couldn’t ${what === 'give' ? 'give the data back' : 'read the running app’s data'}: ${e.message}`)
+    return 1
+  }
+}
+
+let main = false
+try {
+  main = realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+} catch {
+  // imported
+}
+if (main) process.exit(await cli(process.argv.slice(2)))

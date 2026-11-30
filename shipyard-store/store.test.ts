@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -108,7 +108,7 @@ test('in an "own" collection nobody can change or fake someone else’s entry', 
   await (await b.put('notes', 'k', { text: 'theirs' })).saved
   assert.deepEqual(held(reps[0]), ['mine', 'theirs'])
   const e = { ...[...reps[0].store.data.get('notes').values()][0].e, v: { text: 'forged' } }
-  const r = await fetch(reps[0].url + '/_store/push', { method: 'POST', body: JSON.stringify({ entries: [{ ...e, t: e.t + 1 }, { ...e, o: 'x', m: true }] }) })
+  const r = await fetch(reps[0].url + '/_store/push', { method: 'POST', body: JSON.stringify({ entries: [{ ...e, t: e.t + 1 }, { ...e, o: e.by, m: true }] }) })
   const j: any = await r.json()
   assert.equal(j.changed, 0)
   assert.deepEqual(j.refused.map((x: any) => x.why), ['the signature doesn’t match', 'not allowed'])
@@ -233,7 +233,7 @@ test('a redeploy: the snapshot carries everything into new, empty servers', asyn
   // One more that reached only one replica before the deploy.
   const b = await client([reps[2]], { replicas: 1 })
   await (await b.put('notes', 'late', { text: 'late' })).saved
-  const snap = await takeSnapshot('https://x', { fetch: route(reps), pause: 1, log: () => {} })
+  const snap = await takeSnapshot('https://x', { app: 'demo', modes: MODES, fetch: route(reps), pause: 1, log: () => {} })
   assert.equal(snap.replicas, 3)
   assert.equal(snap.entries.length, 32)
   const file = join(mkdtempSync(join(tmpdir(), 'store-')), 'snap.json')
@@ -252,7 +252,7 @@ test('a snapshot leaves out what a replica made up', async () => {
   await (await a.put('notes', 'k', { text: 'real' })).saved
   const real = [...reps[0].store.data.get('notes').values()][0].e
   reps[0].store.merge({ ...real, v: { text: 'fake' }, t: real.t + 5 })
-  const snap = await takeSnapshot('https://x', { fetch: route(reps), pause: 1, log: () => {} })
+  const snap = await takeSnapshot('https://x', { app: 'demo', modes: MODES, fetch: route(reps), pause: 1, log: () => {} })
   assert.deepEqual(snap.entries.map((e: any) => e.v.text), ['real'])
 })
 
@@ -260,7 +260,7 @@ test('writes made while a deploy builds come along: the last snapshot is given t
   const old = await cluster()
   const a = await client(old)
   await (await a.put('notes', 'k', { text: 'mid-build' })).saved
-  const snap = await takeSnapshot('https://x', { fetch: route(old), pause: 1, log: () => {} })
+  const snap = await takeSnapshot('https://x', { app: 'demo', modes: MODES, fetch: route(old), pause: 1, log: () => {} })
   const fresh = await cluster()
   assert.deepEqual(await giveSnapshot('https://x', snap, { fetch: route(fresh), pause: 1, log: () => {} }), { given: 1, replicas: 3 })
   for (const r of fresh) assert.deepEqual(held(r), ['mid-build'])
@@ -309,12 +309,200 @@ test('a health check that half-closes its request still gets the page', async ()
 })
 
 test('a snapshot: nothing running is fine, an unreadable app is an error', async () => {
+  const take = (f: any, over: any = {}) => takeSnapshot('https://x', { app: 'demo', modes: MODES, fetch: f, pause: 1, log: () => {}, ...over })
   const answer = (status: number) => async () => new Response('no', { status })
-  assert.equal((await takeSnapshot('https://x', { fetch: answer(503), pause: 1 })).none, 503)
-  assert.equal((await takeSnapshot('https://x', { fetch: answer(421), pause: 1 })).none, 421)
-  assert.equal((await takeSnapshot('https://x', { fetch: async () => new Response('<h1>hi</h1>'), pause: 1 })).none, 200)
-  await assert.rejects(takeSnapshot('https://x', { fetch: answer(502), pause: 1 }), /502/)
-  await assert.rejects(takeSnapshot('https://x', { fetch: async () => Promise.reject(new Error('network')), pause: 1 }), /network/)
+  assert.equal((await take(answer(503))).none, 503)
+  assert.equal((await take(answer(421))).none, 421)
+  assert.equal((await take(async () => new Response('<h1>hi</h1>'))).none, 200)
+  await assert.rejects(take(answer(502)), /502/)
+  await assert.rejects(take(async () => Promise.reject(new Error('network'))), /network/)
+  // a few bad answers in a row aren't "not running"
+  const reps = await cluster()
+  const a = await client(reps)
+  await (await a.put('notes', 'k', { text: 'kept' })).saved
+  let n = 0
+  const shaky = (p: string, i?: any) => (n++ < 6 ? Promise.resolve(new Response('', { status: 503 })) : route(reps)(p, i))
+  assert.equal((await take(shaky)).entries.length, 1)
+  // down, but an earlier deploy saved a copy
+  const backup = await take(route(reps))
+  assert.equal((await take(answer(503), { backup })).entries.length, 1)
+  await assert.rejects(take(route(reps), { app: 'renamed' }), /calls its store “demo”/)
+})
+
+// ── one replica out of three is hostile ──────────────────────────────────────
+/** A fetch where replica 0 answers whatever `evil` makes of it. */
+const withEvil = (reps: Replica[], evil: (path: string, body: any, init?: any) => any) => async (path: string, init?: any) => {
+  const i = Math.floor(Math.random() * reps.length)
+  const p = path.replace(/^https?:\/\/[^/]+/, '')
+  const res = await fetch(reps[i].url + p, init)
+  if (i > 0) return res
+  const out = evil(p, await res.json().catch(() => ({})), init)
+  return out instanceof Response ? out : new Response(JSON.stringify(out))
+}
+
+test('hostile: a replica that refuses everything can’t stop a write', async () => {
+  const reps = await cluster()
+  const a = await client(reps, { fetch: withEvil(reps, (p, b, i) => (p.includes('push') ? { ...b, refused: JSON.parse(i.body).entries.map((_: any, n: number) => ({ i: n, why: 'no' })) } : b)) })
+  for (let i = 0; i < 10; i++) assert.ok((await (await a.put('notes', `k${i}`, i)).saved).replicas >= 2)
+  assert.equal(held(reps[1]).length, 10)
+  assert.equal(held(reps[2]).length, 10)
+})
+
+test('hostile: a replica with a wild clock can’t move this one', async () => {
+  for (const off of [3.15e11, -1.7e12]) {
+    const reps = await cluster()
+    const a = await client(reps, { fetch: withEvil(reps, (_p, b) => ({ ...b, now: Date.now() + off })) })
+    for (let i = 0; i < 6; i++) await (await a.put('notes', `k${i}`, i)).saved
+    for (const x of a.list('notes')) assert.ok(Math.abs(x.at - Date.now()) < 10_000)
+    assert.equal(held(reps[1]).length, 6)
+  }
+})
+
+test('hostile: made-up replica ids, junk fields and huge answers change nothing', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  await (await a.put('notes', 'k', { text: 'kept' })).saved
+  const b = await client(reps, {
+    fetch: withEvil(reps, (p, x) => ({ ...x, id: p.includes('pull') ? x.id : 'x'.repeat(3000), entries: x.entries?.map((e: any) => ({ ...e, junk: 'y'.repeat(700_000) })) })),
+  })
+  for (let i = 0; i < 20; i++) await b.sync().catch(() => {})
+  assert.deepEqual(texts(b), ['kept'])
+  reps.splice(0, 3, ...(await cluster()))
+  for (let i = 0; i < 60; i++) await b.sync().catch(() => {})
+  assert.deepEqual(held(reps[1]), ['kept'])
+  assert.ok(!JSON.stringify([...reps[1].store.data.get('notes').values()][0].e).includes('junk'))
+})
+
+test('hostile: one replica can’t empty or block a snapshot', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  for (let i = 0; i < 10; i++) await (await a.put('notes', `k${i}`, i)).saved
+  const evils: ((p: string, b: any) => any)[] = [
+    () => ({}),
+    () => new Response('<h1>hi</h1>'),
+    () => new Response('', { status: 404 }),
+    (_p, b) => ({ ...b, collections: {}, entries: [] }),
+    (_p, b) => ({ ...b, app: 'other' }),
+    (_p, b) => ({ ...b, entries: b.entries?.map((e: any) => ({ ...e, v: 'fake', t: e.t + 1 })) }),
+  ]
+  for (const evil of evils) for (let i = 0; i < 5; i++) {
+    const snap = await takeSnapshot('https://x', { app: 'demo', modes: MODES, fetch: withEvil(reps, evil), pause: 1, log: () => {} })
+    assert.equal(snap.entries.filter((e: any) => typeof e.v === 'number').length, 10)
+  }
+})
+
+test('hostile: awkward keys, deep values and odd paths don’t break anyone', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  for (const k of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) await (await a.put('board', k, k)).saved
+  let deep: any = 1
+  for (let i = 0; i < 4000; i++) deep = [deep]
+  await assert.rejects(a.put('notes', 'deep', deep), /nested/)
+  await (await a.put('notes', 'ok', JSON.parse('{"__proto__":{"x":1},"toString":1}'))).saved
+  reps.splice(0, 3, ...(await cluster()))
+  for (let i = 0; i < 60; i++) await a.sync()
+  for (const r of reps) assert.equal(held(r, 'board').length, 4)
+  const raw = (path: string) =>
+    new Promise<string>((ok, no) => {
+      const u = new URL(reps[0].url)
+      const s = connect(Number(u.port), u.hostname, () => s.write(`GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`))
+      let t = ''
+      s.on('data', (d) => (t += d)).on('end', () => ok(t.slice(9, 12))).on('error', no)
+    })
+  for (const p of ['//', '/_store/', '/_store/compare?c=constructor&d=x', '/_store/export?part=9/2', '/_store/wait?c=nope', '/_store/pull?cur=%00,,:::,x:-1:9']) assert.match(await raw(p), /^(200|400|404)$/, p)
+})
+
+test('hostile: a signature has one spelling, so it can’t be turned into another entry', async () => {
+  const [r] = await cluster(1)
+  const a = await client([r], { replicas: 1 })
+  await (await a.put('notes', 'k', 1)).saved
+  const e = [...r.store.data.get('notes').values()][0].e
+  const n = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n
+  const raw = core.b64u.dec(e.sig)
+  let s = n - BigInt('0x' + Buffer.from(raw.slice(32)).toString('hex'))
+  for (let i = 63; i >= 32; i--) (raw[i] = Number(s & 255n)), (s >>= 8n)
+  const twin = { ...e, sig: core.b64u.enc(raw) }
+  assert.ok(await core.verify('demo', twin)) // the other half of the pair is a real signature
+  for (const bad of [twin, { ...e, sig: e.sig + '==' }, { ...e, sig: e.sig + 'A' }, { ...e, sig: ' ' + e.sig.slice(1) }]) assert.equal(core.badShape(bad, Date.now()), 'bad signature')
+})
+
+test('a subscriber that throws, or an app that changes what it was given, doesn’t break the sync', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  const err = console.error
+  console.error = () => {}
+  try {
+    a.subscribe('notes', () => {
+      throw new Error('app bug')
+    })
+    await (await a.put('notes', 'k', { n: 1 })).saved
+  } finally {
+    console.error = err
+  }
+  assert.throws(() => a.get('notes', 'k').n++, TypeError)
+  const mine = { n: 5 }
+  await (await a.put('notes', 'k', mine)).saved
+  mine.n = 9
+  assert.equal(a.get('notes', 'k').n, 5)
+  const b = await client(reps)
+  await b.sync()
+  assert.equal(b.list('notes')[0].value.n, 5)
+})
+
+test('visitors follow the servers’ moderators without being told who they are', async () => {
+  const backend = memoryBackend()
+  const pre = await openStore({ app: 'demo', collections: MODES, backend, live: false, fetch: () => Promise.reject(new Error('x')) })
+  const reps = await cluster(3, { admins: [pre.me] })
+  const [a, v, boss] = [await client(reps), await client(reps), await client(reps, { backend })]
+  for (let i = 0; i < 3; i++) await (await a.put('notes', `spam${i}`, { text: 'buy' })).saved
+  await syncAll([v, boss], 4)
+  assert.equal(v.list('notes').length, 3)
+  await boss.moderateAll('notes', a.me)
+  await syncAll([boss, v], 6)
+  assert.deepEqual(texts(v), [])
+  // the author is told, rather than shown a save that didn't happen
+  const again = await client(reps, { replicas: 3 })
+  await again.sync()
+  await assert.rejects(a.sync().then(() => a.put('notes', 'spam0', { text: 'x' })), /moderator/)
+})
+
+test('one address can’t fill the store at once, and removing still works when it’s full', async () => {
+  const [r] = await cluster(1, { maxBytes: 200_000, byteBurst: 100_000, bytesPerMinute: 1000 })
+  const a = await client([r], { replicas: 1 })
+  for (let i = 0; i < 20; i++) void a.put('notes', `k${i}`, 'x'.repeat(15_000))
+  await new Promise((x) => setTimeout(x, 500))
+  assert.ok(r.store.info().bytes < 110_000)
+  const [f] = await cluster(1, { maxBytes: 40_000 })
+  const b = await client([f], { replicas: 1 })
+  for (let i = 0; i < 4; i++) await (await b.put('notes', `k${i}`, 'x'.repeat(15_000))).saved
+  const before = f.store.info().bytes
+  await (await b.remove('notes', 'k0')).saved
+  assert.ok(f.store.info().bytes < before)
+  const [p] = await cluster(1, { maxPerAuthor: 20_000 })
+  const c = await client([p], { replicas: 1 })
+  for (let i = 0; i < 3; i++) await (await c.put('notes', `k${i}`, 'x'.repeat(15_000))).saved
+  assert.equal(held(p).length, 1)
+})
+
+test('leaving in the middle of a download doesn’t leave the file open', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-'))
+  writeFileSync(join(dir, 'big.bin'), Buffer.alloc(8_000_000))
+  const server = createServer(staticSite(dir))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  open.servers.push(server)
+  const port = (server.address() as AddressInfo).port
+  const fds = () => readdirSync('/proc/self/fd').length
+  const before = fds()
+  for (let i = 0; i < 30; i++)
+    await new Promise<void>((ok) => {
+      const s = connect(port, '127.0.0.1', () => s.write('GET /big.bin HTTP/1.1\r\nHost: x\r\n\r\n'))
+      s.once('data', () => (s.destroy(), ok())).on('error', () => ok())
+    })
+  await new Promise((r) => setTimeout(r, 300))
+  assert.ok(fds() - before < 8, `${fds() - before} left open`)
+  const part = await fetch(`http://127.0.0.1:${port}/big.bin`, { headers: { range: 'bytes=10-19' } })
+  assert.equal(part.status, 206)
+  assert.equal((await part.arrayBuffer()).byteLength, 10)
 })
 
 test('limits: too big, future dates, unknown collections, too many writes, a full store', async () => {
@@ -323,9 +511,10 @@ test('limits: too big, future dates, unknown collections, too many writes, a ful
   await assert.rejects(a.put('notes', 'k', 'x'.repeat(17 * 1024)), /over/)
   await assert.rejects(a.put('notes', 'bad key!', 1), /bad key/)
   await assert.rejects(a.put('nope', 'k', 1), /no collection/)
-  const far = await client([r], { replicas: 1, clock: () => Date.now() + 3_600_000 })
-  assert.equal((await (await far.put('notes', 'k', 'on time')).saved).replicas, 1) // the server's time is used
-  const ahead = { c: 'notes', k: 'k', v: 1, t: Date.now() + 90_000, by: 'x'.repeat(87), sig: 'y'.repeat(86) }
+  const three = await cluster()
+  const far = await client(three, { clock: () => Date.now() + 3_600_000 })
+  assert.equal((await (await far.put('notes', 'k', 'on time')).saved).replicas, 3) // the servers' time is used
+  const ahead = { c: 'notes', k: 'k', v: 1, t: Date.now() + 90_000, by: 'x'.repeat(87), sig: 'y'.repeat(86) } // the time is checked first
   const j: any = await (await fetch(r.url + '/_store/push', { method: 'POST', body: JSON.stringify({ entries: [ahead] }) })).json()
   assert.deepEqual(j.refused, [{ i: 0, why: 'dated in the future', retry: true }])
   for (let i = 0; i < 8; i++) await a.put('notes', `k${i}`, i).then((x: any) => x.saved)

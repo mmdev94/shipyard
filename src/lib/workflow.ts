@@ -226,11 +226,7 @@ function deployStep(cfg: WorkflowConfig): string {
                 exit 1
               fi
               echo "Replacing live deployment $DEP"
-${cfg.store ? `              # what was written while this version was being built
-              if [ -n "\${STORE_URL:-}" ]; then
-                run "Couldn't read the app's data before replacing it — nothing was replaced" node shipyard-store/snapshot.mjs take "$STORE_URL" "$RUNNER_TEMP/store-late.json" || exit 1
-              fi
-` : ''}              run "Taking the old version down failed" mscomputer teardown "$DEP" || exit 1
+${cfg.store ? '              take_late || exit 1\n' : ''}              run "Taking the old version down failed" mscomputer teardown "$DEP" || exit 1
               deploy_app || { annotate "Deploy failed after teardown" 1 "$RUNNER_TEMP/last.log"; exit 1; }
             else
               annotate "Deploy failed" "$RC" "$RUNNER_TEMP/last.log"
@@ -260,7 +256,7 @@ ${RUN_HELPER}
           REPLACE_DEPLOYMENT: \${{ inputs.replace_deployment }}
         run: |
 ${RUN_HELPER}
-          deploy_app; RC=$?
+${cfg.store ? STORE_LATE : ''}          deploy_app; RC=$?
           if [ "$RC" -ne 0 ]; then
 ${teardownFallback}
           fi
@@ -272,7 +268,7 @@ ${teardownFallback}
           echo "::notice title=Live on ms.computer::$URL (deployment $DEP_ID)"
           printf '### Live on ms.computer\\n%s\\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Record the deployment on GitHub
+${cfg.store ? STORE_GIVE : ''}      - name: Record the deployment on GitHub
         if: \${{ steps.deploy.outputs.deployment_id != '' }}
         env:
           GH_TOKEN: \${{ github.token }}
@@ -294,10 +290,10 @@ ${teardownFallback}
           DESC="Deployed by Shipyard"
           [ -z "\${ROLLBACK:-}" ] || DESC="Rolled back by Shipyard"
           create() {
-            jq -n --arg sha "$DEPLOY_SHA" --arg dep "$DEP_ID" --arg desc "$DESC" \\
+            jq -n --arg sha "$DEPLOY_SHA" --arg dep "$DEP_ID" --arg desc "$DESC" ${cfg.store ? '--argjson store "${HAS_STORE:-false}" ' : ''}\\
               '{ref: $sha, environment: "ms-computer", auto_merge: false, required_contexts: [],
                 production_environment: true, description: $desc,
-                payload: {ms_computer_deployment: $dep}}' \\
+                payload: {ms_computer_deployment: $dep${cfg.store ? ', store: $store' : ''}}}' \\
               | gh api "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id
           }
           mark() {
@@ -339,65 +335,165 @@ ${teardownFallback}
           else
             echo "::warning title=Setup token left behind::Couldn't delete SHIPYARD_SETUP_TOKEN (it may have expired). Delete it under Settings → Secrets and variables → Actions."
           fi
-${cfg.store ? STORE_GIVE : ''}`
+`
 }
 
 // ── Shipyard Store: data across a redeploy ───────────────────────────────────
 // ms.computer keeps nothing between versions, and the store lives in the app's
 // memory. So the running app's data is read before the build and baked into the
-// new version (which also refills a replica that restarts later), read once
-// more just before the old version goes down, and what was written in between
-// is given to the new one. Every entry is signed, so anyone may carry it.
+// new version (which also refills a replica that restarts later), read again
+// just before the old version goes down, and given to the new one. Every entry
+// is signed, so anyone may carry it. Each read is also kept as an artifact for
+// two weeks: if the app is down when the next deploy comes, that copy is used.
+
+/** The library as of the workflow's own commit: a rollback may predate it. */
+function storeLibStep(cfg: WorkflowConfig): string {
+  const lib = normalizePath(`${cfg.workingDir}/shipyard-store`)
+  const conf = normalizePath(`${cfg.workingDir}/store.config.json`)
+  return `      - name: Get the storage library
+        uses: actions/checkout@v7
+        with:
+          ref: \${{ github.sha }}
+          path: .shipyard-store-src
+          persist-credentials: false
+          sparse-checkout: |
+            /${lib}
+            /${conf}
+          sparse-checkout-cone-mode: false
+
+      - name: Put the storage library aside
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/store-src" && mv .shipyard-store-src "$RUNNER_TEMP/store-src"
+          echo "STORE_LIB=$RUNNER_TEMP/store-src/${lib}" >> "$GITHUB_ENV"
+          echo "STORE_CONFIG=$RUNNER_TEMP/store-src/${conf}" >> "$GITHUB_ENV"
+`
+}
+
+/** The saved copy, and what the last deploy on record was. */
+const STORE_LOOKUP = `          set +e -uo pipefail
+          SAVED="$RUNNER_TEMP/store-saved"
+          mkdir -p "$SAVED"
+          # the copy an earlier deploy kept
+          ART=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=shipyard-store-data&per_page=20" \\
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .id // empty' || true)
+          if [ -n "$ART" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART/zip" > "$RUNNER_TEMP/saved.zip" && unzip -qo "$RUNNER_TEMP/saved.zip" -d "$SAVED" || echo "::warning::The saved copy of the app's data couldn't be downloaded."
+          fi
+          BACKUP="$SAVED/store-data.json"
+          REC=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=ms-computer&per_page=20" \\
+            --jq '[.[] | select(.payload.ms_computer_deployment? != null)] | first // empty') || { echo "::error title=GitHub didn't answer::Couldn't look up the last deploy. Nothing was replaced; run the workflow again."; exit 1; }
+          HAD=$(jq -r '.payload.store // false' <<< "\${REC:-null}")
+          STATUSES=$(jq -r '.statuses_url // empty' <<< "\${REC:-null}")
+          URL=""
+          [ -z "$STATUSES" ] || URL=$(gh api "$STATUSES?per_page=30" --jq '[.[] | .environment_url | select(. != null and . != "")] | first // empty')
+          if [ "$HAD" = true ] && [ -z "$URL" ] && [ "$WITHOUT" != true ]; then
+            echo "::error title=Don't know where the app is::The last deploy on record has no address, so its data can't be read. Run the workflow again — or, to go on with the last saved copy, run it from the Actions tab with without_data."
+            exit 1
+          fi
+`
 
 const STORE_TAKE = `      - name: Copy the app's data
         working-directory: \${{ env.APP_DIR }}
         env:
           GH_TOKEN: \${{ github.token }}
+          WITHOUT: \${{ inputs.without_data }}
         run: |
-          set -euo pipefail
-          STATUSES=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=ms-computer&per_page=20" \\
-            --jq '[.[] | select(.payload.ms_computer_deployment? != null)] | first | .statuses_url // empty')
-          URL=""
-          [ -z "$STATUSES" ] || URL=$(gh api "$STATUSES?per_page=30" --jq '[.[] | .environment_url | select(. != null and . != "")] | first // empty')
-          if [ -z "$URL" ]; then
-            echo "First deploy — there's no data to carry over."
+${STORE_LOOKUP}          keep() { git add -f store-snapshot.json && git -c user.name="Shipyard" -c user.email="shipyard@users.noreply.github.com" commit -qm "The app's data" || true; }
+          echo "HAS_STORE=$([ -f shipyard-store/server.mjs ] && echo true || echo false)" >> "$GITHUB_ENV"
+          if [ "$HAD" = true ] && [ -n "$URL" ] && [ "$WITHOUT" != true ]; then
+            node "$STORE_LIB/snapshot.mjs" take "$URL" store-snapshot.json --config "$STORE_CONFIG" --backup "$BACKUP" > "$RUNNER_TEMP/store.log" 2>&1
+            RC=$?
+            cat "$RUNNER_TEMP/store.log"
+            case "$RC" in
+              0) echo "STORE_URL=$URL" >> "$GITHUB_ENV" ;;
+              3) echo "::warning title=The app isn't running::$(tail -n 1 "$RUNNER_TEMP/store.log")" ;;
+              *)
+                echo "::error title=Couldn't read the app's data::$(tail -n 1 "$RUNNER_TEMP/store.log"). Nothing was replaced. Run the workflow again — or, to deploy with the last saved copy instead, run it from the Actions tab with without_data."
+                exit 1 ;;
+            esac
+          elif [ -f "$BACKUP" ]; then
+            echo "Starting with the copy an earlier deploy saved."
+            node "$STORE_LIB/snapshot.mjs" check "$BACKUP" store-snapshot.json --config "$STORE_CONFIG" || { echo "::warning title=The saved copy can't be used::See the log of this step."; exit 0; }
+          else
+            echo "There's no data to carry over: the version that's live doesn't keep any."
             exit 0
           fi
-          if ! node shipyard-store/snapshot.mjs take "$URL" store-snapshot.json 2>&1 | tee "$RUNNER_TEMP/store.log"; then
-            echo "::error title=Couldn't read the app's data::$(tail -n 1 "$RUNNER_TEMP/store.log") Nothing was replaced; run the workflow again."
-            exit 1
-          fi
-          echo "STORE_URL=$URL" >> "$GITHUB_ENV"
-          if [ -f store-snapshot.json ]; then
-            # only in this run's checkout: it goes into the image, never back to GitHub
-            git add -f store-snapshot.json
-            git -c user.name="Shipyard" -c user.email="shipyard@users.noreply.github.com" commit -qm "The app's data" || true
-          fi
+          # only in this run's checkout: it goes into the image, never back to GitHub
+          cp store-snapshot.json "$RUNNER_TEMP/store-data.json"
+          keep
 `
 
-const STORE_GIVE = `
-      - name: Bring the latest data along
-        if: \${{ steps.deploy.outputs.url != '' && env.STORE_URL != '' }}
+// Read once more, as late as possible: what was written while this version was built.
+const STORE_LATE = `          take_late() {
+            [ -n "\${STORE_URL:-}" ] || return 0
+            node "$STORE_LIB/snapshot.mjs" take "$STORE_URL" "$RUNNER_TEMP/store-late.json" --config "$STORE_CONFIG" --backup "$RUNNER_TEMP/store-data.json" > "$RUNNER_TEMP/store.log" 2>&1
+            local rc=$?
+            cat "$RUNNER_TEMP/store.log"
+            # 3: it stopped running meanwhile; the copy from before the build has what there is
+            if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then cp "$RUNNER_TEMP/store-late.json" "$RUNNER_TEMP/store-data.json"; return 0; fi
+            echo "::error title=Couldn't read the app's data before replacing it::$(tail -n 1 "$RUNNER_TEMP/store.log"). Nothing was replaced; run the workflow again."
+            return 1
+          }
+          take_late || exit 1
+`
+
+const STORE_KEEP = `      # the copy kept for a deploy that finds the app down; also when this one failed
+      - name: Keep a copy of the app's data
+        if: \${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: shipyard-store-data
+          path: \${{ runner.temp }}/store-data.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+`
+
+// Taking the app down ends its replicas: keep their data for when it's back.
+function storeTakeDownSteps(cfg: WorkflowConfig): string {
+  return `${storeLibStep(cfg)}
+      - name: Copy the app's data
+        env:
+          GH_TOKEN: \${{ github.token }}
+          WITHOUT: \${{ inputs.without_data }}
+        run: |
+${STORE_LOOKUP}          { [ "$HAD" = true ] && [ -n "$URL" ] && [ "$WITHOUT" != true ]; } || exit 0
+          node "$STORE_LIB/snapshot.mjs" take "$URL" "$RUNNER_TEMP/store-data.json" --config "$STORE_CONFIG" --backup "$BACKUP" > "$RUNNER_TEMP/store.log" 2>&1
+          RC=$?
+          cat "$RUNNER_TEMP/store.log"
+          if [ "$RC" -ne 0 ] && [ "$RC" -ne 3 ]; then
+            echo "::error title=Couldn't read the app's data::$(tail -n 1 "$RUNNER_TEMP/store.log"). Nothing was taken down. Run it again — or, to give up what was written since the last deploy, run it with without_data."
+            exit 1
+          fi
+
+${STORE_KEEP}`
+}
+
+const STORE_GIVE = `${STORE_KEEP}      - name: Bring the latest data along
+        if: \${{ !cancelled() && steps.deploy.outcome == 'success' && steps.deploy.outputs.url != '' }}
         working-directory: \${{ env.APP_DIR }}
         env:
           URL: \${{ steps.deploy.outputs.url }}
         run: |
-          [ -f "$RUNNER_TEMP/store-late.json" ] || exit 0
-          node shipyard-store/snapshot.mjs give "$URL" "$RUNNER_TEMP/store-late.json" store-snapshot.json \\
-            || echo "::warning title=Some data may be late::Entries written while this version was being built couldn't be sent to it. Visitors who have them send them back by themselves."
+          { [ -f "$RUNNER_TEMP/store-data.json" ] && [ "$HAS_STORE" = true ]; } || exit 0
+          node "$STORE_LIB/snapshot.mjs" give "$URL" "$RUNNER_TEMP/store-data.json" --baked store-snapshot.json \\
+            || echo "::warning title=Some data may be late::What was written while this version was being built couldn't be sent to it. Visitors who have it send it back by themselves; the copy kept with this run has everything."
+
 `
 
 // Manual "take down" (from the Actions tab or Shipyard's dashboard): stops the
 // live deployment on record and marks the GitHub deployment inactive. The
 // hostname stays reserved, so the next deploy comes back at the same URL.
-function takeDownJob(): string {
+function takeDownJob(cfg: WorkflowConfig): string {
   return `
   take-down:
     if: \${{ inputs.action == 'take-down' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-${INSTALL_CLI}
+${cfg.store ? `${storeTakeDownSteps(cfg)}` : ''}${INSTALL_CLI}
       - name: Take the site down
         env:
           MSCOMPUTER_TOML: \${{ vars.MSCOMPUTER_TOML }}
@@ -495,8 +591,9 @@ function storeStageLines(cfg: WorkflowConfig): string {
           rm -rf "$STORE_APP" && mkdir -p "$STORE_APP"
           rm -rf "$APP_DIR/shipyard-store" "$APP_DIR/store.config.json" "$APP_DIR/store-snapshot.json"
           mv "$APP_DIR" "$STORE_APP/public"
-          cp -R "${lib}" "$STORE_APP/shipyard-store"
-          cp "${conf}" "$STORE_APP/store.config.json"
+          # a rollback to before the store still gets it: the data stays with the app
+          cp -R "$([ -d "${lib}" ] && echo "${lib}" || echo "$STORE_LIB")" "$STORE_APP/shipyard-store"
+          cp "$([ -f "${conf}" ] && echo "${conf}" || echo "$STORE_CONFIG")" "$STORE_APP/store.config.json"
           printf '{"name":"site","private":true,"type":"module","scripts":{"start":"node shipyard-store/serve.mjs"}}\\n' > "$STORE_APP/package.json"
           APP_DIR="$STORE_APP"
 `
@@ -511,7 +608,7 @@ function stageStep(cfg: WorkflowConfig): string {
           rm -rf "$APP_DIR" && mkdir -p "$APP_DIR"
           rsync -a --exclude .git --exclude .github --exclude node_modules \\
             --exclude '.env*' --exclude Procfile --exclude Caddyfile \\
-            "${src}/" "$APP_DIR/"
+            ${cfg.store ? "--exclude .shipyard-store-src " : ''}"${src}/" "$APP_DIR/"
           if [ ! -f "$APP_DIR/index.html" ]; then
             echo "::error::'${src}' has no index.html after the build. Check OUTPUT_DIR in Shipyard."
             exit 1
@@ -627,7 +724,7 @@ function previewJobs(cfg: WorkflowConfig): string {
           ref: \${{ github.event.pull_request.head.sha }}
           persist-credentials: false${cfg.submodules ? '\n          submodules: recursive' : ''}
 
-${[setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', stage, INSTALL_CLI, PREVIEW_RESTORE].filter(Boolean).join('\n')}
+${[cfg.store ? storeLibStep(cfg) : '', setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', stage, INSTALL_CLI, PREVIEW_RESTORE].filter(Boolean).join('\n')}
       - name: Deploy the preview
         id: deploy
         working-directory: \${{ env.APP_DIR }}
@@ -763,6 +860,8 @@ export function generateWorkflow(input: WorkflowConfig): string {
     cfg.redirectPages = cfg.redirectPages.filter(([from, to]) => SAFE_FROM.test(from) && SAFE_TO.test(to) && from !== '/')
     if (!cfg.redirectPages.length) delete cfg.redirectPages
   }
+  // the store's server can't apply a Caddyfile's rules
+  if (cfg.store) delete cfg.caddyfile
   if (cfg.caddyfile && !/^[A-Za-z0-9._\/-]+$/.test(cfg.caddyfile)) delete cfg.caddyfile
   const appDirLine =
     cfg.mode === 'dynamic'
@@ -795,11 +894,15 @@ ${cfg.previews ? `  pull_request:\n    branches: [${cfg.branch}]\n    types: [op
       replace_deployment:
         description: Only if a failed run asks for it — the dep_… id of the live deployment to replace
         required: false
-
+${cfg.store ? `      without_data:
+        description: Only if a failed run asks for it — don't read the running app's data; start with the last saved copy
+        type: boolean
+        default: false
+` : ''}
 permissions:
   contents: read
   deployments: write
-${cfg.attest ? '  id-token: write\n  attestations: write\n' : ''}
+${cfg.store ? '  actions: read\n' : ''}${cfg.attest ? '  id-token: write\n  attestations: write\n' : ''}
 concurrency:
   group: ${cfg.previews ? "\${{ github.event_name == 'pull_request' && format('ms-computer-pr-{0}', github.event.pull_request.number) || 'ms-computer-deploy' }}" : 'ms-computer-deploy'}
   cancel-in-progress: false
@@ -820,7 +923,7 @@ ${PREFLIGHT}
           ref: \${{ env.DEPLOY_SHA }}
           persist-credentials: false${cfg.submodules ? '\n          submodules: recursive' : ''}
 
-${[setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', appDirLine, CLI_STEPS, cfg.store ? STORE_TAKE : '', deployStep(cfg)]
+${[cfg.store ? storeLibStep(cfg) : '', setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', appDirLine, CLI_STEPS, cfg.store ? STORE_TAKE : '', deployStep(cfg)]
   .filter(Boolean)
-  .join('\n')}${takeDownJob()}${cfg.previews ? previewJobs(cfg) : ''}`
+  .join('\n')}${takeDownJob(cfg)}${cfg.previews ? previewJobs(cfg) : ''}`
 }

@@ -35,8 +35,8 @@ export function StorePanel({ report }: { report: Report }) {
         <div className="space-y-4 border-t border-line px-5 py-4">
           <label className="block text-[14px]">
             <span className="font-semibold text-ink">What will it keep?</span>
-            <input value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!names} className="font-mono mt-1.5 block w-full max-w-[420px] border border-line px-3 py-2 text-[14px]" />
-            <span className={`mt-1 block text-[13px] ${names ? 'text-muted' : 'text-[#b3302a]'}`}>{names ? 'Collections, like notes or votes. You can change them later in store.config.json.' : 'Up to 8 different lowercase words, separated by commas.'}</span>
+            <input value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!names} aria-describedby="store-names-hint" className="font-mono mt-1.5 block w-full max-w-[420px] border border-line px-3 py-2 text-[14px]" />
+            <span id="store-names-hint" className={`mt-1 block text-[13px] ${names ? 'text-muted' : 'text-[#b3302a]'}`}>{names ? 'Collections, like notes or votes. You can change them later in store.config.json.' : 'Up to 8 different lowercase words, separated by commas.'}</span>
           </label>
           <fieldset className="text-[14px]">
             <legend className="font-semibold text-ink">Who can change an entry?</legend>
@@ -55,7 +55,7 @@ export function StorePanel({ report }: { report: Report }) {
             ))}
           </fieldset>
           <p className="text-[13.5px] leading-relaxed text-muted">
-            <strong className="text-ink">Everything stored is public</strong>, so no passwords or private data. Up to 16 KB an entry and 32 MB in all.{' '}
+            <strong className="text-ink">Everything stored is public</strong>, so no passwords or private data. Up to 16 KB an entry, 1 MB a person and 32 MB in all.{' '}
             {kind === 'node' && <>Your server adds two lines; they’re in the pull request. </>}
             <a href={href.store} className="font-semibold text-accent underline underline-offset-2">How it works, and its limits</a>
           </p>

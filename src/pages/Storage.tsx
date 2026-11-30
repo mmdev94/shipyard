@@ -14,22 +14,23 @@ const PROBLEM: [string, string][] = [
   ['Every update starts empty', 'A live app can’t be updated in place: the old version goes down, and its memory with it.'],
 ]
 const HOW: [string, string][] = [
-  ['Every write goes to all three', 'The browser signs the entry with a key only it has and sends it until each replica has confirmed.'],
+  ['Every write goes to all three', 'The browser signs the entry with a key only it has and sends it again until the replicas have confirmed it.'],
   ['Every read is checked', 'A page merges what replicas answer, newest entry first, and ignores anything without a valid signature.'],
   ['Changes show up live', 'The page holds a request open; the replica answers the moment something is written.'],
-  ['Visitors repair the servers', 'Browsers keep a copy. When a replica comes back empty, the next visitor to reach it puts the data back.'],
-  ['Deploys carry it over', 'The workflow reads the running app before replacing it, and starts the new version with the data inside.'],
+  ['Visitors repair the servers', 'Browsers keep a copy. When a replica comes back empty, the next visitor who has the data and reaches it puts it back.'],
+  ['Deploys carry it over', 'The workflow reads the running app before replacing it, and starts the new version with the data inside. A copy of each read is kept for two weeks, for the day the app is down.'],
 ]
 const LIMITS: [string, string][] = [
   ['It’s public', 'Anyone can read everything stored, and images on ms.computer are readable by every miner. No passwords, no private data.'],
-  ['It’s small', '16 KB an entry, 32 MB in all, held in each replica’s memory.'],
+  ['It’s small', '16 KB an entry, 1 MB a person, 32 MB in all, held in each replica’s memory.'],
   ['It agrees in the end, not at once', 'Two people changing one shared key at the same moment: the later one wins. There are no transactions, so it’s wrong for money or stock counts.'],
-  ['It can be lost', 'If every replica dies at once between deploys, what comes back is the last deploy’s copy plus what returning visitors still hold.'],
+  ['It can be spammed', 'There are no accounts: anyone can write, with limits per address and per browser. You can name moderators, who remove entries for good.'],
+  ['It can be lost', 'If every replica dies at once between deploys, what comes back is the last deploy’s copy and what returning visitors still hold.'],
   ['The page itself is trusted', 'Signatures stop a replica from faking entries, but it also serves the page’s code. The same is true of every site on ms.computer.'],
 ]
 
 export function Storage() {
-  const code = storeSnippet('guestbook', ['notes'], 'own')
+  const code = storeSnippet('guestbook', { notes: 'own' })
   return (
     <section className="px-6 py-14 md:px-14 md:py-20">
       <div className="mx-auto max-w-shell">
@@ -66,9 +67,9 @@ export function Storage() {
             <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Measured on ms.computer</h2>
             <dl className="mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
               {STORE_PROOF.map((p) => (
-                <div key={p.label} className="bg-white p-5">
+                <div key={p.label} className="flex flex-col bg-white p-5">
+                  <dt className="order-2 mt-2 text-[14px] leading-relaxed text-muted">{p.label}</dt>
                   <dd className="font-display text-[1.9rem] font-semibold leading-none tracking-[-0.03em]">{p.value}</dd>
-                  <dt className="mt-2 text-[14px] leading-relaxed text-muted">{p.label}</dt>
                 </div>
               ))}
             </dl>
@@ -124,7 +125,7 @@ export function Storage() {
             ))}
           </dl>
           <p className="mt-8 text-[15px] text-muted">
-            The library is about 1,100 lines of plain JavaScript with no dependencies:{' '}
+            The library is about 1,400 lines of plain JavaScript with no dependencies:{' '}
             <a href="https://github.com/mmdev94/shipyard/tree/v2/shipyard-store" target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-2">
               read it on GitHub ↗
             </a>

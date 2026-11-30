@@ -29,25 +29,24 @@ export function storeConfigFile(app: string, names: string[], mode: 'own' | 'sha
   return JSON.stringify({ app, collections: Object.fromEntries(names.map((n) => [n, mode])), admins: [] }, null, 2) + '\n'
 }
 
-/** The page's side, ready to paste. */
-export function storeSnippet(app: string, names: string[], mode: 'own' | 'shared'): string {
-  return `<script type="module">
-  import { openStore } from '/_store/client.mjs'
+/** The page's side, ready to paste. A bundler takes the library from the repo; a page without one takes it from the server. */
+export function storeSnippet(app: string, modes: Record<string, string>, bundled = false): string {
+  const names = Object.keys(modes)
+  const body = `import { openStore } from '${bundled ? './shipyard-store/client.mjs' : '/_store/client.mjs'}'
 
-  const store = await openStore({ app: '${app}', collections: { ${names.map((n) => `${/-|^\d/.test(n) ? `'${n}'` : n}: '${mode}'`).join(', ')} } })
+const store = await openStore({ app: '${app}', collections: { ${names.map((n) => `${/-|^\d/.test(n) ? `'${n}'` : n}: '${modes[n]}'`).join(', ')} } })
 
-  // write: signed by this browser, sent to every replica
-  await store.put('${names[0]}', crypto.randomUUID(), { text: 'Hello' })
+// write: signed by this browser, sent to every replica
+await store.put('${names[0]}', crypto.randomUUID(), { text: 'Hello' })
 
-  // read: called now, and again whenever anyone changes something
-  store.subscribe('${names[0]}', (items) => console.log(items))
-</script>`
+// read: called now, and again whenever anyone changes something
+store.subscribe('${names[0]}', (items) => console.log(items))`
+  return bundled ? `// the path is from the app's folder; adjust it to where this file is\n${body}` : `<script type="module">\n${body.replace(/^(?=.)/gm, '  ')}\n</script>`
 }
 
 /** A Node server's side. */
 export function serverSnippet(): string {
-  return `import { createStore } from './shipyard-store/server.mjs'
-import { readConfig } from './shipyard-store/serve.mjs'
+  return `import { createStore, readConfig } from './shipyard-store/server.mjs'
 
 const store = createStore(readConfig())
 
@@ -58,36 +57,49 @@ if (await store.handle(req, res)) return`
 
 const appNameOf = (repo: string) => repo.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/, '') || 'app'
 
+const MODE_TEXT = { own: 'everyone writes their own, and only their author can change or delete one', shared: 'anyone can change any entry' } as Record<string, string>
+
+function prBody(kind: StoreKind, bundled: boolean, at: (p: string) => string, app: string, modes: Record<string, string>): string {
+  return `ms.computer has no database and no disk, so this adds **Shipyard Store**: data kept in the memory of the app’s three replicas and in its visitors’ browsers, signed by whoever wrote it, and carried across redeploys by the workflow.
+
+- \`${at('shipyard-store/')}\` — the library. Plain JavaScript, no dependencies; read it, it’s yours.
+- \`${at('store.config.json')}\` — what it keeps: ${Object.entries(modes).map(([n, m]) => `\`${n}\` (${MODE_TEXT[m] ?? m})`).join('; ')}. Put your own key in \`admins\` (\`store.me\` in the browser) to be able to remove anyone’s entries.
+- \`${WORKFLOW_PATH}\` — reads the running app’s data before replacing it and gives it to the new version. Each deploy also keeps a copy as a workflow artifact for 14 days.${kind === 'static' ? '\n- The site itself is unchanged, but it’s served by `shipyard-store/serve.mjs` (a small Node server) instead of static hosting.' : ''}
+
+**In the page:**
+
+\`\`\`${bundled ? 'js' : 'html'}
+${storeSnippet(app, modes, bundled)}
+\`\`\`
+${kind === 'node' ? `\n**In the server** (the one part this pull request can’t place for you):\n\n\`\`\`js\n${serverSnippet()}\n\`\`\`\n` : ''}
+**What it isn’t:** everything stored is public, so no passwords or private data. Up to 16 KB per entry, 1 MB per person and 32 MB in all. If every replica is lost at once, what comes back is the last deploy’s copy and what returning visitors still hold.
+
+---
+Opened with [Shipyard](https://github.com/mmdev94/shipyard). Review the diff before merging — nothing changes until you do.`
+}
+
 export function storeFix(report: Report, lib: Record<string, string>, names: string[], mode: 'own' | 'shared'): Fix {
   const kind = storeKind(report)
-  const d = report.detection
-  const at = (p: string) => normalizePath(`${d.workingDir}/${p}`)
+  const modes = Object.fromEntries(names.map((n) => [n, mode]))
   const app = appNameOf(report.repo.repo)
-  return {
+  const from = (cfg: { workingDir: string; mode: string; buildCommand: string }) => ({
+    kind: (cfg.mode === 'static' ? 'static' : 'node') as StoreKind,
+    bundled: cfg.mode === 'static' && Boolean(cfg.buildCommand),
+    at: (p: string) => normalizePath(`${cfg.workingDir}/${p}`) + (p.endsWith('/') ? '/' : ''),
+  })
+  const first = from(report.detection)
+  const fix: Fix = {
     id: 'add-storage',
     title: 'Add storage',
     summary: `One pull request: the store (${Object.keys(lib).length} small files, no dependencies), its settings, and a deploy workflow that carries the data across every redeploy.${kind === 'static' ? ' The site is then served by the store’s small server instead of static hosting.' : ''}`,
     prTitle: 'Add storage (Shipyard Store)',
-    prBody: `ms.computer has no database and no disk, so this adds **Shipyard Store**: data kept in the memory of the app’s three replicas and in its visitors’ browsers, signed by whoever wrote it, and carried across redeploys by the workflow.
-
-- \`${at('shipyard-store/')}\` — the library. Plain JavaScript, no dependencies; read it, it’s yours.
-- \`${at('store.config.json')}\` — the collections: ${names.map((n) => `\`${n}\``).join(', ')} (${mode === 'own' ? 'everyone writes their own entries, and only their author can change or delete one' : 'anyone can change any entry'}).
-- \`${WORKFLOW_PATH}\` — reads the running app’s data before replacing it, and gives it to the new version.${kind === 'static' ? '\n- The site itself is unchanged, but it’s served by `shipyard-store/serve.mjs` (a small Node server) instead of static hosting.' : ''}
-
-**In the page:**
-
-\`\`\`html
-${storeSnippet(app, names, mode)}
-\`\`\`
-${kind === 'node' ? `\n**In the server** (the one part this pull request can’t place for you):\n\n\`\`\`js\n${serverSnippet()}\n\`\`\`\n` : ''}
-**What it isn’t:** everything stored is public, so no passwords or private data. Up to 16 KB per entry and 32 MB in all. If every replica is lost at once and no visitor who saw the data ever returns, it’s gone.
-
----
-Opened with [Shipyard](https://github.com/mmdev94/shipyard). Review the diff before merging — nothing changes until you do.`,
+    prBody: prBody(first.kind, first.bundled, first.at, app, modes),
     async build(read) {
       const had = await read(WORKFLOW_PATH)
-      const own = had ? readWorkflowConfig(had)?.config : null
-      if (own?.caddyfile) throw new Error('This site is served by Caddy with its own rules, which the store’s server can’t apply. Storage for those isn’t supported yet.')
+      // The repo's own deploy settings, when it has some, say where the app is.
+      const own = (had ? readWorkflowConfig(had)?.config : null) ?? configFromReport(report)
+      if (own.caddyfile) throw new Error('This site is served by Caddy with its own rules, which the store’s server can’t apply. Storage for those isn’t supported yet.')
+      const { kind, bundled, at } = from(own)
       const out: FileChange[] = []
       const add = async (path: string, after: string) => {
         const before = await read(path)
@@ -96,10 +108,21 @@ Opened with [Shipyard](https://github.com/mmdev94/shipyard). Review the diff bef
       for (const [name, text] of Object.entries(lib)) await add(at(`shipyard-store/${name}`), text)
       // Settings already there are the author's; never overwritten.
       const conf = at('store.config.json')
-      if ((await read(conf)) === null) out.push({ path: conf, before: null, after: storeConfigFile(app, names, mode) })
-      await add(WORKFLOW_PATH, generateWorkflow({ ...(own ?? configFromReport(report)), store: true }))
+      const settings = await read(conf)
+      let says = { app, modes: modes as Record<string, string> }
+      if (settings === null) out.push({ path: conf, before: null, after: storeConfigFile(app, names, mode) })
+      else {
+        try {
+          const c = JSON.parse(settings) as { app: string; collections: Record<string, string | { mode: string }> }
+          says = { app: c.app, modes: Object.fromEntries(Object.entries(c.collections).map(([n, m]) => [n, typeof m === 'string' ? m : m.mode])) }
+        } catch {
+          throw new Error(`${conf} is already there but isn’t readable. Fix or remove it first.`)
+        }
+      }
+      fix.prBody = prBody(kind, bundled, at, says.app, says.modes)
+      await add(WORKFLOW_PATH, generateWorkflow({ ...own, store: true }))
       return out
     },
   }
+  return fix
 }
-

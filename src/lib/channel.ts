@@ -13,6 +13,7 @@ export function channelWorkflow(yaml: string, channel: string): string {
     .replace(/\bMSCOMPUTER_TOML\b/g, `MSCOMPUTER_TOML_${up}`)
     .replace(/environment=ms-computer&/g, `environment=ms-computer-${channel}&`)
     .replace(/environment: "ms-computer"/g, `environment: "ms-computer-${channel}"`)
+    .replace(/shipyard-store-data/g, `shipyard-store-data-${channel}`)
     .replace(/production_environment: true/g, 'production_environment: false')
     .replace(/'ms-computer-deploy'/g, `'ms-computer-${channel}-deploy'`)
     .replace(/group: ms-computer-deploy$/m, `group: ms-computer-${channel}-deploy`)

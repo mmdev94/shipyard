@@ -33,7 +33,7 @@ function Squares({ notes }: { notes: Note[] }) {
     <span className="mt-3 flex min-h-[44px] flex-wrap content-start gap-1.5">
       {notes.length === 0 && <span className="text-[13px] text-muted">empty</span>}
       {notes.map((n) => (
-        <span key={n.id} className="grid h-5 w-5 place-items-center rounded-[3px] font-mono text-[10px] text-white" style={{ background: `hsl(${n.hue} 52% 45%)` }}>
+        <span key={n.id} className="grid h-5 w-5 place-items-center rounded-[3px] font-mono text-[10px] text-white" style={{ background: `hsl(${n.hue} 55% 33%)` }}>
           {n.id + 1}
         </span>
       ))}
@@ -44,6 +44,10 @@ function Squares({ notes }: { notes: Note[] }) {
 export function StoreSim() {
   const [s, setS] = useState(start)
   const turn = useRef(0)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const later = (fn: (s: State) => State) => timers.current.push(setTimeout(() => setS(fn), 1600))
+  const stop = () => timers.current.splice(0).forEach(clearTimeout)
+  useEffect(() => stop, [])
   useEffect(() => {
     const t = setInterval(() => {
       if (document.hidden) return
@@ -68,9 +72,12 @@ export function StoreSim() {
   }, [])
 
   // A lost replica is replaced by an empty one a moment later, as ms.computer does.
-  const lose = (which: (id: number) => boolean, said: string) => {
-    setS((s) => ({ ...s, said, replicas: s.replicas.map((r) => (which(r.id) ? { ...r, up: false, notes: [] } : r)) }))
-    setTimeout(() => setS((s) => ({ ...s, replicas: s.replicas.map((r) => (r.up ? r : { ...r, up: true })) })), 1600)
+  const lose = (all: boolean) => {
+    const up = s.replicas.filter((r) => r.up).map((r) => r.id)
+    const gone = all ? up : up.slice(Math.floor(Math.random() * up.length)).slice(0, 1)
+    if (!gone.length) return
+    setS((s) => ({ ...s, said: all ? 'All three replicas are gone at once.' : `A miner dropped out. Replica ${gone[0]} is gone, with everything it held.`, replicas: s.replicas.map((r) => (gone.includes(r.id) ? { ...r, up: false, notes: [] } : r)) }))
+    later((s) => ({ ...s, replicas: s.replicas.map((r) => (gone.includes(r.id) ? { ...r, up: true } : r)) }))
   }
   const write = () =>
     setS((s) => {
@@ -85,16 +92,12 @@ export function StoreSim() {
       }
     })
   const redeploy = () => {
-    setS((s) => {
-      const snap = s.replicas.reduce<Note[]>((a, r) => union(a, r.notes), [])
-      setTimeout(
-        () => setS((x) => ({ ...x, said: `The new version started with the ${snap.length} notes the deploy carried over.`, replicas: x.replicas.map((r) => ({ ...r, up: true, notes: union(r.notes, snap) })) })),
-        1600,
-      )
-      return { ...s, said: 'Deploying: the workflow read every replica, and the old version is going down.', replicas: s.replicas.map((r) => ({ ...r, up: false, notes: [] })) }
-    })
+    const snap = s.replicas.reduce<Note[]>((a, r) => union(a, r.notes), [])
+    stop()
+    setS((s) => ({ ...s, said: 'Deploying: the workflow read every replica, and the old version is going down.', replicas: s.replicas.map((r) => ({ ...r, up: false, notes: [] })) }))
+    later((x) => ({ ...x, said: `The new version started with the ${snap.length} notes the deploy carried over.`, replicas: x.replicas.map((r) => ({ ...r, up: true, notes: union(r.notes, snap) })) }))
   }
-  const btn = 'border border-line bg-white px-3.5 py-2.5 text-[14px] font-semibold text-ink hover:border-accent hover:text-accent'
+  const btn = 'border border-line bg-white px-3.5 py-2.5 text-[14px] font-semibold text-ink hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink'
   return (
     <div className="border border-line bg-bg2 p-4 sm:p-6">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -132,19 +135,22 @@ export function StoreSim() {
         ))}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={btn} onClick={write}>
+        <button type="button" className={btn} onClick={write} disabled={!s.visitors[0].here}>
           Write a note
         </button>
-        <button type="button" className={btn} onClick={() => lose((id) => id === 1 + Math.floor(Date.now() % 3), 'A miner dropped out. Its replica is gone, with everything it held.')}>
+        <button type="button" className={btn} onClick={() => lose(false)}>
           Lose a replica
         </button>
-        <button type="button" className={btn} onClick={() => lose(() => true, 'All three replicas are gone at once.')}>
+        <button type="button" className={btn} onClick={() => lose(true)}>
           Lose all three
         </button>
         <button type="button" className={btn} onClick={redeploy}>
           Redeploy
         </button>
-        <button type="button" className="px-2 py-2.5 text-[14px] text-muted underline underline-offset-2 hover:text-ink" onClick={() => setS(start())}>
+        <button type="button" className="px-2 py-2.5 text-[14px] text-muted underline underline-offset-2 hover:text-ink" onClick={() => {
+            stop()
+            setS(start())
+          }}>
           Start over
         </button>
       </div>

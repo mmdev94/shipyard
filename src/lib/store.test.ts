@@ -35,18 +35,27 @@ test('the pull request: library, settings and a workflow that carries the data',
   assert.deepEqual(JSON.parse(changes.at(-2)!.after!), { app: 'my-site', collections: { notes: 'own' }, admins: [] })
   const y = changes.at(-1)!.after!
   assert.equal(readWorkflowConfig(y)!.config.store, true)
-  assert.match(y, /snapshot\.mjs take "\$URL" store-snapshot\.json/)
-  assert.match(y, /snapshot\.mjs take "\$STORE_URL"/)
-  assert.ok(y.indexOf('snapshot.mjs take "$STORE_URL"') < y.indexOf('mscomputer teardown "$DEP"'))
-  assert.match(y, /snapshot\.mjs give "\$URL"/)
+  const deploy = y.slice(0, y.indexOf('\n  take-down:'))
+  assert.match(deploy, /snapshot\.mjs" take "\$URL" store-snapshot\.json/)
+  assert.ok(deploy.lastIndexOf('take_late || exit 1') < deploy.indexOf('mscomputer teardown "$DEP"'))
+  assert.equal(deploy.split('take_late || exit 1').length, 3) // before deploying, and again before tearing down
+  assert.match(deploy, /snapshot\.mjs" give "\$URL"/)
+  const down = y.slice(y.indexOf('\n  take-down:'))
+  assert.ok(down.indexOf('snapshot.mjs" take') < down.indexOf('mscomputer teardown'))
   assert.doesNotMatch(y, /build --static/)
-  assert.match(storeSnippet('a', ['my-notes'], 'own'), /'my-notes': 'own'/)
+  assert.match(storeSnippet('a', { 'my-notes': 'own' }), /'my-notes': 'own'/)
 })
 
 test('existing settings are kept: the workflow’s own config, and store.config.json', async () => {
   const before = generateWorkflow({ appName: 'mine', mode: 'static', branch: 'prod', packageManager: 'npm', nodeVersion: '20', buildCommand: 'npm run build', outputDir: 'out', workingDir: 'web', previews: true })
   const files: Record<string, string> = { [WORKFLOW_PATH]: before, 'web/store.config.json': '{"app":"mine"}' }
-  const changes = await storeFix(report({ workingDir: 'web' }), lib, ['notes'], 'own').build(async (p) => files[p] ?? null)
+  files['web/store.config.json'] = '{"app":"mine","collections":{"votes":"shared"}}'
+  // the check found the app in another folder; the workflow's own settings win
+  const fix = storeFix(report({ workingDir: 'site' }), lib, ['notes'], 'own')
+  const changes = await fix.build(async (p) => files[p] ?? null)
+  assert.ok(changes.some((c) => c.path === 'web/shipyard-store/client.mjs'))
+  assert.match(fix.prBody, /openStore\(\{ app: 'mine', collections: \{ votes: 'shared' \} \}\)/)
+  assert.match(fix.prBody, /from '\.\/shipyard-store\/client\.mjs'/) // it has a build step
   assert.ok(!changes.some((c) => c.path === 'web/store.config.json'))
   const cfg = readWorkflowConfig(changes.at(-1)!.after!)!.config
   assert.deepEqual([cfg.branch, cfg.outputDir, cfg.previews, cfg.store], ['prod', 'out', true, true])

@@ -10,7 +10,7 @@
 // works offline and can put back what a replica lost), and checks every
 // signature it reads, so no replica can make up an entry.
 
-import { LIMITS, badShape, b64u, bucketOf, digest, idOf, mayWrite, signedBytes, verify, wins } from './core.mjs'
+import { LIMITS, REPLICA, badShape, b64u, bucketOf, clean, digest, idOf, lowS, markOf, mayWrite, signedBytes, verify, wins } from './core.mjs'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -67,35 +67,66 @@ async function deviceKey(backend) {
   return { sign: k.privateKey, pub: b64u.enc(await crypto.subtle.exportKey('raw', k.publicKey)) }
 }
 
-export async function openStore(config) {
-  const { app, collections, admins = [], base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000 } = config
-  let backend = config.backend
-  if (!backend) {
-    try {
-      backend = await idbBackend(app)
-    } catch {
-      backend = memoryBackend()
-    }
+/** Entries are handed to the app as they are; frozen, so it can't change what was signed. */
+function freeze(v) {
+  if (v && typeof v === 'object') {
+    Object.values(v).forEach(freeze)
+    Object.freeze(v)
   }
-  const me = await deviceKey(backend)
-  const modes = collections
+  return v
+}
+
+export async function openStore(config) {
+  const { app, collections, base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000 } = config
+  const modes = new Map(Object.entries(collections))
+  // Browsers may refuse IndexedDB, or only refuse to keep a key in it. Then
+  // everything stays in memory, and this page is a new author next time.
+  let backend = config.backend
+  let me
+  let kept
+  try {
+    backend ??= await idbBackend(app)
+    me = await deviceKey(backend)
+    kept = await backend.all()
+  } catch (err) {
+    console.warn('Shipyard Store: this browser won’t keep data, so it stays in this page only.', err)
+    backend = memoryBackend()
+    me = await deviceKey(backend)
+    kept = []
+  }
   /** collection → id → entry: this browser's copy of everything it has seen. */
-  const data = new Map(Object.keys(modes).map((c) => [c, new Map()]))
-  /** `${c} ${id}` → { e, acks:Set<replica> } — this browser's own writes not on every replica yet. */
+  const data = new Map([...modes.keys()].map((c) => [c, new Map()]))
+  /** `${c} ${id}` → { e, acks: Set<replica>, no: Map<replica, why>, newer: Set<replica> } — own writes not on every replica yet. */
   const pending = new Map()
-  /** replica → { seq, at } */
+  /** replica → { seq, at, skew, admins } */
   const seen = new Map()
-  const refusedSigs = new Map()
-  const subs = new Map(Object.keys(modes).map((c) => [c, new Set()]))
+  /** sig → replicas that refused it for good: it isn't offered to those again. One replica's word counts for itself only. */
+  const refusedBy = new Map()
+  const subs = new Map([...modes.keys()].map((c) => [c, new Set()]))
   const statusSubs = new Set()
   const tabs = typeof BroadcastChannel === 'function' && !config.backend ? new BroadcastChannel(`shipyard-store:${app}`) : null
   let closed = false
   let online = false
   let fails = 0
   let lastError = null
-  /** How far this device's clock is off the servers', once one has answered. */
-  let skew = 0
-  const now = () => clock() + skew
+  const known = () => [...seen.values()]
+  /**
+   * The servers' time. This device's clock is used unless two replicas agree
+   * it's off: one with a wrong (or made up) clock can't move it.
+   */
+  function now() {
+    const off = known().map((r) => r.skew).filter((x) => Math.abs(x) > 5000).sort((a, b) => a - b)
+    const agreed = off.find((x, i) => i + 1 < off.length && off[i + 1] - x < 10_000)
+    return clock() + (agreed ?? 0)
+  }
+  /** Whose removals count: what the page says, or what most replicas say. */
+  function admins() {
+    if (config.admins) return config.admins
+    const votes = new Map()
+    for (const r of known()) if (r.admins) votes.set(JSON.stringify(r.admins), (votes.get(JSON.stringify(r.admins)) ?? 0) + 1)
+    const best = [...votes].sort((a, b) => b[1] - a[1])[0]
+    return best ? JSON.parse(best[0]) : []
+  }
   /** `${c} ${id}` → { sig, n }: how many replicas confirmed a write from this page. */
   const confirmed = new Map()
 
@@ -112,19 +143,27 @@ export async function openStore(config) {
     return done && done.sig === data.get(c).get(id)?.sig ? done.n : undefined // undefined: not written from this page
   }
   const status = () => ({ online, me: me.pub, replicas: [...seen.keys()], pending: pending.size, error: lastError })
-  const emit = (cs) => {
-    for (const c of cs) for (const fn of subs.get(c) ?? []) fn(list(c))
+  /** A subscriber that throws is its own problem, not the sync's. */
+  const tell = (fn, x) => {
+    try {
+      fn(x)
+    } catch (err) {
+      console.error(err)
+    }
   }
-  const emitStatus = () => statusSubs.forEach((fn) => fn(status()))
+  const emit = (cs) => {
+    for (const c of cs) for (const fn of [...(subs.get(c) ?? [])]) tell(fn, list(c))
+  }
+  const emitStatus = () => [...statusSubs].forEach((fn) => tell(fn, status()))
 
   function mergeLocal(entries) {
     const changed = []
     for (const e of entries) {
       const map = data.get(e.c)
-      const id = idOf(modes[e.c], e)
+      const id = idOf(modes.get(e.c), e)
       const had = map.get(id)
       if (had && !wins(e, had)) continue
-      map.set(id, e)
+      map.set(id, freeze(e))
       changed.push({ c: e.c, id, e })
       // Superseded (by moderation, or by this author from another tab): stop sending the old one.
       const p = pending.get(`${e.c} ${id}`)
@@ -141,9 +180,11 @@ export async function openStore(config) {
   /** Entries from a replica: checked like the server checks them, signature included. */
   async function accept(entries) {
     const good = []
-    for (const e of entries) {
-      if (!e || !data.has(e.c) || badShape(e, now() + LIMITS.ahead) || !mayWrite(modes[e.c], e, admins)) continue
-      const had = data.get(e.c).get(idOf(modes[e.c], e))
+    for (const raw of entries) {
+      if (badShape(raw, now() + LIMITS.ahead) || !data.has(raw.c)) continue
+      const e = clean(raw)
+      if (!mayWrite(modes.get(e.c), e, admins())) continue
+      const had = data.get(e.c).get(idOf(modes.get(e.c), e))
       if (had && !wins(e, had)) continue
       if (await verify(app, e)) good.push(e)
     }
@@ -159,10 +200,13 @@ export async function openStore(config) {
     try {
       const r = await f(`${base}/${path}`, { cache: 'no-store', ...init, signal: ctl.signal })
       const body = await r.json().catch(() => null)
-      if (!r.ok || !body?.id) throw Object.assign(new Error(body?.error ?? `the store answered ${r.status}`), { status: r.status })
-      if (!seen.has(body.id)) seen.set(body.id, { seq: 0, at: 0 })
-      seen.get(body.id).at = clock()
-      if (typeof body.now === 'number') skew = Math.abs(body.now - clock()) > 5000 ? body.now - clock() : 0
+      if (!r.ok || !REPLICA.test(body?.id ?? '')) throw Object.assign(new Error(body?.error ?? `the store answered ${r.status}`), { status: r.status })
+      const was = seen.get(body.id) ?? { seq: 0, skew: 0, admins: null }
+      was.at = clock()
+      if (typeof body.now === 'number') was.skew = body.now - clock()
+      if (Array.isArray(body.admins)) was.admins = body.admins.filter((x) => typeof x === 'string').slice(0, 64)
+      seen.set(body.id, was)
+      forget()
       online = true
       fails = 0
       lastError = null
@@ -180,12 +224,12 @@ export async function openStore(config) {
   const cur = () => [...seen].map(([id, s]) => `${id}:${s.seq}`).join(',')
   const took = (r) => {
     const s = seen.get(r.id)
-    s.seq = Math.max(s.seq, r.seq)
+    if (s && Number.isSafeInteger(r.seq)) s.seq = Math.max(s.seq, r.seq)
   }
   /** Replicas that stopped answering (a redeploy or a miner change) fall off the list. */
   function forget() {
     const ids = [...seen].sort((a, b) => b[1].at - a[1].at)
-    for (const [id, s] of ids.slice(replicas + 1)) if (clock() - s.at > 60_000) seen.delete(id)
+    for (const [i, [id, s]] of ids.entries()) if (i >= 12 || (i > replicas && clock() - s.at > 60_000)) seen.delete(id)
   }
 
   // ── sending ────────────────────────────────────────────────────────────────
@@ -207,20 +251,33 @@ export async function openStore(config) {
     if (now.length) out.push(now)
     return out
   }
+  /** Notes a replica's refusals. Returns the positions it didn't take. */
   function refuse(sent, r) {
     const out = new Set()
-    for (const x of r.refused ?? []) {
-      out.add(x.i)
-      const e = sent[x.i]
-      if (!e) continue
-      if (x.retry) lastError = x.why
-      else {
-        refusedSigs.set(e.sig, x.why)
-        pending.delete(`${e.c} ${idOf(modes[e.c], e)}`)
-        lastError = x.why
-      }
+    const mine = (e) => {
+      const p = e && pending.get(`${e.c} ${idOf(modes.get(e.c), e)}`)
+      return p && p.e.sig === e.sig ? p : null
     }
+    for (const x of Array.isArray(r.refused) ? r.refused : []) {
+      const e = sent[x?.i]
+      if (!e) continue
+      out.add(x.i)
+      lastError = String(x.why ?? 'refused')
+      if (x.retry) continue
+      if (!refusedBy.has(e.sig)) refusedBy.set(e.sig, new Set())
+      if (refusedBy.get(e.sig).size < 12) refusedBy.get(e.sig).add(r.id)
+      mine(e)?.no.set(r.id, lastError)
+    }
+    for (const i of Array.isArray(r.newer) ? r.newer : []) mine(sent[i])?.newer.add(r.id)
     return out
+  }
+
+  /** Done with a write, one way or the other; `saved` reads how it went. */
+  const outcomes = new Map()
+  function settle(key, p) {
+    pending.delete(key)
+    outcomes.set(p.e.sig, { n: p.acks.size, why: p.acks.size ? null : [...p.no.values()][0], superseded: p.newer.size > p.acks.size / 2 && p.newer.size > 0 })
+    if (outcomes.size > 500) outcomes.delete(outcomes.keys().next().value)
   }
 
   let flushing = null
@@ -238,7 +295,7 @@ export async function openStore(config) {
       for (const g of groups) {
         // As many at once as replicas are still missing, so most writes are
         // everywhere after two rounds.
-        const acks = Math.min(...g.map((e) => pending.get(`${e.c} ${idOf(modes[e.c], e)}`)?.acks.size ?? 0))
+        const acks = Math.min(...g.map((e) => pending.get(`${e.c} ${idOf(modes.get(e.c), e)}`)?.acks.size ?? 0))
         const tries = await Promise.allSettled(Array.from({ length: Math.max(1, replicas - acks) }, () => post(g)))
         const answers = tries.filter((t) => t.status === 'fulfilled').map((t) => t.value)
         if (!answers.length) throw tries[0].reason
@@ -246,7 +303,7 @@ export async function openStore(config) {
           const bad = refuse(g, r)
           if (r.refused?.some((x) => x.retry)) later = true
           g.forEach((e, i) => {
-            const key = `${e.c} ${idOf(modes[e.c], e)}`
+            const key = `${e.c} ${idOf(modes.get(e.c), e)}`
             const p = pending.get(key)
             if (!p || bad.has(i) || p.e.sig !== e.sig) return
             if (!p.acks.has(r.id)) {
@@ -254,60 +311,79 @@ export async function openStore(config) {
               news = true
             }
             confirmed.set(key, { sig: e.sig, n: p.acks.size })
-            if (p.acks.size >= replicas) pending.delete(key)
+            if (p.acks.size >= replicas) settle(key, p)
           })
         }
         emit(new Set(g.map((e) => e.c)))
         emitStatus()
       }
+      // Refused by everyone reached: more tries won't change it.
+      for (const [key, p] of pending) if (!p.acks.size && p.no.size >= Math.min(replicas, Math.max(seen.size, 1)) && same > 3) settle(key, p)
       same = news ? 0 : same + 1
       if (same) await sleep(Math.min(40 * same, 400))
     }
     // Fewer replicas than expected are running (for example right after a
     // deploy, or on a laptop). At least one has it: the healing pass gives it
     // to the others when they're back.
-    for (const [key, p] of pending) if (p.acks.size) pending.delete(key)
+    if (!closed) for (const [key, p] of pending) if (p.acks.size || (p.no.size && !later)) settle(key, p)
     emitStatus()
   }
 
   // ── healing: compare with whichever replica answers, then fix both sides ───
-  /** The same order as wins(), against a bucket line [t, start of sig, moderation]. */
-  const newer = (e, [t, s, m]) => ((e.m ? 1 : 0) !== m ? !m : e.t !== t ? e.t > t : e.sig.slice(0, 16) > s)
   async function heal() {
+    await call('info') // its time and admins
     for (const c of data.keys()) {
-      // One request, so the comparison and the answer are the same replica's.
-      const { id, off, have } = await call(`compare?c=${c}&d=${digest(data.get(c)).join('')}`)
-      if (!off.length) continue
-      const send = []
-      const inOff = new Set(off)
-      for (const [i, e] of data.get(c)) {
-        if (!inOff.has(bucketOf(i)) || refusedSigs.has(e.sig)) continue
-        const h = have[i]
-        if (!h || newer(e, h)) send.push(e)
+      if (!data.get(c).size) continue // nothing to give; pulling brings the rest
+      try {
+        await healOne(c)
+      } catch (err) {
+        if (!err.status || err.status >= 500) throw err // offline, not just this collection
       }
-      // Until it lands on that replica (one in three does). The others ignore
-      // what they already have.
-      for (const g of chunks(send)) {
-        for (let n = 0; n < 10; n++) {
-          const r = await post(g)
-          const bad = refuse(g, r)
-          if (r.id === id || bad.size === g.length) break
-        }
-      }
-      const lack = Object.entries(have).some(([i, [t, s, m]]) => {
-        const e = data.get(c).get(i)
-        return !e || (s !== e.sig.slice(0, 16) && !newer(e, [t, s, m]))
-      })
-      if (lack && seen.get(id)) seen.get(id).seq = 0 // read that replica from the start
     }
   }
+  async function healOne(c) {
+    // One request, so the comparison and the answer are the same replica's.
+    const { id, off, have } = await call(`compare?c=${c}&d=${digest(data.get(c)).join('')}`)
+    if (!Array.isArray(off) || !Array.isArray(have) || !off.length) return
+    const there = new Map(have.filter(Array.isArray).map(([i, t, mark, m]) => [i, { t, mark, m }]))
+    const inOff = new Set(off)
+    const give = []
+    for (const [i, e] of data.get(c)) {
+      if (!inOff.has(bucketOf(i)) || refusedBy.get(e.sig)?.has(id)) continue
+      const h = there.get(i)
+      if (!h || (h.mark !== markOf(i, e) && !behind(e, h))) give.push(e)
+    }
+    // Until it lands on that replica (one in three does). The others ignore
+    // what they already have.
+    for (const g of chunks(give)) {
+      for (let n = 0; n < 10; n++) {
+        const r = await post(g)
+        refuse(g, r)
+        if (r.id === id) break
+      }
+    }
+    const lack = [...there].some(([i, h]) => {
+      const e = data.get(c).get(i)
+      return !e || (h.mark !== markOf(i, e) && !ahead(e, h))
+    })
+    // Read that replica from the start, but not over and over: what it can
+    // never give us (entries that don't check out) would cost that each time.
+    const s = seen.get(id)
+    if (lack && s && clock() - (s.reread ?? 0) > 60_000) {
+      s.seq = 0
+      s.reread = clock()
+    }
+  }
+  /** Same order as wins(), as far as a bucket line tells: the same time means "maybe", so neither is sure. */
+  const ahead = (e, h) => ((e.m ? 1 : 0) !== h.m ? !h.m : e.t > h.t)
+  const behind = (e, h) => ((e.m ? 1 : 0) !== h.m ? Boolean(h.m) : e.t < h.t)
 
   // ── the loop ───────────────────────────────────────────────────────────────
   const hidden = () => typeof document !== 'undefined' && document.hidden
   async function pull(path) {
     for (let i = 0; ; i++) {
       const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}`, undefined, waitMs + 1000)
-      await accept(r.entries)
+      await accept(Array.isArray(r.entries) ? r.entries : [])
       took(r)
       if (!r.more || i > 200) return r
       path = 'pull'
@@ -317,11 +393,14 @@ export async function openStore(config) {
     let lastHeal = 0
     while (!closed) {
       try {
+        if (!lastHeal) {
+          await timed
+          await pull('pull') // what's there, before comparing
+        }
         if (pending.size) await flush()
         if (clock() - lastHeal > (hidden() ? 120_000 : 20_000)) {
           lastHeal = clock()
           await heal()
-          forget()
         }
         const r = await pull(hidden() ? 'pull' : 'wait')
         emitStatus()
@@ -334,42 +413,43 @@ export async function openStore(config) {
   }
 
   // ── start: the local copy first, so the page has something before the network ──
-  for (const e of await backend.all()) if (e && data.has(e.c)) mergeLocal([e])
+  for (const e of kept) if (e && data.has(e.c)) mergeLocal([e])
   if (tabs) tabs.onmessage = (m) => keep(mergeLocal(m.data.filter((e) => data.has(e.c))))
   if (typeof addEventListener === 'function') addEventListener('online', () => flush().catch(() => {}))
 
-  // Ask a replica for the time before the first write: a device whose clock
-  // runs an hour fast would otherwise sign entries from the future.
-  const timed = call('info', undefined, 3000).catch(() => {})
-  let last = 0
+  // Ask a few replicas for the time before the first write: a device whose
+  // clock runs an hour fast would otherwise sign entries from the future.
+  const timed = Promise.allSettled([1, 2, 3, 4].map(() => call('info', undefined, 3000)))
   async function write(c, k, v, extra = {}) {
     if (!data.has(c)) throw new Error(`no collection "${c}"`)
     await Promise.race([timed, sleep(1500)])
-    // Strictly later than this browser's last write and than what it replaces,
-    // so an edit always beats the version it edits.
+    // Strictly later than what it replaces, so an edit always beats the version
+    // it edits.
     const o = extra.o
-    const e0 = { c, k, v: v === undefined ? null : v, t: 0, by: me.pub, ...extra }
-    const id = idOf(modes[c], { ...e0, o })
+    const e0 = { c, k, v: v === undefined ? null : JSON.parse(JSON.stringify(v)), t: 0, by: me.pub, ...extra }
+    const id = idOf(modes.get(c), { ...e0, o })
     const had = data.get(c).get(id)
-    e0.t = last = Math.max(now(), last + 1, had && !had.m ? had.t + 1 : 0)
-    const bad = badShape({ ...e0, sig: 'x'.repeat(86) }, now() + LIMITS.ahead)
+    e0.t = Math.max(Math.floor(now()), had && !had.m ? had.t + 1 : 0)
+    const sig = b64u.enc(lowS(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, me.sign, signedBytes(app, e0))))
+    const e = { ...e0, sig }
+    const bad = badShape(e, now() + LIMITS.ahead)
     if (bad) throw new Error(bad)
-    const e = { ...e0, sig: b64u.enc(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, me.sign, signedBytes(app, e0))) }
     const changed = mergeLocal([e])
     if (!changed.length) throw new Error('a moderator removed this entry')
-    pending.set(`${c} ${id}`, { e, acks: new Set() })
+    pending.set(`${c} ${id}`, { e, acks: new Set(), no: new Map(), newer: new Set() })
     await keep(changed)
     tabs?.postMessage([e])
     emitStatus()
     const saved = flush().then(
       async () => {
-        if (pending.has(`${c} ${id}`)) await flush()
-        const why = refusedSigs.get(e.sig)
-        if (why) throw new Error(why)
-        return { replicas: savedOn(c, id) ?? 0 }
+        if (pending.get(`${c} ${id}`)?.e.sig === sig) await flush()
+        const out = outcomes.get(sig)
+        if (out?.why) throw Object.assign(new Error(out.why), { refused: true })
+        if (out) return { replicas: out.n, ...(out.superseded && { superseded: true }) }
+        return { replicas: pending.get(`${c} ${id}`)?.acks.size ?? 0, queued: true }
       },
     ).catch((err) => {
-      if (refusedSigs.has(e.sig)) throw err
+      if (err.refused) throw err
       return { replicas: savedOn(c, id) ?? 0, queued: true } // offline: it goes out by itself later
     })
     saved.catch(() => {}) // an app may not care; no "unhandled" noise
@@ -382,23 +462,26 @@ export async function openStore(config) {
   return {
     me: me.pub,
     list,
-    get: (c, k, by = me.pub) => data.get(c).get(modes[c] === 'own' ? `${by}/${k}` : k)?.v ?? undefined,
+    /** Admins only: removes everything one author has in a collection. */
+    moderateAll: (c, owner) => Promise.all([...data.get(c).values()].filter((e) => e.by === owner && e.v !== null).map((e) => write(c, e.k, null, { m: true, o: owner }))),
+    get: (c, k, by = me.pub) => data.get(c).get(modes.get(c) === 'own' ? `${by}/${k}` : k)?.v ?? undefined,
     put: (c, k, v) => write(c, k, v),
     remove: (c, k) => write(c, k, null),
     /** For the app's own admins: removes someone else's entry for good. */
     moderate: (c, owner, k) => write(c, k, null, { m: true, o: owner }),
     subscribe: (c, fn) => {
       subs.get(c).add(fn)
-      fn(list(c))
+      tell(fn, list(c))
       return () => subs.get(c).delete(fn)
     },
     onStatus: (fn) => {
       statusSubs.add(fn)
-      fn(status())
+      tell(fn, status())
       return () => statusSubs.delete(fn)
     },
     status,
     sync: async () => {
+      await timed
       if (pending.size) await flush()
       await heal()
       await pull('pull')

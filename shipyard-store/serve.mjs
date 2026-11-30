@@ -7,10 +7,14 @@
 // does, and the store at /_store. store.config.json names the app and its
 // collections.
 
-import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, sep } from 'node:path'
-import { createStore } from './server.mjs'
+import { fileURLToPath } from 'node:url'
+import { pipeline } from 'node:stream'
+import { createStore, readConfig } from './server.mjs'
+
+export { readConfig }
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -45,31 +49,42 @@ export function staticSite(dir) {
   }
   return (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end()
-    const pathname = new URL(req.url, 'http://x').pathname
+    const pathname = String(req.url).split('?', 1)[0]
     const hit = find(pathname)
     const f = hit ?? file(join(root, '404.html'))
     if (!f) return void res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
     const etag = `"${f.st.size.toString(16)}-${Math.floor(f.st.mtimeMs).toString(16)}"`
     const head = { 'content-type': TYPES[extname(f.path).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-cache', etag, 'x-content-type-options': 'nosniff' }
     if (hit && req.headers['if-none-match'] === etag) return void res.writeHead(304, head).end()
-    res.writeHead(hit ? 200 : 404, { ...head, 'content-length': f.st.size })
-    if (req.method === 'HEAD') return void res.end()
-    createReadStream(f.path)
-      .on('error', (e) => {
-        console.error(e.message)
-        res.destroy()
-      })
-      .pipe(res)
+    // One range, as browsers ask for when seeking in media.
+    const range = hit && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
+    let from = 0
+    let to = f.st.size - 1
+    if (range && (range[1] || range[2])) {
+      from = range[1] ? Number(range[1]) : Math.max(0, f.st.size - Number(range[2]))
+      to = range[1] && range[2] ? Math.min(Number(range[2]), to) : to
+      if (from > to) return void res.writeHead(416, { 'content-range': `bytes */${f.st.size}` }).end()
+      head['content-range'] = `bytes ${from}-${to}/${f.st.size}`
+    }
+    res.writeHead(head['content-range'] ? 206 : hit ? 200 : 404, { ...head, 'accept-ranges': 'bytes', 'content-length': to - from + 1 })
+    if (req.method === 'HEAD' || to < from) return void res.end()
+    // pipeline, not pipe: it closes the file when the visitor leaves early.
+    pipeline(createReadStream(f.path, { start: from, end: to }), res, (e) => {
+      if (e && e.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(e.message)
+    })
   }
 }
 
-export function readConfig(path = join(process.cwd(), 'store.config.json')) {
-  const raw = JSON.parse(readFileSync(path, 'utf8'))
-  const collections = Object.fromEntries(Object.entries(raw.collections ?? {}).map(([c, m]) => [c, typeof m === 'string' ? { mode: m } : m]))
-  return { app: raw.app, collections, admins: raw.admins ?? [] }
+/** Whether this file was started itself, rather than imported. */
+function main() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
 }
 
-if (process.argv[1] && import.meta.url === new URL('file://' + realpathSync(process.argv[1])).href) {
+if (main()) {
   const dir = process.env.STORE_PUBLIC ?? 'public'
   if (!existsSync(join(dir, 'index.html'))) {
     console.error(`Shipyard Store: ${dir}/index.html isn’t there. Put the site in ./${dir}.`)
