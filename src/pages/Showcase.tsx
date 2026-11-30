@@ -171,6 +171,7 @@ export function Showcase() {
   const [query, setQuery] = useState('')
   const store = useStore()
   const items = useLikes(store)
+  const likeCount = items.filter((i) => i.value === 1).length
   const likes = useMemo<Likes>(() => ({ store, ...tally(items) }), [store, items])
 
   useEffect(() => {
@@ -208,10 +209,10 @@ export function Showcase() {
             {listings && (
               <p className="font-mono mt-4 text-sm text-muted">
                 {listings.length} listed · {live} live
-                {store && items.length > 0 && (
+                {store && likeCount > 0 && (
                   <>
                     {' · '}
-                    {items.filter((i) => i.value === 1).length} likes, <a href={href.store} className="underline underline-offset-2 hover:text-accent">kept on ms.computer</a>
+                    {likeCount} {likeCount === 1 ? 'like' : 'likes'}, <a href={href.store} className="underline underline-offset-2 hover:text-accent">kept on ms.computer</a>
                   </>
                 )}
               </p>

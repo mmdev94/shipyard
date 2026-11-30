@@ -33,18 +33,18 @@ export async function checkStore(app: string, opts: { base?: string; replicas?: 
   const infos = new Map<string, Info>()
   const held = new Map<string, Entry[]>()
   // Requests land on a random replica: ask until each has answered both questions.
-  for (let i = 0; i < 40 && (infos.size < replicas || held.size < replicas); i++) {
-    if (infos.size < replicas) {
-      const x = await get<Info>('info')
-      if (x.app !== app) throw new Error('another app answered')
-      infos.set(x.id, x)
-    }
-    if (held.size < replicas) {
-      const x = await get<{ id: string; entries: Entry[] }>('export')
-      if (!held.has(x.id)) held.set(x.id, Array.isArray(x.entries) ? x.entries : [])
-    }
-    if (i > 3) await new Promise((r) => setTimeout(r, pause))
+  // A few at a time, so it takes a second or two rather than ten.
+  let failed: unknown = null
+  for (let i = 0; i < 12 && (infos.size < replicas || held.size < replicas); i++) {
+    const asks = [
+      ...(infos.size < replicas ? Array.from({ length: 4 }, () => get<Info>('info').then((x) => void infos.set(x.id, x))) : []),
+      ...(held.size < replicas ? Array.from({ length: 4 }, () => get<{ id: string; entries: Entry[] }>('export').then((x) => void held.set(x.id, Array.isArray(x.entries) ? x.entries : []))) : []),
+    ]
+    for (const r of await Promise.allSettled(asks)) if (r.status === 'rejected') failed = r.reason
+    if (i > 1) await new Promise((r) => setTimeout(r, pause))
   }
+  if (!infos.size || !held.size) throw failed ?? new Error('no answer')
+  if ([...infos.values()].some((x) => x.app !== app)) throw new Error('another app answered')
   const bySig = new Map<string, Entry>()
   for (const list of held.values()) for (const e of list) bySig.set(JSON.stringify(e), e)
   let signed = 0

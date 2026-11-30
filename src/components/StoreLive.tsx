@@ -49,7 +49,7 @@ export function StoreLive() {
             </span>
             <span className="mt-1 block text-[14px] text-muted">
               Running for {span(r.upMs)}, holding {r.entries} {r.entries === 1 ? 'entry' : 'entries'}
-              {r.fromSnapshot > 0 && `; it started with ${r.fromSnapshot} of them`}.
+              {r.fromSnapshot > 0 && `. The deploy that started it gave it ${r.fromSnapshot}`}.
             </span>
           </li>
         ))}
