@@ -51,6 +51,12 @@ export interface WorkflowConfig {
    * refuses a Caddyfile in a static build, so this deploys as dynamic.
    */
   caddyfile?: string
+  /**
+   * The app keeps data with Shipyard Store (shipyard-store/ and
+   * store.config.json in workingDir): carry it over every redeploy. A static
+   * site is then served by the store's small server, as a dynamic app.
+   */
+  store?: boolean
   /** Static site generator to install before the build. */
   tool?: SiteTool
   /** Its version, when the repo pins one (Hugo). */
@@ -63,7 +69,7 @@ export interface WorkflowConfig {
 export const SAFE_FROM = /^\/[A-Za-z0-9._~\/-]*$/
 export const SAFE_TO = /^(https?:\/\/[A-Za-z0-9.-]+(:\d+)?)?\/[A-Za-z0-9._~\/?#=&%+-]*$/
 
-export const CONFIG_KEYS = ['appName', 'mode', 'branch', 'packageManager', 'nodeVersion', 'buildCommand', 'outputDir', 'workingDir', 'packageManagerPinned', 'hasLockfile', 'attest', 'previews', 'spa', 'redirectPages', 'caddyfile', 'tool', 'toolVersion', 'submodules'] as const
+export const CONFIG_KEYS = ['appName', 'mode', 'branch', 'packageManager', 'nodeVersion', 'buildCommand', 'outputDir', 'workingDir', 'packageManagerPinned', 'hasLockfile', 'attest', 'previews', 'spa', 'redirectPages', 'caddyfile', 'store', 'tool', 'toolVersion', 'submodules'] as const
 
 /** Reads the config Shipyard embedded in a workflow it generated (null for other files). */
 export function readWorkflowConfig(yaml: string): { version: number; config: WorkflowConfig } | null {

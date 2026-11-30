@@ -40,6 +40,7 @@ const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.R
 const WatchNetwork = lazy(() => import('./pages/WatchNetwork').then((m) => ({ default: m.Network })))
 const WatchSite = lazy(() => import('./pages/WatchSite').then((m) => ({ default: m.SitePage })))
 const WatchHow = lazy(() => import('./pages/WatchHow').then((m) => ({ default: m.How })))
+const Storage = lazy(() => import('./pages/Storage').then((m) => ({ default: m.Storage })))
 const Move = lazy(() => import('./pages/Move').then((m) => ({ default: m.Move })))
 const ClipStage = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.ClipStage })))
 const OgCard = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.OgCard })))
@@ -324,6 +325,7 @@ export default function App() {
           {route.page === 'showcase' && <Showcase />}
           {route.page === 'roadmap' && <Roadmap />}
           {route.page === 'move' && <Move />}
+          {route.page === 'store' && <Storage />}
           {route.page === 'proof' && <WatchNetwork />}
           {route.page === 'proof-site' && <WatchSite slug={route.slug} />}
           {route.page === 'proof-how' && <WatchHow />}

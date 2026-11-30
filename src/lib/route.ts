@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 //   #/sites                 dashboard of your deployed repos (needs a token)
 //   #/showcase              ms.computer sites listed with the ms-computer topic
 //   #/move                  move a site from GitHub Pages, Netlify or Vercel
+//   #/storage               data for ms.computer apps: how Shipyard Store works
 //   #/proof[/site/x|/how]   why ms.computer, measured: speed, uptime, side by side (from Watchtower)
 //   #/deploy/owner/repo     "Deploy to Ms. Computer" button: copy a repo and deploy it
 export type Route =
@@ -21,6 +22,7 @@ export type Route =
   | { page: 'showcase' }
   | { page: 'roadmap' }
   | { page: 'move' }
+  | { page: 'store' }
   | { page: 'proof' }
   | { page: 'proof-site'; slug: string }
   | { page: 'proof-how' }
@@ -38,6 +40,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'showcase') return { page: 'showcase' }
   if (parts[0] === 'roadmap') return { page: 'roadmap' }
   if (parts[0] === 'move') return { page: 'move' }
+  if (parts[0] === 'storage') return { page: 'store' }
   if (parts[0] === 'proof') {
     if (parts[1] === 'site' && /^[a-z0-9-]+$/.test(parts[2] ?? '')) return { page: 'proof-site', slug: parts[2] }
     if (parts[1] === 'how') return { page: 'proof-how' }
@@ -86,6 +89,8 @@ export function backLabel(r: Route): string {
       return 'Roadmap'
     case 'move':
       return 'Move my site'
+    case 'store':
+      return 'Storage'
     case 'proof':
       return 'Why ms.computer'
     case 'proof-site':
@@ -130,5 +135,6 @@ export const href = {
   showcase: '#/showcase',
   roadmap: '#/roadmap',
   move: '#/move',
+  store: '#/storage',
   proof: '#/proof',
 }

@@ -6,6 +6,7 @@ import { configFromReport } from '../lib/github/copy.ts'
 import { DeployPanel } from './DeployPanel'
 import { FixIt } from './FixIt'
 import { MovePanel } from './MovePanel'
+import { StorePanel } from './StorePanel'
 import { availableFixes, type Fix } from '../lib/fixes'
 
 const ORDER: Severity[] = ['fail', 'warn', 'info', 'pass']
@@ -218,6 +219,7 @@ export function Results({
               </div>
             </div>
           ))}
+          <StorePanel report={report} />
         </div>
 
         {/* detection — editable, feeds the workflow */}

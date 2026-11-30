@@ -70,6 +70,8 @@ export interface Detection {
   toolVersion?: string
   /** Themes as git submodules. */
   submodules?: boolean
+  /** Keeps data with Shipyard Store (shipyard-store/ and store.config.json are there). */
+  store?: boolean
 }
 
 export type VerdictKind = 'static' | 'dynamic' | 'fix' | 'unsupported'

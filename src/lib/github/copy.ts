@@ -143,6 +143,7 @@ export function configFromReport(report: Report, appName = report.repo.repo): Wo
     ...(d.tool ? { tool: d.tool } : {}),
     ...(d.toolVersion ? { toolVersion: d.toolVersion } : {}),
     ...(d.submodules ? { submodules: true } : {}),
+    ...(d.store ? { store: true } : {}),
     // a single-page app with path routing: publish index.html as 404.html too
     ...(report.findings?.some((f) => f.id === 'spa-routing') ? { spa: true } : {}),
   }

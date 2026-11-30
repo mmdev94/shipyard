@@ -4,7 +4,7 @@
 import type { WorkflowConfig } from './workflow.ts'
 
 export interface Template {
-  id: 'page' | 'react' | 'blog'
+  id: 'page' | 'react' | 'blog' | 'wall'
   name: string
   blurb: string
   stack: string
@@ -36,6 +36,14 @@ export const TEMPLATES: Template[] = [
     stack: 'Astro 7 · Markdown',
     edit: 'src/pages/posts/',
     config: { mode: 'static', packageManager: 'npm', nodeVersion: '22', buildCommand: 'npm run build', outputDir: 'dist', workingDir: '.', hasLockfile: true },
+  },
+  {
+    id: 'wall',
+    name: 'A wall that remembers',
+    blurb: 'A page where visitors leave notes, kept without a database: live for everyone, and still there after a redeploy.',
+    stack: 'HTML + Shipyard Store',
+    edit: 'index.html',
+    config: { mode: 'static', packageManager: 'none', nodeVersion: '22', buildCommand: '', outputDir: '.', workingDir: '.', hasLockfile: false, store: true },
   },
 ]
 

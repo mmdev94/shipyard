@@ -25,7 +25,7 @@ export { readWorkflowConfig, SAFE_FROM, SAFE_TO } from './workflowConfig.ts'
 import { SAFE_FROM, SAFE_TO, CONFIG_KEYS, type WorkflowConfig, type PackageManager } from './workflowConfig.ts'
 
 /** Bumped whenever generated workflows change, so the dashboard can offer an update. */
-export const WORKFLOW_VERSION = 12
+export const WORKFLOW_VERSION = 13
 
 /** Resolves `.` and `..` segments, e.g. `frontend/../backend/app` → `backend/app`. */
 export function normalizePath(p: string): string {
@@ -226,7 +226,11 @@ function deployStep(cfg: WorkflowConfig): string {
                 exit 1
               fi
               echo "Replacing live deployment $DEP"
-              run "Taking the old version down failed" mscomputer teardown "$DEP" || exit 1
+${cfg.store ? `              # what was written while this version was being built
+              if [ -n "\${STORE_URL:-}" ]; then
+                run "Couldn't read the app's data before replacing it — nothing was replaced" node shipyard-store/snapshot.mjs take "$STORE_URL" "$RUNNER_TEMP/store-late.json" || exit 1
+              fi
+` : ''}              run "Taking the old version down failed" mscomputer teardown "$DEP" || exit 1
               deploy_app || { annotate "Deploy failed after teardown" 1 "$RUNNER_TEMP/last.log"; exit 1; }
             else
               annotate "Deploy failed" "$RC" "$RUNNER_TEMP/last.log"
@@ -246,7 +250,7 @@ ${RUN_HELPER}
             fi
             exit 1
           }
-          run "The image build failed" mscomputer build${cfg.mode === 'static' && !cfg.caddyfile ? ' --static' : ''} || exit 1
+          run "The image build failed" mscomputer build${cfg.mode === 'static' && !cfg.caddyfile && !cfg.store ? ' --static' : ''} || exit 1
 
       - name: Deploy
         id: deploy
@@ -335,8 +339,53 @@ ${teardownFallback}
           else
             echo "::warning title=Setup token left behind::Couldn't delete SHIPYARD_SETUP_TOKEN (it may have expired). Delete it under Settings → Secrets and variables → Actions."
           fi
-`
+${cfg.store ? STORE_GIVE : ''}`
 }
+
+// ── Shipyard Store: data across a redeploy ───────────────────────────────────
+// ms.computer keeps nothing between versions, and the store lives in the app's
+// memory. So the running app's data is read before the build and baked into the
+// new version (which also refills a replica that restarts later), read once
+// more just before the old version goes down, and what was written in between
+// is given to the new one. Every entry is signed, so anyone may carry it.
+
+const STORE_TAKE = `      - name: Copy the app's data
+        working-directory: \${{ env.APP_DIR }}
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          STATUSES=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=ms-computer&per_page=20" \\
+            --jq '[.[] | select(.payload.ms_computer_deployment? != null)] | first | .statuses_url // empty')
+          URL=""
+          [ -z "$STATUSES" ] || URL=$(gh api "$STATUSES?per_page=30" --jq '[.[] | .environment_url | select(. != null and . != "")] | first // empty')
+          if [ -z "$URL" ]; then
+            echo "First deploy — there's no data to carry over."
+            exit 0
+          fi
+          if ! node shipyard-store/snapshot.mjs take "$URL" store-snapshot.json 2>&1 | tee "$RUNNER_TEMP/store.log"; then
+            echo "::error title=Couldn't read the app's data::$(tail -n 1 "$RUNNER_TEMP/store.log") Nothing was replaced; run the workflow again."
+            exit 1
+          fi
+          echo "STORE_URL=$URL" >> "$GITHUB_ENV"
+          if [ -f store-snapshot.json ]; then
+            # only in this run's checkout: it goes into the image, never back to GitHub
+            git add -f store-snapshot.json
+            git -c user.name="Shipyard" -c user.email="shipyard@users.noreply.github.com" commit -qm "The app's data" || true
+          fi
+`
+
+const STORE_GIVE = `
+      - name: Bring the latest data along
+        if: \${{ steps.deploy.outputs.url != '' && env.STORE_URL != '' }}
+        working-directory: \${{ env.APP_DIR }}
+        env:
+          URL: \${{ steps.deploy.outputs.url }}
+        run: |
+          [ -f "$RUNNER_TEMP/store-late.json" ] || exit 0
+          node shipyard-store/snapshot.mjs give "$URL" "$RUNNER_TEMP/store-late.json" store-snapshot.json \\
+            || echo "::warning title=Some data may be late::Entries written while this version was being built couldn't be sent to it. Visitors who have them send them back by themselves."
+`
 
 // Manual "take down" (from the Actions tab or Shipyard's dashboard): stops the
 // live deployment on record and marks the GitHub deployment inactive. The
@@ -437,6 +486,22 @@ function extrasLines(cfg: WorkflowConfig): string {
   return out.length ? `${out.join('\n')}\n` : ''
 }
 
+/** A static site with the store: the site goes into public/, next to the store's server. */
+function storeStageLines(cfg: WorkflowConfig): string {
+  const lib = normalizePath(`${cfg.workingDir}/shipyard-store`)
+  const conf = normalizePath(`${cfg.workingDir}/store.config.json`)
+  return `          # served by Shipyard Store's small server, which keeps the app's data
+          STORE_APP="$RUNNER_TEMP/store-app"
+          rm -rf "$STORE_APP" && mkdir -p "$STORE_APP"
+          rm -rf "$APP_DIR/shipyard-store" "$APP_DIR/store.config.json" "$APP_DIR/store-snapshot.json"
+          mv "$APP_DIR" "$STORE_APP/public"
+          cp -R "${lib}" "$STORE_APP/shipyard-store"
+          cp "${conf}" "$STORE_APP/store.config.json"
+          printf '{"name":"site","private":true,"type":"module","scripts":{"start":"node shipyard-store/serve.mjs"}}\\n' > "$STORE_APP/package.json"
+          APP_DIR="$STORE_APP"
+`
+}
+
 function stageStep(cfg: WorkflowConfig): string {
   const src = normalizePath(`${cfg.workingDir}/${cfg.outputDir}`)
   return `      - name: Stage the built site
@@ -451,7 +516,7 @@ function stageStep(cfg: WorkflowConfig): string {
             echo "::error::'${src}' has no index.html after the build. Check OUTPUT_DIR in Shipyard."
             exit 1
           fi
-${extrasLines(cfg)}          cd "$APP_DIR"
+${extrasLines(cfg)}${cfg.store ? storeStageLines(cfg) : ''}          cd "$APP_DIR"
           git init -q
           git add -A
           git -c user.name="Shipyard" -c user.email="shipyard@users.noreply.github.com" commit -qm "Build \${DEPLOY_SHA::7}"
@@ -579,7 +644,7 @@ ${RUN_HELPER}
             fi
             exit 1
           }
-          run "The image build failed" mscomputer build${cfg.mode === 'static' && !cfg.caddyfile ? ' --static' : ''} || exit 1
+          run "The image build failed" mscomputer build${cfg.mode === 'static' && !cfg.caddyfile && !cfg.store ? ' --static' : ''} || exit 1
           deploy_app; RC=$?
           if [ "$RC" -ne 0 ]; then
             if grep -q APPLICATION_ALREADY_LIVE "$RUNNER_TEMP/last.log" && [[ "\${PREV_DEP:-}" =~ ^dep_[0-9a-f]+$ ]]; then
@@ -755,7 +820,7 @@ ${PREFLIGHT}
           ref: \${{ env.DEPLOY_SHA }}
           persist-credentials: false${cfg.submodules ? '\n          submodules: recursive' : ''}
 
-${[setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', appDirLine, CLI_STEPS, deployStep(cfg)]
+${[setupSteps(cfg), cfg.mode === 'static' ? buildStep(cfg) : '', appDirLine, CLI_STEPS, cfg.store ? STORE_TAKE : '', deployStep(cfg)]
   .filter(Boolean)
   .join('\n')}${takeDownJob()}${cfg.previews ? previewJobs(cfg) : ''}`
 }
