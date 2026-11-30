@@ -7,6 +7,9 @@ import { openStore } from '../../shipyard-store/client.mjs'
 
 export const STORE = { app: 'shipyard', collections: { likes: 'own' } } as const
 
+/** Shipyard's own address in the showcase, whichever channel this is. */
+export const SHIPYARD = 'shipyard-h0413.ms.computer'
+
 export interface Item {
   key: string
   value: unknown

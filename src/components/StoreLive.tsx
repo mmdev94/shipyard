@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { siteKey, STORE, tally, useLikes, useStore } from '../lib/likes.ts'
+import { SHIPYARD, STORE, tally, useLikes, useStore } from '../lib/likes.ts'
 import { checkStore, type StoreCheck } from '../lib/storeCheck.ts'
 import { href } from '../lib/route'
 import { LikeButton } from './LikeButton'
@@ -14,7 +14,6 @@ export function StoreLive() {
   const [check, setCheck] = useState<StoreCheck | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const site = siteKey(window.location.origin)
   const run = useCallback(async () => {
     setBusy(true)
     setError('')
@@ -35,7 +34,7 @@ export function StoreLive() {
   const facts: [string, string][] = check
     ? [
         [`${check.signed} / ${check.entries}`, `entries carry a valid signature, checked in your browser just now${check.bad ? `; ${check.bad} don’t, and every page ignores them` : ''}`],
-        [check.replicas.length < 3 ? `${check.replicas.length} of 3` : check.agree ? 'Identical' : 'Catching up', check.replicas.length < 3 ? 'replicas answered; a new version starts with one and adds the rest' : check.agree ? 'all three replicas hold exactly the same data, though nothing connects them' : 'the replicas differ for the moment; visitors’ browsers are evening them out'],
+        [check.replicas.length < 3 ? `${check.replicas.length} of 3` : check.agree ? 'Identical' : 'Catching up', check.replicas.length < 3 ? 'replicas answered; a new version starts with one and adds the rest' : check.agree ? 'all three replicas hold exactly the same data, though they share nothing' : 'the replicas differ for the moment; visitors’ browsers are evening them out'],
         [String(check.older), 'likes were signed before any replica running now had started, so they came from an earlier version or an earlier replica'],
         [check.oldest ? span(Date.now() - check.oldest) : '—', check.oldest ? `since the oldest like here was signed, ${new Date(check.oldest).toLocaleString()}` : 'no likes yet'],
       ]
@@ -70,11 +69,9 @@ export function StoreLive() {
         <button type="button" onClick={run} disabled={busy} className="border border-accent bg-accent px-4 py-2.5 font-semibold text-white hover:bg-[#7d4ff0] disabled:opacity-60">
           {busy ? 'Checking every replica…' : 'Check again'}
         </button>
-        {site && (
-          <span className="inline-flex items-center gap-2 text-ink2">
-            Add to it: like Shipyard <LikeButton store={store} site={site} name="Shipyard" count={likes.count.get(site) ?? 0} mine={likes.mine.has(site)} />
-          </span>
-        )}
+        <span className="inline-flex items-center gap-2 text-ink2">
+          Add to it: like Shipyard <LikeButton store={store} site={SHIPYARD} name="Shipyard" count={likes.count.get(SHIPYARD) ?? 0} mine={likes.mine.has(SHIPYARD)} />
+        </span>
         <a href={href.showcase} className="font-semibold text-accent underline underline-offset-2">
           or any site in the showcase
         </a>
