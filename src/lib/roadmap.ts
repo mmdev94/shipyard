@@ -144,6 +144,13 @@ export const SHIPPED: Shipped[] = [
     commits: ['eab504a', '27a3e58', 'c4910db'],
     link: '#/proof',
   },
+  {
+    date: '2026-11-30',
+    title: 'Storage for ms.computer apps',
+    detail: 'ms.computer has no database, so Shipyard Store keeps an app’s data in its three replicas and its visitors’ browsers: signed entries, live updates, replicas refilled by visitors, and a deploy that carries everything into the new version. One pull request adds it; a wall template starts with it.',
+    commits: ['415f6b5', '38cb1bb'],
+    link: '#/storage',
+  },
 ]
 
 export const PLANNED: Planned[] = [
