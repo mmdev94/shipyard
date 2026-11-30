@@ -13,6 +13,7 @@ import { Proof } from './components/Proof'
 import { Features } from './components/Features'
 import { Guide } from './components/Guide'
 import { StatsStrip } from './components/StatsStrip'
+import { StoreStrip } from './components/StoreStrip'
 import { Gallery } from './components/Gallery'
 import { Faq } from './components/Faq'
 import { ConversionPanel } from './components/ConversionPanel'
@@ -228,6 +229,7 @@ function Home({ repo }: { repo?: string }) {
     <>
       <div className={FRAME}>
         <Hero initial={repo} busy={check.state === 'running'} />
+        {check.state === 'idle' && <StoreStrip />}
         {check.state === 'idle' && <Guide />}
         {check.state === 'running' && (
           <div className="border-t border-line px-6 py-10 text-center md:px-14" aria-live="polite">

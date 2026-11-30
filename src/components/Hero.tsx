@@ -35,25 +35,25 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
   }
 
   return (
-    <section id="top" className="relative px-6 pb-16 pt-16 md:pb-24 md:pt-24">
+    <section id="top" className="relative px-6 pb-12 pt-14 md:pb-14 md:pt-16">
       <div className="mx-auto w-full max-w-[880px] text-center">
         <Reveal>
-          <span className="eyebrow mx-auto">GitHub → ms.computer, on every push</span>
+          <span className="eyebrow mx-auto">GitHub → ms.computer</span>
         </Reveal>
         <Reveal delay={0.05}>
           <h1 className="font-display mt-6 text-[clamp(2.5rem,6.4vw,5rem)] font-medium leading-[0.98] tracking-[-0.035em] text-ink">
-            Will your repo run on <span className="text-accent">ms.computer?</span>
+            Deploy on every push. <span className="block text-accent">Keep your data.</span>
           </h1>
         </Reveal>
         <Reveal delay={0.1}>
           <p className="mx-auto mt-6 max-w-[52ch] text-[clamp(1.02rem,1.9vw,1.24rem)] leading-relaxed text-muted">
-            Paste a repo — public, or private with GitHub connected. Shipyard checks it against the platform's rules, scans it
-            for leaked keys, and writes the GitHub Action that deploys it every time you push. It all runs in your browser.
+            ms.computer has no database, and every update starts empty. Shipyard puts your GitHub repo live on each push, and
+            can give your app storage that survives it. Paste a repo to see if it runs.
           </p>
         </Reveal>
 
         <Reveal delay={0.15}>
-          <form onSubmit={onSubmit} className="mx-auto mt-10 flex max-w-[680px] flex-col gap-2 sm:flex-row sm:gap-0">
+          <form onSubmit={onSubmit} className="mx-auto mt-8 flex max-w-[680px] flex-col gap-2 sm:flex-row sm:gap-0">
             <label htmlFor="repo" className="sr-only">GitHub repository</label>
             <div className="flex min-w-0 flex-1 items-center border border-line bg-white focus-within:border-accent sm:border-r-0">
               <span className="font-mono hidden pl-4 text-sm text-muted sm:block">github.com/</span>

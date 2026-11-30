@@ -5,6 +5,9 @@
 // @ts-expect-error plain JavaScript
 import { badShape, clean, verify } from '../../shipyard-store/core.mjs'
 
+/** The name in Shipyard's own store.config.json. */
+export const STORE_APP = 'shipyard'
+
 export interface StoreCheck {
   replicas: { id: string; upMs: number; entries: number; fromSnapshot: number }[]
   /** distinct entries across the replicas (deleted ones included) */

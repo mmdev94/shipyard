@@ -7,8 +7,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 // @ts-expect-error plain JavaScript: the library is copied into apps as is
 import { openStore } from '../../shipyard-store/client.mjs'
 import { GitHubError } from './checker/index.ts'
+import { STORE_APP } from './storeCheck.ts'
 
-export const STORE = { app: 'shipyard', collections: { deploys: 'own' } } as const
+export const STORE = { app: STORE_APP, collections: { deploys: 'own' } } as const
 
 export interface Item {
   key: string
