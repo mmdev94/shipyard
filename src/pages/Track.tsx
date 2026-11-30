@@ -1,3 +1,4 @@
+import { AddDeploy } from '../components/AddDeploy'
 import { BackLink } from '../components/BackLink'
 import { useEffect, useRef, useState } from 'react'
 import { GitHubError } from '../lib/checker/index.ts'
@@ -339,6 +340,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
                 )}
               </div>
               {error && <p className="mt-3 text-sm text-warn">{error}</p>}
+              {state.liveUrl && state.liveId && <AddDeploy key={state.liveId} owner={owner} repo={repo} id={state.liveId} />}
               {state.liveUrl && (
                 <a href={href.showcase} className="mt-3 block border border-line bg-white p-4 text-[14px] text-ink2 hover:border-accent">
                   <span className="font-semibold text-ink">Show it in the showcase →</span>

@@ -8,7 +8,7 @@
 
 ![Shipyard in 30 seconds: check a repo, turn on auto-deploy, push and it's live](media/shipyard-ad.gif)
 
-There is no account. Checks and deploys run in your browser and in your own GitHub Actions; Shipyard's only server keeps the showcase's likes, in its own [storage](shipyard-store) — and this repo deploys itself with the workflow its own checker generates.
+There is no account. Checks and deploys run in your browser and in your own GitHub Actions; Shipyard's only server keeps the showcase's list of deploys, in its own [storage](shipyard-store) — and this repo deploys itself with the workflow its own checker generates.
 
 ## What it does
 
@@ -37,7 +37,7 @@ Shipyard deploys itself with its own workflow, so the button above gives you you
 
 ## How it stays trustworthy
 
-- **Nothing to trust in between.** Your token goes only to GitHub's API. The Content-Security-Policy blocks every host except GitHub and ms.computer sites (the proof page's speed test, and likes), and Shipyard's only server keeps likes.
+- **Nothing to trust in between.** Your token goes only to GitHub's API. The Content-Security-Policy blocks every host except GitHub and ms.computer sites (the proof page's speed test, and the list of deploys), and Shipyard's only server keeps that list.
 - **Tokens stay in the tab.** One-click deploy uses a fine-grained token you paste, held in memory — no cookies, no storage, gone on refresh. *What Shipyard did with your token* lists every call made with it, in plain words.
 - **Or no token at all.** Terminal mode runs with your own `gh` login on your machine; by-hand mode uses GitHub's pages.
 - **The setup token deletes itself.** The first deploy needs one to store the app's key as a repo secret; the workflow deletes it right after.

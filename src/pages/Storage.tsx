@@ -50,7 +50,7 @@ export function Storage() {
 
         <div className="mt-14">
           <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Shipyard runs on it</h2>
-          <p className="mb-5 mt-2 max-w-[64ch] text-muted">The likes in the showcase are kept in this same storage, by this site’s own replicas on ms.computer. This is them, read and checked by your browser. Every push to Shipyard replaces all three.</p>
+          <p className="mb-5 mt-2 max-w-[64ch] text-muted">The deploys people list in the showcase are kept in this same storage, by this site’s own replicas on ms.computer. This is that data, read and checked by your browser. Every push to Shipyard replaces all three.</p>
           <StoreLive />
         </div>
 

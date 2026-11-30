@@ -69,6 +69,8 @@ export interface TrackState {
   liveUrl: string | null
   liveSince: string | null
   liveSha: string | null
+  /** GitHub's deployment id of what's live */
+  liveId: number | null
   /** the latest deploy record was marked inactive by a take-down */
   takenDown: boolean
 }
@@ -111,8 +113,8 @@ export async function loadTrack(owner: string, repo: string, prev?: TrackState):
   return { run, jobId: job?.id ?? null, jobName: job?.name ?? null, steps, annotations, ...live }
 }
 
-type Live = Pick<TrackState, 'liveUrl' | 'liveSince' | 'liveSha' | 'takenDown'>
-const NOT_LIVE: Live = { liveUrl: null, liveSince: null, liveSha: null, takenDown: false }
+type Live = Pick<TrackState, 'liveUrl' | 'liveSince' | 'liveSha' | 'liveId' | 'takenDown'>
+const NOT_LIVE: Live = { liveUrl: null, liveSince: null, liveSha: null, liveId: null, takenDown: false }
 
 async function loadLive(base: string): Promise<Live> {
   try {
@@ -124,7 +126,7 @@ async function loadLive(base: string): Promise<Live> {
     const latest = statuses[0]
     if (latest?.state === 'inactive') return { ...NOT_LIVE, takenDown: true }
     if (latest?.state !== 'success') return NOT_LIVE
-    return { liveUrl: latest.environment_url || null, liveSince: d.created_at, liveSha: d.sha, takenDown: false }
+    return { liveUrl: latest.environment_url || null, liveSince: d.created_at, liveSha: d.sha, liveId: d.id, takenDown: false }
   } catch {
     return NOT_LIVE
   }

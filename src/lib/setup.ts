@@ -1,5 +1,5 @@
 // Links and snippets for the four setup steps. Everything is a plain GitHub URL
-// — Shipyard's server only keeps likes and never sees a token.
+// — Shipyard's server only keeps the public list of deploys and never sees a token.
 
 export const WORKFLOW_PATH = '.github/workflows/ms-computer.yml'
 export const SITE = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : ''

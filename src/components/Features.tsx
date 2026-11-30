@@ -2,7 +2,7 @@ import { href } from '../lib/route'
 import { Reveal } from './Reveal'
 
 const FEATURES: { title: string; body: string; link?: [string, string]; isNew?: boolean }[] = [
-  { isNew: true, title: 'Storage', body: 'ms.computer has no database. Shipyard Store gives apps one anyway: comments, votes or scores that survive lost replicas and redeploys, in one pull request. Shipyard’s own likes are kept in it.', link: ['See it running', '#/storage'] },
+  { isNew: true, title: 'Storage', body: 'ms.computer has no database. Shipyard Store gives apps one anyway: comments, votes or scores that survive lost replicas and redeploys, in one pull request. Shipyard keeps its list of deploys in it.', link: ['See it running', '#/storage'] },
   { isNew: true, title: 'Move my site', body: 'On GitHub Pages, Netlify or Vercel? A move plan says what comes along, and one pull request switches it — redirects and headers included.', link: ['Move a site', '#/move'] },
   { isNew: true, title: 'Jekyll, Hugo, MkDocs, Zola', body: 'Static site generators deploy in one click too: the workflow installs the tool and builds for the site root — GitHub Pages sites included.' },
   { isNew: true, title: 'Python and Go servers', body: 'Flask, FastAPI, Gin, Echo and plain net/http — checked for what trips them up on ms.computer, then deployed and updated on every push.' },
@@ -32,7 +32,7 @@ export function Features() {
               From GitHub to live — and everything after.
             </h2>
             <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">
-              No account: checks and deploys run in your browser and your own GitHub Actions. Shipyard’s only server keeps likes.
+              No account: checks and deploys run in your browser and your own GitHub Actions. Shipyard’s only server keeps the public list of deploys.
             </p>
           </div>
           <a href={href.roadmap} className="shrink-0 border border-accent bg-accent px-5 py-3 font-semibold text-white transition-colors hover:bg-[#7d4ff0]">
