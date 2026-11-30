@@ -105,7 +105,7 @@ export function DeployList() {
                   <span className="text-muted">asking GitHub…</span>
                 ) : (
                   <span className="flex flex-wrap items-center gap-x-3 text-muted">
-                    {v && typeof v === 'object' && 'limit' in v ? `not checked: ${v.limit}` : 'not checked yet'}
+                    <span title={v && typeof v === 'object' && 'limit' in v ? v.limit : undefined}>{v && typeof v === 'object' && 'limit' in v ? `not checked: ${v.limit.split(/(?<=\.)\s/)[0]}` : 'not checked yet'}</span>
                     <button type="button" onClick={() => void ask(l)} className="min-h-[32px] font-semibold text-accent hover:underline">
                       Check on GitHub
                     </button>
