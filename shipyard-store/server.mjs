@@ -44,6 +44,9 @@ export function createStore(config) {
     byteBurst = 4 * MB,
     holdMs = 10_000,
     maxWaiters = 400,
+    /** A stream is closed after this long; the reader opens another, maybe on another replica. */
+    streamMs = 55_000,
+    beatMs = 8_000,
     pageBytes = 256 * 1024,
     maxInFlight = 64 * MB,
     clock = Date.now,
@@ -247,6 +250,53 @@ export function createStore(config) {
     res.on?.('close', done)
   }
 
+  /** Like wait, but the answer stays open and every change is written to it: nothing is lost to asking again. */
+  function stream(req, res, q) {
+    let since = cursor(q)
+    const want = wanted(q)
+    if (!want.size) return send(res, 400, { error: 'no such collection' })
+    const ip = ipOf(req)
+    let same = 0
+    for (const other of waiters.values()) if (other === ip) same++
+    if (waiters.size >= maxWaiters || same >= 64) return send(res, 503, { error: 'busy; try again in a moment' })
+    const known = new Set((q.get('k') ?? '').split(',', 64).filter(Boolean))
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no', 'x-content-type-options': 'nosniff' })
+    let over = false
+    const done = () => {
+      if (over) return
+      over = true
+      clearTimeout(end)
+      clearInterval(beat)
+      waiters.delete(check)
+      if (!res.writableEnded && !res.destroyed) res.end()
+    }
+    const put = (body, cells) => {
+      const head = JSON.stringify({ id: replica, now: clock(), ...body })
+      res.write(`data: ${head.slice(0, -1)},"entries":[${cells.map((c) => c.json).join(',')}]}\n\n`)
+    }
+    const check = (hello = false) => {
+      for (;;) {
+        if (over) return
+        // a reader that can't keep up starts over rather than filling memory
+        if (res.writableLength > 1024 * 1024) return done()
+        const p = page(since, want)
+        const cells = p.cells.filter(({ e }) => !known.has(markOf(idOf(modes.get(e.c), e), e)))
+        since = p.seq
+        if (cells.length || hello) put({ seq: p.seq, ...(hello && { hello: true, admins }) }, cells)
+        hello = false
+        if (!p.more) return
+      }
+    }
+    const end = setTimeout(done, streamMs)
+    const beat = setInterval(() => {
+      if (!over) res.write(`data: ${JSON.stringify({ id: replica, now: clock(), seq: since, entries: [] })}\n\n`)
+    }, beatMs)
+    waiters.set(check, ip)
+    res.on?.('close', done)
+    res.on?.('error', done)
+    check(true)
+  }
+
   function readBody(req) {
     return new Promise((ok, no) => {
       const parts = []
@@ -395,6 +445,7 @@ export function createStore(config) {
       } else if (what === 'info') send(res, 200, info())
       else if (what === 'pull') sendPage(res, page(cursor(q), wanted(q)))
       else if (what === 'wait') wait(req, res, q)
+      else if (what === 'stream') stream(req, res, q)
       else if (what === 'compare') {
         const r = compare(q)
         if (r) send(res, 200, r)
