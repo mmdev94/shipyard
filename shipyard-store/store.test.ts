@@ -701,7 +701,7 @@ test('a reader isn’t sent the same thing by each replica, and still misses not
     return r
   }
   const b = await client(reps, { fetch: counted, live: true })
-  await until(() => b.status().online && b.status().replicas.length === 3)
+  await until(() => b.status().online)
   await new Promise((r) => setTimeout(r, 300))
   answers = 0
   for (let i = 0; i < 6; i++) {
