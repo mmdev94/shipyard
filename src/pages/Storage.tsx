@@ -119,7 +119,7 @@ export function Storage() {
           </dl>
           <p className="mt-8 text-[15px] text-muted">
             The library is about 1,400 lines of plain JavaScript with no dependencies:{' '}
-            <a href="https://github.com/mmdev94/shipyard/tree/v2/shipyard-store" target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-2">
+            <a href="https://github.com/mmdev94/shipyard/tree/main/shipyard-store" target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-2">
               read it on GitHub ↗
             </a>
           </p>

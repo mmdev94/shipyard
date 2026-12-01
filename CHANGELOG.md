@@ -2,15 +2,20 @@
 
 Dates are UTC. Every entry links to the public commit that shipped it; every deploy of the live site is a public GitHub Actions run with signed build files.
 
-## Unreleased — v2 (target Dec 5)
+## v2.0.0 — 2026-12-05
 
-All six planned v2 items are built and live on the v2 preview; more is being added before the release. Live roadmap: https://shipyard-h0413.ms.computer/#/roadmap
+Shipyard v1 got your repo live. v2 also keeps your app's data, moves sites from other hosts, deploys more kinds of projects and measures ms.computer itself.
 
+**Storage for ms.computer apps.** ms.computer has no database and no disk. Shipyard Store keeps an app's data in its three replicas and in its visitors' browsers, signed by whoever wrote it, and the deploy carries it into the next version. One pull request adds it to a static site. Shipyard runs on it: the public list of deploys is kept there.
+
+- **2026-12-01** — Moving or redeploying a repo that already uses Shipyard keeps its own settings; a device with a wrong clock no longer risks a delayed first save ([759cca8](https://github.com/mmdev94/shipyard/commit/759cca8))
+- **2026-12-01** — The home page leads with storage, with this site's own data live on the first screen ([0deff83](https://github.com/mmdev94/shipyard/commit/0deff83))
+- **2026-12-01** — Deploys: a public list in the showcase, each one checked on GitHub by the visitor's browser ([9b74568](https://github.com/mmdev94/shipyard/commit/9b74568))
+- **2026-11-30** — Shipyard Store, the deploy that carries its data, and “Add storage” as a pull request; fixes from an independent review ([415f6b5](https://github.com/mmdev94/shipyard/commit/415f6b5), [38cb1bb](https://github.com/mmdev94/shipyard/commit/38cb1bb))
 - **2026-11-28** — Watchtower merged into Shipyard: **Why ms.computer** (`#/proof`) — push → live from real deploys, uptime and speed checked every 5 minutes, side by side with GitHub Pages, cost and setup; signed data, stated limits ([eab504a](https://github.com/mmdev94/shipyard/commit/eab504a), [27a3e58](https://github.com/mmdev94/shipyard/commit/27a3e58), [c4910db](https://github.com/mmdev94/shipyard/commit/c4910db))
 - **2026-11-27** — Extensions, desktop apps, CLIs and libraries are named for what they are, with their docs or example site offered instead ([f4ea33c](https://github.com/mmdev94/shipyard/commit/f4ea33c))
 - **2026-11-27** — Server apps: Node start rules as ms.computer applies them (measured), a one-click start-script fix, Dockerfiles called out as unused ([b1d2519](https://github.com/mmdev94/shipyard/commit/b1d2519))
 - **2026-11-27** — Honest verdicts (no more “Ready” for repos with no website); Jekyll, Hugo, MkDocs and Zola deploy in one click; workflow v12 shows why a build failed ([01acf33](https://github.com/mmdev94/shipyard/commit/01acf33))
-
 - **2026-11-27** — Release polish: v2 on the home page and README; pages load on demand (main bundle 259 → 188 KB gzipped) and recover from a deploy while open; workflow v11 puts `node_modules/.bin` on PATH so host build commands run as written; fixes from an independent review (Vercel rewrites and SPA fallback in *Exact rules*, Pages folder and computed commands, CRA/Next base paths, Go side listeners and Gin `r.Run()`, FastAPI `[standard]`)  ([f72ec36](https://github.com/mmdev94/shipyard/commit/f72ec36), [7fd0e2a](https://github.com/mmdev94/shipyard/commit/7fd0e2a))
 - **2026-11-27** — More Fix it for me: deep links in single-page apps, GitHub Pages base paths, SvelteKit → adapter-static, Astro → static output ([70135dc](https://github.com/mmdev94/shipyard/commit/70135dc))
 - **2026-11-27** — Move my site: GitHub Pages, Netlify and Vercel sites get a move plan and one pull request that switches them; “Exact rules” keeps redirects, rewrites and headers via Caddy ([f14a504](https://github.com/mmdev94/shipyard/commit/f14a504))
@@ -21,7 +26,7 @@ All six planned v2 items are built and live on the v2 preview; more is being add
 
 ## v1.1.0 — 2026-11-26 · the version announced to the community
 
-Frozen on the [`v1` branch](https://github.com/mmdev94/shipyard/tree/v1); v2 work continues on `main`.
+Frozen on the [`v1` branch](https://github.com/mmdev94/shipyard/tree/v1).
 
 - **Link preview:** sharing the link on Discord or X now shows a card with a 1200×630 image ([5755bcf](https://github.com/mmdev94/shipyard/commit/5755bcf))
 - **“New here? 30 seconds” guide** on the home page: four looping clips (check a repo, turn on auto-deploy, push and it’s live, Fix it for me), drawn by React so they stay sharp and load instantly ([5755bcf](https://github.com/mmdev94/shipyard/commit/5755bcf))

@@ -76,7 +76,7 @@ export function Roadmap() {
             <h2 className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">{PLANNED.length ? `Next, before Dec 6 · ${PLANNED.length}` : 'Next'}</h2>
             {!PLANNED.length && (
               <div className="mt-4 border border-dashed border-accent/50 bg-white p-5">
-                <p className="font-semibold text-ink">v2 is out — every item planned for the deadline shipped early.</p>
+                <p className="font-semibold text-ink">v2 is out.</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-muted">What should Shipyard do next? Ideas from people deploying to ms.computer decide it.</p>
                 <button type="button" onClick={() => openReport({ kind: 'idea' })} className="mt-4 border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7d4ff0]">
                   Suggest what’s next

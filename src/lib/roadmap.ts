@@ -153,11 +153,4 @@ export const SHIPPED: Shipped[] = [
   },
 ]
 
-export const PLANNED: Planned[] = [
-  {
-    target: 'Dec 5',
-    title: 'The v2 release',
-    detail: 'A second independent review, the tests that need a real token, fresh guide clips — then v2 goes to the main site.',
-    growth: 'Everything above reaches every visitor, not just the preview.',
-  },
-]
+export const PLANNED: Planned[] = []

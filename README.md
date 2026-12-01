@@ -16,6 +16,7 @@ There is no account. Checks and deploys run in your browser and in your own GitH
 |---|---|
 | **Check** | Rule-based, in the browser. Detects the framework, build command and output folder; checks every ms.computer limit (static output, no database, no egress, no runtime env vars, file sizes…); scans for leaked keys. Each finding cites the rule and links to the file and line. Checks are pinned to a commit and re-run when you push. |
 | **Deploy** | Three ways: one click (a short-lived token held in the tab only), a terminal script for the GitHub CLI (no token touches the page), or by hand on GitHub's own pages. |
+| **Storage** | ms.computer has no database. [Shipyard Store](shipyard-store) gives apps one anyway: data in the app's three replicas and its visitors' browsers, signed by its author, carried across every redeploy. One pull request adds it. |
 | **Templates** | A page, a React app or an Astro blog, committed to a new repo and live in about three minutes. |
 | **Track** | Each run step by step, the failure reason in plain words (from public run annotations), the full log, and the live address. |
 | **Roll back** | Every deploy on record; put any earlier commit back live at the same address. |
@@ -27,7 +28,8 @@ There is no account. Checks and deploys run in your browser and in your own GitH
 | **Deploy button** | A “Deploy to Ms. Computer” button for any README: visitors get their own copy of the project, live at their own address. |
 | **Private repos** | With GitHub connected, checks and fixes read private repos through GitHub's API with your token — never through another server. |
 | **My sites** | Every site you deploy: redeploy, update the workflow, switch previews on, take one down. |
-| **Showcase** | Every repo tagged `ms-computer` on GitHub, with its live site running in the card. |
+| **Showcase** | Every repo tagged `ms-computer` on GitHub, with its live site running in the card, and a public list of deploys, each checked on GitHub. |
+| **Why ms.computer** | Push-to-live times, uptime and speed checked around the clock, and the same page side by side with GitHub Pages — signed data, stated limits. |
 
 ## Run your own copy
 
@@ -56,7 +58,7 @@ The generated workflow (`.github/workflows/ms-computer.yml`) builds in the repo'
 ```bash
 pnpm install
 pnpm dev     # local site
-pnpm test    # 130 tests: checker, fixes, workflow, GitHub flows (against a fake GitHub), and the workflow's own shell
+pnpm test    # 214 tests: checker, storage, fixes, workflow, GitHub flows (against a fake GitHub), and the workflow's own shell
 pnpm build
 ```
 
