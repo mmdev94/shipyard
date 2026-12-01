@@ -390,9 +390,19 @@ export async function openStore(config) {
   async function healOne(c) {
     // One request, so the comparison and the answer are the same replica's.
     const { id, off, have } = await call(`compare?c=${c}&d=${digest(data.get(c)).join('')}`)
-    if (!Array.isArray(off) || !Array.isArray(have) || !off.length) return
+    if (!Array.isArray(off) || !Array.isArray(have)) return
     const there = new Map(have.filter(Array.isArray).map(([i, t, mark, m]) => [i, { t, mark, m }]))
     const inOff = new Set(off)
+    // What this page wrote and this replica holds, however it got there.
+    let more = false
+    for (const [i, e] of data.get(c)) {
+      const done = confirmed.get(`${c} ${i}`)
+      if (done?.sig !== e.sig || done.acks.has(id) || (inOff.has(bucketOf(i)) && there.get(i)?.mark !== markOf(i, e))) continue
+      done.acks.add(id)
+      more = true
+    }
+    if (more) emit([c])
+    if (!off.length) return
     const give = []
     for (const [i, e] of data.get(c)) {
       if (!inOff.has(bucketOf(i)) || refusedBy.get(e.sig)?.has(id)) continue
@@ -404,10 +414,15 @@ export async function openStore(config) {
     for (const g of chunks(give)) {
       for (let n = 0; n < 10; n++) {
         const r = await post(g)
-        refuse(g, r)
+        const bad = refuse(g, r)
+        g.forEach((e, x) => {
+          const done = confirmed.get(`${c} ${idOf(modes.get(c), e)}`)
+          if (!bad.has(x) && done?.sig === e.sig) done.acks.add(r.id)
+        })
         if (r.id === id) break
       }
     }
+    if (give.length) emit([c])
     const lack = [...there].some(([i, h]) => {
       const e = data.get(c).get(i)
       return !e || (h.mark !== markOf(i, e) && !ahead(e, h))

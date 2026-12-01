@@ -675,3 +675,15 @@ test('the keeper: what a replica lost is given back, everything is saved, and a 
   await giveSnapshot('http://x', { entries: after.missing }, { fetch: route(reps) as any, pause: 5, log: () => {} })
   assert.deepEqual(reps.map((r) => held(r).length), [5, 5, 5])
 })
+
+test('a replica that gets a write later, through healing, is counted too', async () => {
+  const reps = await cluster()
+  let cut = true
+  const part = (path: string, init?: any) => fetch((cut ? reps.slice(0, 2) : reps)[Math.floor(Math.random() * (cut ? 2 : 3))].url + path, init)
+  const a = await client(reps, { fetch: part })
+  await (await a.put('notes', 'k', 1)).saved
+  assert.equal(a.list('notes')[0].saved, 2)
+  cut = false
+  for (let i = 0; i < 12 && a.list('notes')[0].saved < 3; i++) await a.sync()
+  assert.equal(a.list('notes')[0].saved, 3)
+})
