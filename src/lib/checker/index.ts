@@ -3,6 +3,7 @@ import { fetchSnapshot, parseRepoInput, type RepoRef } from './github.ts'
 import { detectHost, HOST_LABEL, type HostSetup } from './hosts.ts'
 import { NOT_SITE_NOUN, type NotSiteKind } from './projectkind.ts'
 import { evaluate, type Progress } from './rules.ts'
+import { readWorkflowConfig } from '../workflowConfig.ts'
 import type { Detection, Finding, Report, RepoSnapshot, Verdict } from './types.ts'
 
 export { parseRepoInput, GitHubError } from './github.ts'
@@ -108,6 +109,9 @@ export async function checkSnapshot(snap: RepoSnapshot, opts: CheckOptions = {})
   if (hostBase && !opts.appDir && detection.workingDir === '.' && snap.files.some((f) => f.path.startsWith(`${hostBase}/`))) detection = await detect(snap, { appDir: hostBase })
   const host = hostBase && detection.workingDir === hostBase ? await detectHost(snap, detection.workingDir) : first
   if (host) detection = applyHost(detection, host)
+  const wf = '.github/workflows/ms-computer.yml'
+  const yaml = snap.files.some((f) => f.path === wf) ? await snap.read(wf).catch(() => null) : null
+  const own = yaml ? readWorkflowConfig(yaml)?.config : undefined
   const { findings, scanned } = await evaluate(snap, detection, opts.onProgress)
   return {
     repo: { owner: snap.owner, repo: snap.repo, branch: snap.branch, url: `https://github.com/${snap.owner}/${snap.repo}`, commit: snap.commit, ...(snap.private ? { private: true } : {}) },
@@ -117,6 +121,7 @@ export async function checkSnapshot(snap: RepoSnapshot, opts: CheckOptions = {})
     scanned: { files: scanned, totalFiles: snap.files.length, truncated: snap.truncated },
     paths: snap.files.map((f) => f.path),
     ...(host ? { host } : {}),
+    ...(own ? { own } : {}),
   }
 }
 

@@ -126,11 +126,15 @@ export async function copyFiles(
   return out
 }
 
-/** The workflow settings a check found — what the results page starts from. */
-export function configFromReport(report: Report, appName = report.repo.repo): WorkflowConfig {
+/**
+ * The workflow settings a check found — what the results page starts from.
+ * A repo that already deploys with Shipyard keeps what its author chose: all of
+ * it while it's still the same kind of app, else the options a check can't see.
+ */
+export function configFromReport(report: Report, appName?: string): WorkflowConfig {
   const d = report.detection
-  return {
-    appName: normalizeAppName(appName),
+  const found: WorkflowConfig = {
+    appName: normalizeAppName(appName ?? report.repo.repo),
     mode: d.mode,
     branch: report.repo.branch,
     packageManager: d.packageManager,
@@ -147,6 +151,22 @@ export function configFromReport(report: Report, appName = report.repo.repo): Wo
     // a single-page app with path routing: publish index.html as 404.html too
     ...(report.findings?.some((f) => f.id === 'spa-routing') ? { spa: true } : {}),
   }
+  const own = report.own
+  // another folder of a monorepo is another app
+  if (!own || own.workingDir !== d.workingDir) return found
+  const kept: WorkflowConfig = {
+    ...found,
+    ...(own.previews === true ? { previews: true } : {}),
+    ...(own.attest === true ? { attest: true } : {}),
+    ...(!appName && own.appName ? { appName: normalizeAppName(own.appName) } : {}),
+  }
+  if (own.mode !== d.mode || own.packageManager !== d.packageManager) return kept
+  for (const k of ['buildCommand', 'outputDir', 'nodeVersion'] as const) if (typeof own[k] === 'string') kept[k] = own[k]
+  if (own.spa === true) kept.spa = true
+  if (own.store === true) kept.store = true
+  if (typeof own.caddyfile === 'string') kept.caddyfile = own.caddyfile
+  if (Array.isArray(own.redirectPages)) kept.redirectPages = own.redirectPages
+  return kept
 }
 
 /**

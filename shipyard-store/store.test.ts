@@ -533,6 +533,11 @@ test('limits: too big, future dates, unknown collections, too many writes, a ful
   const three = await cluster()
   const far = await client(three, { clock: () => Date.now() + 3_600_000 })
   assert.equal((await (await far.put('notes', 'k', 'on time')).saved).replicas, 3) // the servers' time is used
+  // the first questions all land on one replica: it keeps asking before it signs anything
+  let asked = 0
+  const unlucky = (path: string, init?: any) => route(asked++ < 4 ? three.slice(0, 1) : three)(path, init)
+  const late = await client(three, { clock: () => Date.now() + 3_600_000, fetch: unlucky })
+  assert.equal((await (await late.put('notes', 'k', 'also on time')).saved).replicas, 3)
   const ahead = { c: 'notes', k: 'k', v: 1, t: Date.now() + 90_000, by: 'x'.repeat(87), sig: 'y'.repeat(86) } // the time is checked first
   const j: any = await (await fetch(r.url + '/_store/push', { method: 'POST', body: JSON.stringify({ entries: [ahead] }) })).json()
   assert.deepEqual(j.refused, [{ i: 0, why: 'dated in the future', retry: true }])

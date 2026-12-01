@@ -1,4 +1,4 @@
-import type { DeployMode, PackageManager, SiteTool } from '../workflowConfig.ts'
+import type { DeployMode, PackageManager, SiteTool, WorkflowConfig } from '../workflowConfig.ts'
 import type { HostSetup } from './hosts.ts'
 
 export interface TreeEntry {
@@ -92,4 +92,6 @@ export interface Report {
   paths: string[]
   /** Set up for GitHub Pages, Netlify or Vercel: what "Move my site" reads. */
   host?: HostSetup
+  /** Settings of the Shipyard workflow already in the repo: kept whenever Shipyard rewrites it. */
+  own?: WorkflowConfig
 }

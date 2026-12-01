@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { caddyfileFor, moveConfig, moveFix, movePlan, rootBasePath, toPattern, toTarget } from './move.ts'
 import { checkSnapshot } from './checker/index.ts'
+import { configFromReport } from './github/copy.ts'
 import { generateWorkflow, readWorkflowConfig } from './workflow.ts'
 import type { HostSetup } from './checker/hosts.ts'
 import type { RepoSnapshot } from './checker/types.ts'
@@ -147,4 +148,29 @@ test('review fixes: a server app never gets exact rules; a 404 rule to 404.html 
   const { text } = caddyfileFor(setup({ redirects: [{ from: '/*', to: '/404.html', status: 404 }, { from: '/gone', to: '/x', status: 410 }] }), { spa: false })
   assert.doesNotMatch(text, /respond @r1/)
   assert.match(text, /respond @r2 410/)
+})
+
+test('a repo that already deploys with Shipyard keeps its settings when it moves or deploys again', async () => {
+  const mine = { appName: 'my-site', mode: 'static' as const, branch: 'main', packageManager: 'npm' as const, nodeVersion: '24', buildCommand: 'check-first && npm run build', outputDir: 'public', workingDir: '.', previews: true, attest: true }
+  const files: Record<string, string> = {
+    '.github/workflows/pages.yml': 'jobs:\n  b:\n    steps:\n      - run: npm run build\n      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: dist\n      - uses: actions/deploy-pages@v4\n',
+    '.github/workflows/ms-computer.yml': generateWorkflow(mine),
+    'package.json': JSON.stringify({ scripts: { build: 'node build.mjs' } }),
+    'package-lock.json': '{}',
+    'build.mjs': '',
+  }
+  const r = await checkSnapshot(repo(files))
+  assert.equal(r.host?.host, 'github-pages')
+  const kept = (c: Record<string, unknown>) => Object.fromEntries(Object.keys(mine).map((k) => [k, c[k]]))
+  assert.deepEqual(kept(configFromReport(r) as never), mine, 'the results page starts from them')
+  const changes = await moveFix(r, 'static').build(async (p) => files[p] ?? null)
+  assert.deepEqual(kept(readWorkflowConfig(changes[0].after!)!.config as never), mine)
+  assert.equal(movePlan(r, 'static')[0].what, 'Deploy settings')
+  // another package manager: the build is found again, the author's options stay
+  const pnpm = configFromReport({ ...r, detection: { ...r.detection, packageManager: 'pnpm' } })
+  assert.equal(pnpm.buildCommand, r.detection.buildCommand)
+  assert.equal(pnpm.previews, true)
+  // another folder is another app; a different name is a different app's
+  assert.equal(configFromReport({ ...r, detection: { ...r.detection, workingDir: 'docs' } }).previews, undefined)
+  assert.equal(configFromReport(r, 'copy').appName, 'copy')
 })

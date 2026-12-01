@@ -169,7 +169,9 @@ export function moveConfig(report: Report, mode: MoveMode, caddyPath = 'Caddyfil
   const pages = setup.redirects
     .filter((r) => !isSpaFallback(r) && [301, 302, 307, 308].includes(r.status) && !r.conditional && SAFE_FROM.test(r.from) && SAFE_TO.test(r.to) && r.from !== '/')
     .map((r) => [r.from, r.to] as [string, string])
-  return { ...cfg, spa: spa || undefined, redirectPages: pages.length ? pages : undefined }
+  // static was chosen: no Caddy, and redirects the workflow already had stay
+  const all = [...(cfg.redirectPages ?? []).filter(([from]) => !pages.some(([f]) => f === from)), ...pages]
+  return { ...cfg, caddyfile: undefined, spa: spa || undefined, redirectPages: all.length ? all : undefined }
 }
 
 /** What happens to each part of the old setup. */
@@ -178,9 +180,13 @@ export function movePlan(report: Report, mode: MoveMode): MoveItem[] {
   const host = HOST_LABEL[s.host]
   const d = report.detection
   const items: MoveItem[] = []
+  const cfg = moveConfig(report, mode)
+  const own = report.own
+  if (own && own.mode === d.mode && own.workingDir === d.workingDir && own.packageManager === d.packageManager && (mode === 'exact' || !own.caddyfile))
+    items.push({ what: 'Deploy settings', status: 'kept', detail: 'The repo already deploys with Shipyard; its own settings (build, previews, storage and the rest) stay.' })
   if (s.build.command || s.build.publish)
-    items.push({ what: 'Build settings', status: 'kept', detail: `Builds with \`${d.buildCommand || 'no build step'}\` and serves \`${d.outputDir}\`${s.sources[0] ? `, as in ${s.sources[0]}` : ''}.` })
-  if (s.build.node) items.push({ what: 'Node version', status: 'kept', detail: `Node ${d.nodeVersion}, from ${s.sources[0]}.` })
+    items.push({ what: 'Build settings', status: 'kept', detail: `Builds with \`${cfg.buildCommand || 'no build step'}\` and serves \`${cfg.outputDir}\`${s.sources[0] ? `, as in ${s.sources[0]}` : ''}.` })
+  if (s.build.node) items.push({ what: 'Node version', status: 'kept', detail: `Node ${cfg.nodeVersion}, from ${s.sources[0]}.` })
 
   const spa = s.redirects.some(isSpaFallback)
   if (spa)
@@ -196,7 +202,7 @@ export function movePlan(report: Report, mode: MoveMode): MoveItem[] {
       const bad = skipped.filter((x) => !x.startsWith('headers'))
       items.push({ what: `Redirects and rewrites (${rules.length})`, status: bad.length ? 'changed' : 'kept', detail: bad.length ? `Kept as real redirects, except: ${bad.join('; ')}.` : 'Kept as real redirects and rewrites, served by Caddy.' })
     } else {
-      const pages = moveConfig(report, 'static').redirectPages ?? []
+      const pages = (moveConfig(report, 'static').redirectPages ?? []).filter(([from]) => rules.some((r) => r.from === from))
       const rest = rules.length - pages.length
       items.push({
         what: `Redirects and rewrites (${rules.length})`,

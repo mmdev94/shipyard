@@ -419,7 +419,13 @@ export async function openStore(config) {
 
   // Ask a few replicas for the time before the first write: a device whose
   // clock runs an hour fast would otherwise sign entries from the future.
-  const timed = Promise.allSettled([1, 2, 3, 4].map(() => call('info', undefined, 3000)))
+  // Four can all land on one replica (one time in 27), and one isn't enough to
+  // correct a clock: when it looks wrong, ask on until a second one answers.
+  const ask = () => Promise.allSettled([1, 2, 3, 4].map(() => call('info', undefined, 3000)))
+  const timed = (async () => {
+    await ask()
+    for (let i = 0; i < 3 && replicas > 1 && !closed && seen.size === 1 && Math.abs(known()[0].skew) > 5000; i++) await ask()
+  })()
   async function write(c, k, v, extra = {}) {
     if (!data.has(c)) throw new Error(`no collection "${c}"`)
     await Promise.race([timed, sleep(1500)])
