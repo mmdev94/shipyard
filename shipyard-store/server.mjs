@@ -215,7 +215,13 @@ export function createStore(config) {
     let since = cursor(q)
     const want = wanted(q)
     if (!want.size) return send(res, 400, { error: 'no such collection' })
-    const now = page(since, want)
+    // What the reader just got from another replica: not worth an answer.
+    const known = new Set((q.get('k') ?? '').split(',', 64).filter(Boolean))
+    const fresh = () => {
+      const p = page(since, want)
+      return known.size && !p.more ? { ...p, cells: p.cells.filter(({ e }) => !known.has(markOf(idOf(modes.get(e.c), e), e))) } : p
+    }
+    const now = fresh()
     if (now.cells.length) return sendPage(res, now)
     const ip = ipOf(req)
     let same = 0
@@ -228,14 +234,14 @@ export function createStore(config) {
       res.off?.('close', done)
     }
     const check = () => {
-      const p = page(since, want)
+      const p = fresh()
       if (!p.cells.length) return void (since = p.seq)
       done()
       sendPage(res, p)
     }
     const timer = setTimeout(() => {
       done()
-      sendPage(res, page(since, want))
+      sendPage(res, fresh())
     }, holdMs)
     waiters.set(check, ip)
     res.on?.('close', done)

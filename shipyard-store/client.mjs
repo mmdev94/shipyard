@@ -195,6 +195,7 @@ export async function openStore(config) {
       if (had && !wins(e, had)) continue
       map.set(id, freeze(e))
       changed.push({ c: e.c, id, e })
+      recall(id, e)
       // Superseded (by moderation, or by this author from another tab): stop sending the old one.
       const p = pending.get(`${e.c} ${id}`)
       if (p && p.e.sig !== e.sig) pending.delete(`${e.c} ${id}`)
@@ -206,6 +207,14 @@ export async function openStore(config) {
     await backend.put(changed.map(({ c, id, e }) => ({ id: `${c} ${id}`, e }))).catch((err) => (lastError = `this browser couldn’t keep a copy: ${err?.message ?? err}`))
     emit(new Set(changed.map((x) => x.c)))
   }
+
+  /** What came in or went out lately: the other replicas have it too, and needn't send it again. */
+  const recent = new Map()
+  function recall(id, e) {
+    recent.set(markOf(id, e), clock())
+    if (recent.size > 48) recent.delete(recent.keys().next().value)
+  }
+  const lately = () => [...recent].filter(([, t]) => clock() - t < 30_000).map(([m]) => m).join(',')
 
   /** Entries from a replica: checked like the server checks them, signature included. */
   async function accept(entries) {
@@ -444,7 +453,7 @@ export async function openStore(config) {
   async function pull(path) {
     for (let i = 0; ; i++) {
       const rereads = new Map([...seen].map(([id, s]) => [id, s.reread ?? 0]))
-      const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}`, undefined, waitMs + 1000)
+      const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}${path === 'wait' && recent.size ? `&k=${lately()}` : ''}`, undefined, waitMs + 1000)
       await accept(Array.isArray(r.entries) ? r.entries : [])
       took(r, rereads)
       if (!r.more || i > 200) return r

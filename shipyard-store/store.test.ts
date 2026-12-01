@@ -687,3 +687,30 @@ test('a replica that gets a write later, through healing, is counted too', async
   for (let i = 0; i < 12 && a.list('notes')[0].saved < 3; i++) await a.sync()
   assert.equal(a.list('notes')[0].saved, 3)
 })
+
+test('a reader isn’t sent the same thing by each replica, and still misses nothing', async () => {
+  const reps = await cluster(3, { holdMs: 3000 })
+  const a = await client(reps)
+  let answers = 0
+  const counted = async (path: string, init?: any) => {
+    const r: any = await route(reps)(path, init)
+    if (/wait/.test(path)) {
+      const j = await r.clone().json()
+      if (j.entries.length) answers++
+    }
+    return r
+  }
+  const b = await client(reps, { fetch: counted, live: true })
+  await until(() => b.status().online && b.status().replicas.length === 3)
+  await new Promise((r) => setTimeout(r, 300))
+  answers = 0
+  for (let i = 0; i < 6; i++) {
+    await (await a.put('notes', `k${i}`, i)).saved
+    await until(() => texts(b).length === i + 1, 2000)
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  assert.ok(answers <= 9, `${answers} answers for 6 writes`)
+  // an edit isn't taken for what it replaces
+  await (await a.put('notes', 'k0', 'edited')).saved
+  await until(() => texts(b).includes('edited'), 2000)
+})
