@@ -11,7 +11,7 @@ import { STORE_APP } from './storeCheck.ts'
 import { COLLECTIONS } from './talk.ts'
 
 /** exportable: people can take their ID to another device (the chat's ID code). */
-export const STORE = { app: STORE_APP, collections: { deploys: 'own', ...COLLECTIONS }, exportable: true } as const
+export const STORE = { app: STORE_APP, collections: { deploys: 'own', ...COLLECTIONS }, exportable: true, passing: ['here'] }
 
 export interface Item {
   key: string

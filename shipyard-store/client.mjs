@@ -107,7 +107,7 @@ function freeze(v) {
 }
 
 export async function openStore(config) {
-  const { app, collections, base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000, exportable = false } = config
+  const { app, collections, base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000, exportable = false, passing = [] } = config
   const modes = new Map(Object.entries(collections))
   // Browsers may refuse IndexedDB, or only refuse to keep a key in it. Then
   // everything stays in memory, and this page is a new author next time.
@@ -233,29 +233,25 @@ export async function openStore(config) {
     return changed.length
   }
 
-  /** The reads that wait for news, so they can be started over when the page comes back. */
+  /** The read that's waiting for news, so it can be started over when the page comes back. */
   const reading = new Set()
   const startOver = () => [...reading].forEach((c) => c.abort(STARTOVER))
   const STARTOVER = new Error('reading again')
-  /** A replica spoke: it's there, and this is its time. */
-  function heard(body) {
-    const was = seen.get(body.id) ?? { seq: 0, skew: 0, admins: null }
-    was.at = clock()
-    if (typeof body.now === 'number') was.skew = body.now - clock()
-    if (Array.isArray(body.admins)) was.admins = body.admins.filter((x) => typeof x === 'string').slice(0, 64)
-    seen.set(body.id, was)
-    forget()
-    online = true
-    fails = 0
-    lastError = null
-  }
   async function call(path, init, timeout = 10_000, ctl = new AbortController()) {
     const t = setTimeout(() => ctl.abort(), timeout)
     try {
       const r = await f(`${base}/${path}`, { cache: 'no-store', ...init, signal: ctl.signal })
       const body = await r.json().catch(() => null)
       if (!r.ok || !REPLICA.test(body?.id ?? '')) throw Object.assign(new Error(body?.error ?? `the store answered ${r.status}`), { status: r.status })
-      heard(body)
+      const was = seen.get(body.id) ?? { seq: 0, skew: 0, admins: null }
+      was.at = clock()
+      if (typeof body.now === 'number') was.skew = body.now - clock()
+      if (Array.isArray(body.admins)) was.admins = body.admins.filter((x) => typeof x === 'string').slice(0, 64)
+      seen.set(body.id, was)
+      forget()
+      online = true
+      fails = 0
+      lastError = null
       return body
     } catch (e) {
       if (ctl.signal.reason === STARTOVER) throw STARTOVER // our own doing: nothing is wrong
@@ -268,11 +264,14 @@ export async function openStore(config) {
     }
   }
   const post = (entries) => call('push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entries }) })
-  const cur = () => [...seen].map(([id, s]) => `${id}:${s.seq}`).join(',')
+  /** Collections whose entries matter for a moment only (who's typing): read apart, so they never hold up the rest. */
+  const quiet = new Set(passing)
+  const READERS = { main: { seq: 'seq', of: () => [...data.keys()].filter((c) => !quiet.has(c)) }, passing: { seq: 'seq2', of: () => [...quiet].filter((c) => data.has(c)) } }
+  const cur = (who) => [...seen].map(([id, s]) => `${id}:${s[who.seq] ?? 0}`).join(',')
   /** Moves our place on a replica forward, unless it was reset while the answer was on its way. */
-  const took = (r, rereads) => {
+  const took = (who, r, rereads) => {
     const s = seen.get(r.id)
-    if (s && Number.isSafeInteger(r.seq) && (s.reread ?? 0) === (rereads.get(r.id) ?? 0)) s.seq = Math.max(s.seq, r.seq)
+    if (s && Number.isSafeInteger(r.seq) && (s.reread ?? 0) === (rereads.get(r.id) ?? 0)) s[who.seq] = Math.max(s[who.seq] ?? 0, r.seq)
   }
   /** Replicas that stopped answering (a redeploy or a miner change) fall off the list. */
   function forget() {
@@ -400,7 +399,7 @@ export async function openStore(config) {
   // ── healing: compare with whichever replica answers, then fix both sides ───
   async function heal() {
     await call('info') // its time and admins
-    const errs = await Promise.all([...data.keys()].filter((c) => data.get(c).size).map((c) => healOne(c).then(() => null, (err) => err))) // an empty one has nothing to give; pulling brings the rest
+    const errs = await Promise.all([...data.keys()].filter((c) => data.get(c).size && !quiet.has(c)).map((c) => healOne(c).then(() => null, (err) => err))) // an empty one has nothing to give; pulling brings the rest
     const gone = errs.find((err) => err && (!err.status || err.status >= 500)) // offline, not just that collection
     if (gone) throw gone
   }
@@ -450,7 +449,6 @@ export async function openStore(config) {
     if (lack && s && clock() - (s.reread ?? 0) > 60_000) {
       s.seq = 0
       s.reread = clock()
-      startOver() // an open stream wouldn't go back
     }
   }
   /** Same order as wins(), as far as a bucket line tells: the same time means "maybe", so neither is sure. */
@@ -483,101 +481,37 @@ export async function openStore(config) {
     if (Date.now() - heardAt > 12_000) startOver()
     if (pending.size) flush().catch(() => {})
   }
-  async function pull(path) {
+  async function pull(path, who = READERS.main) {
     for (let i = 0; ; i++) {
       const rereads = new Map([...seen].map(([id, s]) => [id, s.reread ?? 0]))
       const ctl = new AbortController()
-      reading.add(ctl)
+      if (path === 'wait') reading.add(ctl)
       let r
       try {
-        r = await call(`${path}?${place(path === 'wait')}`, undefined, waitMs + 1000, ctl)
+        r = await call(`${path}?c=${who.of().join(',')}&cur=${cur(who)}${path === 'wait' && recent.size ? `&k=${lately()}` : ''}`, undefined, waitMs + 1000, ctl)
       } finally {
         reading.delete(ctl)
       }
       await accept(Array.isArray(r.entries) ? r.entries : [])
-      took(r, rereads)
+      took(who, r, rereads)
       if (!r.more || i > 200) return r
       path = 'pull'
     }
   }
-  const place = (marks) => `c=${[...data.keys()].join(',')}&cur=${cur()}${marks && recent.size ? `&k=${lately()}` : ''}`
-
-  /** Streams aren't let through everywhere: then it's asking again and again, as before. */
-  let noStreamUntil = 0
-  const canStream = () => config.stream !== false && Date.now() > noStreamUntil
-  /** One open answer, read until it ends. Throws when there's none, and stops using streams when the first words don't come. */
-  async function stream() {
-    const ctl = new AbortController()
-    reading.add(ctl)
-    const QUIET = new Error('nothing came')
-    let timer = setTimeout(() => ctl.abort(QUIET), 5000)
-    let hello = false
-    let opened = false
-    let reader = null
-    try {
-      const rereads = new Map([...seen].map(([id, s]) => [id, s.reread ?? 0]))
-      const r = await f(`${base}/stream?${place(true)}`, { cache: 'no-store', signal: ctl.signal, headers: { accept: 'text/event-stream' } })
-      if (!r.ok || !/event-stream/.test(r.headers.get('content-type') ?? '') || !r.body) {
-        if (r.status !== 503) noStreamUntil = Date.now() + 120_000
-        throw Object.assign(new Error(`the store answered ${r.status}`), { status: r.status })
-      }
-      opened = true
-      reader = r.body.getReader()
-      const text = new TextDecoder()
-      let buf = ''
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += text.decode(value, { stream: true })
-        if (buf.length > 16 * 1024 * 1024) throw new Error('too much at once')
-        for (let i; (i = buf.indexOf('\n\n')) >= 0; ) {
-          const line = buf.slice(0, i)
-          buf = buf.slice(i + 2)
-          if (!line.startsWith('data: ')) continue
-          const body = JSON.parse(line.slice(6))
-          if (!REPLICA.test(body?.id ?? '')) throw new Error('not a store')
-          clearTimeout(timer)
-          timer = setTimeout(() => ctl.abort(QUIET), 25_000) // it speaks every 8 s
-          hello = true
-          heardAt = Date.now()
-          heard(body)
-          await accept(Array.isArray(body.entries) ? body.entries : [])
-          took(body, rereads)
-          if (body.entries?.length || body.hello) emitStatus()
-          chores()
+  /** The second reader: only while someone's looking. */
+  async function passingLoop() {
+    while (!closed) {
+      try {
+        if (hidden()) await sleep(1000)
+        else {
+          const r = await pull('wait', READERS.passing)
+          if (r.busy) await sleep(3000)
+          else await sleep(40)
         }
-        if (dormant()) return
+      } catch (e) {
+        if (e !== STARTOVER && !closed) await sleep(2000)
       }
-      if (!hello) noStreamUntil = Date.now() + 120_000
-    } catch (e) {
-      if (ctl.signal.reason === STARTOVER) throw STARTOVER
-      // opened, but no word of ours came out of it: something on the way holds it back or changes it
-      if (!hello && (opened || ctl.signal.reason === QUIET)) noStreamUntil = Date.now() + 120_000
-      else if (!hello) {
-        online = false
-        fails++
-        lastError = e.message
-      }
-      throw e
-    } finally {
-      clearTimeout(timer)
-      reading.delete(ctl)
-      ctl.abort(STARTOVER)
     }
-  }
-
-  // Sending and healing go on beside reading: neither holds up what others write.
-  let second = null
-  function chores() {
-    if (closed) return
-    if (pending.size) flush().catch(() => {})
-    if (!healing && clock() - lastHeal > (hidden() ? 120_000 : 20_000)) {
-      lastHeal = clock()
-      healing = heal().catch(() => {}).finally(() => (healing = null))
-    }
-    // Two streams land on two replicas most of the time, so one slow replica
-    // doesn't make this reader slow.
-    if (!second && replicas > 1 && !hidden() && canStream()) second = stream().catch(() => sleep(2000)).finally(() => (second = null))
   }
   let healing = null
   async function loop() {
@@ -589,26 +523,26 @@ export async function openStore(config) {
           await timed
           await pull('pull') // what's there, before comparing
           started = true
+          if (READERS.passing.of().length) void passingLoop()
         }
-        chores()
+        // Sending and healing go on beside reading: neither holds up what others write.
+        if (pending.size) flush().catch(() => {})
+        if (!healing && clock() - lastHeal > (hidden() ? 120_000 : 20_000)) {
+          lastHeal = clock()
+          healing = heal().catch(() => {}).finally(() => (healing = null))
+        }
         const asked = Date.now()
-        const live = !dormant() && canStream()
-        const r = live ? await stream() : await pull(dormant() ? 'pull' : 'wait')
+        const r = await pull(dormant() ? 'pull' : 'wait')
         heardAt = Date.now()
         emitStatus()
         // No timer between answers: in a background page a timer takes a second
         // or more. Only answers that keep coming at once are slowed down.
         quick = heardAt - asked < 100 ? quick + 1 : 0
         if (dormant()) await rest(30_000)
-        else if (r?.busy) await rest(3000)
+        else if (r.busy) await rest(3000)
         else if (quick > 5) await rest(Math.min(50 * (quick - 5), 1000))
       } catch (e) {
         if (e === STARTOVER) continue
-        // full: read without holding a place
-        if (e?.status === 503 && started && (await pull('pull').then(() => true, () => false))) {
-          await rest(3000)
-          continue
-        }
         emitStatus()
         // someone watching shouldn't wait long after a redeploy's gap
         if (!closed) await rest(1000 * 2 ** Math.min(Math.max(fails - 1, 0), hidden() ? 5 : 2) * (0.5 + Math.random() * 0.5))
@@ -713,6 +647,7 @@ export async function openStore(config) {
       if (pending.size) await flush()
       await heal()
       await pull('pull')
+      if (READERS.passing.of().length) await pull('pull', READERS.passing)
     },
     close: () => {
       closed = true

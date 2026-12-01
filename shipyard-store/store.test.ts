@@ -700,7 +700,7 @@ test('a reader isn’t sent the same thing by each replica, and still misses not
     }
     return r
   }
-  const b = await client(reps, { fetch: counted, live: true, stream: false })
+  const b = await client(reps, { fetch: counted, live: true })
   await until(() => b.status().online)
   await new Promise((r) => setTimeout(r, 300))
   answers = 0
@@ -731,7 +731,7 @@ test('a page in the background reads live; a page that comes back reads at once,
     await until(() => texts(b).includes('seen'), 1500) // it used to take up to 30 s
     // the connection dies silently, as after a laptop's sleep
     let dead = true
-    const c = await client(reps, { live: true, fetch: (path: string, init?: any) => (dead && /wait|stream/.test(path) ? new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))) : route(reps)(path, init)) })
+    const c = await client(reps, { live: true, fetch: (path: string, init?: any) => (dead && /wait/.test(path) ? new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))) : route(reps)(path, init)) })
     await until(() => c.status().online)
     await (await a.put('notes', 'later', 'back')).saved
     const now = Date.now
@@ -752,37 +752,34 @@ test('a page in the background reads live; a page that comes back reads at once,
   }
 })
 
-test('streams: a burst arrives as it’s written, each once, over few requests; they end and start again', async () => {
-  const reps = await cluster(3, { streamMs: 700, beatMs: 200 })
-  const a = await client(reps)
-  const asked: string[] = []
-  const b = await client(reps, { live: true, fetch: (path: string, init?: any) => (asked.push(path.split('?')[0]), route(reps)(path, init)) })
+test('what matters for a moment only (passing) never holds up the rest, and still arrives', async () => {
+  const reps = await cluster(3, { collections: { notes: { mode: 'own' }, here: { mode: 'own' } } })
+  const cols = { collections: { notes: 'own', here: 'own' }, passing: ['here'] }
+  const slow = async (path: string, init?: any) => {
+    const r = await route(reps)(path, init)
+    await new Promise((x) => setTimeout(x, 150)) // the way back
+    return r
+  }
+  const talkers = await Promise.all([1, 2, 3].map(() => client(reps, cols)))
+  const a = await client(reps, cols)
+  const b = await client(reps, { ...cols, live: true, fetch: slow })
   await until(() => b.status().online)
-  await new Promise((r) => setTimeout(r, 300))
-  asked.length = 0
-  const t = Date.now()
-  for (let i = 0; i < 30; i++) await (await a.put('notes', `k${i}`, i)).saved
-  await until(() => texts(b).length === 30, 3000)
-  const s = (Date.now() - t) / 1000
-  assert.equal(asked.filter((p) => p.endsWith('/wait')).length, 0)
-  assert.ok(asked.filter((p) => p.endsWith('/stream')).length <= 4 * (s / 0.7) + 6, `${asked.length} requests in ${s} s`)
-  // a replica that's replaced under an open stream
-  reps.splice(0, 3, ...(await cluster(3, { streamMs: 700, beatMs: 200 })))
-  open.servers.slice(0, 3).forEach((x) => x.closeAllConnections())
-  await (await a.put('notes', 'after', 'x')).saved
-  await until(() => texts(b).includes('x'), 5000)
-})
-
-test('streams: where they’re held back or refused, reading goes on the old way', async () => {
-  const reps = await cluster()
-  const a = await client(reps)
-  const held = (path: string, init?: any) => (/stream/.test(path) ? Promise.resolve(new Response(new ReadableStream({ start(c) { init.signal.addEventListener('abort', () => c.error(init.signal.reason)) } }), { headers: { 'content-type': 'text/event-stream' } })) : route(reps)(path, init))
-  const old = (path: string, init?: any) => (/stream/.test(path) ? Promise.resolve(new Response('{"error":"nothing here"}', { status: 404 })) : route(reps)(path, init))
-  const garbage = (path: string, init?: any) => (/stream/.test(path) ? Promise.resolve(new Response('data: {"id":"nope"}\n\ndata: <html>\n\n', { headers: { 'content-type': 'text/event-stream' } })) : route(reps)(path, init))
-  const cs = await Promise.all([held, old, garbage].map((f) => client(reps, { live: true, fetch: f })))
-  await (await a.put('notes', 'k', 'through')).saved
-  for (const c of cs) await until(() => texts(c).includes('through'), 12_000)
-  // and it isn't cured by accident: the next one comes too
-  await (await a.put('notes', 'k2', 'again')).saved
-  for (const c of cs) await until(() => texts(c).includes('again'), 9000)
+  await new Promise((r) => setTimeout(r, 900))
+  let busy = true
+  const chatter = Promise.all(talkers.map(async (t, i) => { for (let n = 0; busy; n++) { await t.put('here', 'now', n); await new Promise((r) => setTimeout(r, 60 + i * 20)) } }))
+  const lat: number[] = []
+  for (let i = 0; i < 8; i++) {
+    const t = Date.now()
+    await a.put('notes', `k${i}`, i)
+    await until(() => texts(b).length === i + 1, 3000)
+    lat.push(Date.now() - t)
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  busy = false
+  await chatter
+  assert.ok([...lat].sort((x, y) => x - y)[4] < 300, `took ${lat.join(' ')} ms`)
+  await until(() => b.list('here').length === 3)
+  // and it survives like anything else: a newcomer gets it
+  const c = await client(reps, { ...cols, live: true })
+  await until(() => c.list('here').length === 3 && texts(c).length === 8)
 })
