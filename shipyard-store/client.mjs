@@ -157,7 +157,7 @@ export async function openStore(config) {
     const best = [...votes].sort((a, b) => b[1] - a[1])[0]
     return best ? JSON.parse(best[0]) : []
   }
-  /** `${c} ${id}` → { sig, n }: how many replicas confirmed a write from this page. */
+  /** `${c} ${id}` → { sig, acks }: the replicas that confirmed a write from this page. */
   const confirmed = new Map()
 
   const row = (id, e) => ({ key: e.k, value: e.v, at: e.t, by: e.by, mine: e.by === me.pub, id })
@@ -170,7 +170,7 @@ export async function openStore(config) {
     const p = pending.get(`${c} ${id}`)
     if (p) return p.acks.size
     const done = confirmed.get(`${c} ${id}`)
-    return done && done.sig === data.get(c).get(id)?.sig ? done.n : undefined // undefined: not written from this page
+    return done && done.sig === data.get(c).get(id)?.sig ? done.acks.size : undefined // undefined: not written from this page
   }
   const status = () => ({ online, me: me.pub, replicas: [...seen.keys()], pending: pending.size, error: lastError })
   /** A subscriber that throws is its own problem, not the sync's. */
@@ -252,9 +252,10 @@ export async function openStore(config) {
   }
   const post = (entries) => call('push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entries }) })
   const cur = () => [...seen].map(([id, s]) => `${id}:${s.seq}`).join(',')
-  const took = (r) => {
+  /** Moves our place on a replica forward, unless it was reset while the answer was on its way. */
+  const took = (r, rereads) => {
     const s = seen.get(r.id)
-    if (s && Number.isSafeInteger(r.seq)) s.seq = Math.max(s.seq, r.seq)
+    if (s && Number.isSafeInteger(r.seq) && (s.reread ?? 0) === (rereads.get(r.id) ?? 0)) s.seq = Math.max(s.seq, r.seq)
   }
   /** Replicas that stopped answering (a redeploy or a miner change) fall off the list. */
   function forget() {
@@ -310,6 +311,18 @@ export async function openStore(config) {
     if (outcomes.size > 500) outcomes.delete(outcomes.keys().next().value)
   }
 
+  // A new write cuts the waiting short: it goes out with the next round, now.
+  const naps = new Set()
+  const nap = (ms) =>
+    new Promise((r) => {
+      const end = () => {
+        clearTimeout(t)
+        naps.delete(end)
+        r(null)
+      }
+      const t = setTimeout(end, ms)
+      naps.add(end)
+    })
   let flushing = null
   function flush() {
     return (flushing ??= flushNow().finally(() => (flushing = null)))
@@ -323,34 +336,42 @@ export async function openStore(config) {
       const groups = chunks([...pending.values()].map((p) => p.e))
       let news = false
       for (const g of groups) {
-        // As many at once as replicas are still missing, so most writes are
-        // everywhere after two rounds.
-        const acks = Math.min(...g.map((e) => pending.get(`${e.c} ${idOf(modes.get(e.c), e)}`)?.acks.size ?? 0))
-        const tries = await Promise.allSettled(Array.from({ length: Math.max(1, replicas - acks) }, () => post(g)))
-        const answers = tries.filter((t) => t.status === 'fulfilled').map((t) => t.value)
-        if (!answers.length) throw tries[0].reason
-        for (const r of answers) {
+        const answered = (r) => {
           const bad = refuse(g, r)
           if (r.refused?.some((x) => x.retry)) later = true
           g.forEach((e, i) => {
             const key = `${e.c} ${idOf(modes.get(e.c), e)}`
             const p = pending.get(key)
-            if (!p || bad.has(i) || p.e.sig !== e.sig) return
+            if (bad.has(i)) return
+            if (!p || p.e.sig !== e.sig) {
+              // settled while this answer was on its way: it still counts
+              const done = confirmed.get(key)
+              if (done?.sig === e.sig) done.acks.add(r.id)
+              return
+            }
             if (!p.acks.has(r.id)) {
               p.acks.add(r.id)
               news = true
             }
-            confirmed.set(key, { sig: e.sig, n: p.acks.size })
+            confirmed.set(key, { sig: e.sig, acks: p.acks })
             if (p.acks.size >= replicas) settle(key, p)
           })
+          emit(new Set(g.map((e) => e.c)))
+          emitStatus()
         }
-        emit(new Set(g.map((e) => e.c)))
-        emitStatus()
+        // As many at once as there are replicas, so most writes are everywhere
+        // after two rounds. Each answer counts when it comes, and one slow
+        // request doesn't hold up the next round.
+        const tries = Array.from({ length: replicas }, () => post(g).then((r) => (answered(r), null), (err) => err))
+        const all = Promise.all(tries)
+        const some = Promise.any(tries.map((t) => t.then((err) => (err ? Promise.reject(err) : null)))).then(() => nap(200), () => all)
+        const first = await Promise.race([all, some, nap(1500)])
+        if (Array.isArray(first) && first.every(Boolean)) throw first[0]
       }
       // Refused by everyone reached: more tries won't change it.
       for (const [key, p] of pending) if (!p.acks.size && p.no.size >= Math.min(replicas, Math.max(seen.size, 1)) && same > 3) settle(key, p)
       same = news ? 0 : same + 1
-      if (same) await sleep(Math.min(40 * same, 400))
+      if (same) await nap(Math.min(40 * same, 400))
     }
     // Fewer replicas than expected are running (for example right after a
     // deploy, or on a laptop). At least one has it: the healing pass gives it
@@ -362,14 +383,9 @@ export async function openStore(config) {
   // ── healing: compare with whichever replica answers, then fix both sides ───
   async function heal() {
     await call('info') // its time and admins
-    for (const c of data.keys()) {
-      if (!data.get(c).size) continue // nothing to give; pulling brings the rest
-      try {
-        await healOne(c)
-      } catch (err) {
-        if (!err.status || err.status >= 500) throw err // offline, not just this collection
-      }
-    }
+    const errs = await Promise.all([...data.keys()].filter((c) => data.get(c).size).map((c) => healOne(c).then(() => null, (err) => err))) // an empty one has nothing to give; pulling brings the rest
+    const gone = errs.find((err) => err && (!err.status || err.status >= 500)) // offline, not just that collection
+    if (gone) throw gone
   }
   async function healOne(c) {
     // One request, so the comparison and the answer are the same replica's.
@@ -412,25 +428,30 @@ export async function openStore(config) {
   const hidden = () => typeof document !== 'undefined' && document.hidden
   async function pull(path) {
     for (let i = 0; ; i++) {
+      const rereads = new Map([...seen].map(([id, s]) => [id, s.reread ?? 0]))
       const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}`, undefined, waitMs + 1000)
       await accept(Array.isArray(r.entries) ? r.entries : [])
-      took(r)
+      took(r, rereads)
       if (!r.more || i > 200) return r
       path = 'pull'
     }
   }
+  let healing = null
   async function loop() {
     let lastHeal = 0
+    let started = false
     while (!closed) {
       try {
-        if (!lastHeal) {
+        if (!started) {
           await timed
           await pull('pull') // what's there, before comparing
+          started = true
         }
-        if (pending.size) await flush()
-        if (clock() - lastHeal > (hidden() ? 120_000 : 20_000)) {
+        // Sending and healing go on beside reading: neither holds up what others write.
+        if (pending.size) flush().catch(() => {})
+        if (!healing && clock() - lastHeal > (hidden() ? 120_000 : 20_000)) {
           lastHeal = clock()
-          await heal()
+          healing = heal().catch(() => {}).finally(() => (healing = null))
         }
         const r = await pull(hidden() ? 'pull' : 'wait')
         emitStatus()
@@ -473,6 +494,7 @@ export async function openStore(config) {
     const changed = mergeLocal([e])
     if (!changed.length) throw new Error('a moderator removed this entry')
     pending.set(`${c} ${id}`, { e, acks: new Set(), no: new Map(), newer: new Set() })
+    for (const end of [...naps]) end()
     await keep(changed)
     tabs?.postMessage([e])
     emitStatus()

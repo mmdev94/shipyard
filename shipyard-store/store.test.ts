@@ -627,3 +627,51 @@ test('an exportable key moves to another browser, which is then the same author;
   const stays = await client(reps)
   await assert.rejects(stays.exportKey(), /stay in this browser/)
 })
+
+test('a bad connection: one stuck request doesn’t hold up a write, a later write, or reading', async () => {
+  const reps = await cluster()
+  let n = 0
+  // every third push hangs for nine seconds
+  const bad = (path: string, init?: any) => (init?.method === 'POST' && n++ % 3 === 0 ? new Promise((r) => setTimeout(r, 9000)).then(() => route(reps)(path, init)) : route(reps)(path, init))
+  const a = await client(reps, { fetch: bad, live: true })
+  const b = await client(reps, { live: true })
+  await until(() => a.status().online && b.status().online)
+  const t = Date.now()
+  const one = await a.put('notes', 'one', 1)
+  const two = await a.put('notes', 'two', 2)
+  await until(() => texts(b).length === 2, 6000)
+  assert.deepEqual([await one.saved, await two.saved], [{ replicas: 3 }, { replicas: 3 }])
+  assert.ok(Date.now() - t < 8500, `took ${Date.now() - t} ms`)
+})
+
+test('reading goes on while healing is stuck', async () => {
+  const reps = await cluster()
+  const stuck = (path: string, init?: any) => (/compare/.test(path) ? new Promise<never>(() => {}) : route(reps)(path, init))
+  const a = await client(reps)
+  await (await a.put('notes', 'first', 'x')).saved
+  const b = await client(reps, { fetch: stuck, live: true })
+  await until(() => texts(b).length === 1)
+  await (await a.put('notes', 'second', 'y')).saved
+  await until(() => texts(b).length === 2, 2500)
+})
+
+const TAKE = { app: 'demo', modes: MODES, pause: 5, log: () => {} }
+test('the keeper: what a replica lost is given back, everything is saved, and a lost app’s copy stays', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  for (let i = 0; i < 5; i++) await (await a.put('notes', `k${i}`, i)).saved
+  reps.splice(0, 1, await replica()) // one restarts empty, nobody is visiting
+  const snap = await takeSnapshot('http://x', { ...TAKE, fetch: route(reps) as any })
+  assert.equal(snap.entries.length, 5)
+  assert.equal(snap.missing.length, 5)
+  assert.ok(!('missing' in JSON.parse(JSON.stringify(snap))), 'it isn’t written to the file')
+  await giveSnapshot('http://x', { entries: snap.missing }, { fetch: route(reps) as any, pause: 5, log: () => {} })
+  assert.deepEqual(reps.map((r) => held(r).length), [5, 5, 5])
+  assert.equal((await takeSnapshot('http://x', { ...TAKE, fetch: route(reps) as any })).missing.length, 0)
+  // all three restart at once: the saved copy brings everything back
+  reps.splice(0, 3, ...(await cluster()))
+  const after = await takeSnapshot('http://x', { ...TAKE, backup: snap, fetch: route(reps) as any })
+  assert.deepEqual([after.entries.length, after.missing.length], [5, 5])
+  await giveSnapshot('http://x', { entries: after.missing }, { fetch: route(reps) as any, pause: 5, log: () => {} })
+  assert.deepEqual(reps.map((r) => held(r).length), [5, 5, 5])
+})

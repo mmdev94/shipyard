@@ -1,12 +1,15 @@
 // Shipyard Store — carries the data across a redeploy.
 //
 //   node shipyard-store/snapshot.mjs take https://yourapp.ms.computer out.json --config store.config.json [--backup saved.json]
+//   node shipyard-store/snapshot.mjs keep https://yourapp.ms.computer out.json --config store.config.json [--backup saved.json]
 //   node shipyard-store/snapshot.mjs give https://yourapp.ms.computer out.json
 //
 // "take" reads everything the running replicas hold, checks every signature (a
 // replica runs on someone else's machine), merges it with the last saved copy
 // and writes one file, which server.mjs loads when the new version starts.
-// "give" sends a snapshot to a running app.
+// "give" sends a snapshot to a running app. "keep" takes one, and gives the
+// replicas what they lack: run on a schedule, it repairs and backs up an app
+// nobody is visiting.
 //
 // take's exit codes: 0 done; 3 the app isn't running, so the saved copy (if
 // any) was used; 1 the app is running but couldn't be read — stop the deploy.
@@ -53,7 +56,9 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
   const all = new Map()
   let refused = 0
   let bytes = 0
-  async function add(list) {
+  /** signature → the replicas that hold it */
+  const holders = new Map()
+  async function add(list, from = null) {
     for (const raw of Array.isArray(list) ? list.slice(0, 100_000) : []) {
       if (badShape(raw, Date.now())) continue
       const e = clean(raw)
@@ -61,6 +66,7 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
       if (!mode) continue
       const key = `${e.c}/${idOf(mode, e)}`
       const had = all.get(key)
+      if (from && had?.sig === e.sig) holders.set(e.sig, (holders.get(e.sig) ?? new Set()).add(from))
       if (had && !wins(e, had)) continue
       if (!(await verify(app, e))) {
         refused++
@@ -70,6 +76,7 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
       if (bytes + size > 48 * MB) continue
       bytes += size
       all.set(key, e)
+      if (from) holders.set(e.sig, (holders.get(e.sig) ?? new Set()).add(from))
     }
   }
   if (backup && backup.app === app) await add(backup.entries)
@@ -125,7 +132,7 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
         if (r.app !== app || r.tooBig || !Array.isArray(r.entries)) throw new Error('not an export')
         quiet = from.has(r.id) ? quiet + 1 : 0
         if (from.has(r.id)) continue
-        await add(r.entries)
+        await add(r.entries, r.id)
         from.add(r.id)
         reached.add(r.id)
       } catch (e) {
@@ -138,7 +145,10 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
     if (from.size < Math.min(replicas, ids.size)) thin++
   }
   log(`Read ${all.size} entries from ${reached.size} replica${reached.size === 1 ? '' : 's'}${refused ? `; left out ${refused} with a bad signature` : ''}${thin ? `; ${thin} of ${n} parts came from fewer replicas than are running` : ''}.`)
-  return result({ replicas: reached.size, refused })
+  const snap = result({ replicas: reached.size, refused })
+  // what some running replica lacks; not part of the file
+  Object.defineProperty(snap, 'missing', { value: snap.entries.filter((e) => (holders.get(e.sig)?.size ?? 0) < Math.max(reached.size, ids.size)), enumerable: false })
+  return snap
 }
 
 /** Sends entries to every replica of a running app: until each distinct one seen has taken them all. */
@@ -218,15 +228,22 @@ async function cli(args) {
       return 1
     }
   }
-  if (!/^(take|give)$/.test(what ?? '') || !/^https?:\/\//.test(site ?? '') || !out) {
-    console.error('usage: node shipyard-store/snapshot.mjs take|give https://yourapp.ms.computer file.json [--config store.config.json] [--backup saved.json]')
+  if (!/^(take|give|keep)$/.test(what ?? '') || !/^https?:\/\//.test(site ?? '') || !out) {
+    console.error('usage: node shipyard-store/snapshot.mjs take|keep|give https://yourapp.ms.computer file.json [--config store.config.json] [--backup saved.json]')
     return 2
   }
   try {
-    if (what === 'take') {
+    if (what === 'take' || what === 'keep') {
       const snap = await takeSnapshot(site, { ...readModes(config), backup })
       writeFileSync(out, JSON.stringify(snap))
-      if (!snap.none) return 0
+      if (!snap.none) {
+        if (what === 'keep' && snap.missing.length) {
+          console.log(`A replica lacks ${snap.missing.length} of them.`)
+          // the copy is what matters most: it's saved whether or not this works
+          await giveSnapshot(site, { entries: snap.missing }).catch((e) => console.log(`Couldn’t give them back this time: ${e.message}.`))
+        }
+        return 0
+      }
       console.log(`The app isn’t running (it answered ${snap.none}). ${snap.saved ? `Using the copy saved by an earlier deploy: ${snap.saved} entries.` : 'There’s no saved copy of its data.'}`)
       return 3
     }
