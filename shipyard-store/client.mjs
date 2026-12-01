@@ -5,8 +5,8 @@
 //   await store.put('notes', 'hello', { text: 'Hi' })
 //   store.subscribe('notes', (items) => render(items))
 //
-// What it does that fetch() wouldn't: signs each write with a key only this
-// browser has, sends it until every replica has it, keeps a local copy (so it
+// What it does that fetch() wouldn't: signs each write with this browser's own
+// key, sends it until every replica has it, keeps a local copy (so it
 // works offline and can put back what a replica lost), and checks every
 // signature it reads, so no replica can make up an entry.
 
@@ -21,6 +21,7 @@ export function memoryBackend() {
   return {
     loadKey: async () => key,
     saveKey: async (k) => (key ??= k),
+    replaceKey: async (k) => void (key = k),
     all: async () => [...entries.values()],
     put: async (list) => list.forEach(({ id, e }) => entries.set(id, e)),
   }
@@ -46,6 +47,7 @@ export async function idbBackend(app) {
       await req(s.put(k, 'device'))
       return k
     },
+    replaceKey: (k) => req(db.transaction('key', 'readwrite').objectStore('key').put(k, 'device')),
     all: () => req(db.transaction('entries').objectStore('entries').getAll()),
     put: (list) =>
       new Promise((ok, no) => {
@@ -57,14 +59,42 @@ export async function idbBackend(app) {
   }
 }
 
-async function deviceKey(backend) {
+const P256 = { name: 'ECDSA', namedCurve: 'P-256' }
+async function deviceKey(backend, exportable) {
   let k = await backend.loadKey()
   if (!k) {
-    // Not extractable: the page can sign with it, but can't read or leak it.
-    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
+    // Not extractable, unless the app lets people take their key with them
+    // (exportable): the page can sign with it, but can't read or leak it.
+    const pair = await crypto.subtle.generateKey(P256, exportable, ['sign', 'verify'])
     k = await backend.saveKey(pair)
   }
   return { sign: k.privateKey, pub: b64u.enc(await crypto.subtle.exportKey('raw', k.publicKey)) }
+}
+
+const CODE = /^id1_([\w-]{43})([\w-]{43})([\w-]{43})$/
+/** The key as text, to be the same author in another browser. Whoever has it can write as you. */
+async function keyToCode(key) {
+  if (!key.extractable) throw new Error('this key was made to stay in this browser')
+  const { x, y, d } = await crypto.subtle.exportKey('jwk', key)
+  return `id1_${x}${y}${d}`
+}
+async function codeToKey(code) {
+  const m = CODE.exec(String(code).trim())
+  if (!m) throw new Error('that isn’t a complete ID code')
+  const jwk = { kty: 'EC', crv: 'P-256', x: m[1], y: m[2] }
+  let pair
+  try {
+    pair = {
+      privateKey: await crypto.subtle.importKey('jwk', { ...jwk, d: m[3] }, P256, true, ['sign']),
+      publicKey: await crypto.subtle.importKey('jwk', jwk, P256, true, ['verify']),
+    }
+    const probe = new Uint8Array(16)
+    const how = { name: 'ECDSA', hash: 'SHA-256' }
+    if (!(await crypto.subtle.verify(how, pair.publicKey, await crypto.subtle.sign(how, pair.privateKey, probe), probe))) throw new Error()
+  } catch {
+    throw new Error('that ID code has a mistake in it')
+  }
+  return pair
 }
 
 /** Entries are handed to the app as they are; frozen, so it can't change what was signed. */
@@ -77,7 +107,7 @@ function freeze(v) {
 }
 
 export async function openStore(config) {
-  const { app, collections, base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000 } = config
+  const { app, collections, base = '/_store', replicas = 3, fetch: f = (...a) => fetch(...a), clock = Date.now, live = true, waitMs = 14_000, exportable = false } = config
   const modes = new Map(Object.entries(collections))
   // Browsers may refuse IndexedDB, or only refuse to keep a key in it. Then
   // everything stays in memory, and this page is a new author next time.
@@ -86,12 +116,12 @@ export async function openStore(config) {
   let kept
   try {
     backend ??= await idbBackend(app)
-    me = await deviceKey(backend)
+    me = await deviceKey(backend, exportable)
     kept = await backend.all()
   } catch (err) {
     console.warn('Shipyard Store: this browser won’t keep data, so it stays in this page only.', err)
     backend = memoryBackend()
-    me = await deviceKey(backend)
+    me = await deviceKey(backend, exportable)
     kept = []
   }
   /** collection → id → entry: this browser's copy of everything it has seen. */
@@ -486,6 +516,13 @@ export async function openStore(config) {
       return () => statusSubs.delete(fn)
     },
     status,
+    /** With `exportable`: this author as a code, and becoming one from a code (close the store and open it again after). */
+    exportKey: () => keyToCode(me.sign),
+    importKey: async (code) => {
+      const pair = await codeToKey(code)
+      await backend.replaceKey(pair)
+      return b64u.enc(await crypto.subtle.exportKey('raw', pair.publicKey))
+    },
     sync: async () => {
       await timed
       if (pending.size) await flush()

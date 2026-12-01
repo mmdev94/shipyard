@@ -605,3 +605,25 @@ test('other paths are left to the app, and the browser files are served', async 
   assert.match(js.headers.get('content-type')!, /javascript/)
   assert.equal((await fetch(r.url + '/_store/server.mjs')).status, 404)
 })
+
+test('an exportable key moves to another browser, which is then the same author; others never leave', async () => {
+  const reps = await cluster()
+  const one = await client(reps, { exportable: true })
+  await (await one.put('notes', 'hello', 'from one')).saved
+  const code = await one.exportKey()
+  const backend = memoryBackend()
+  const two = await client(reps, { exportable: true, backend })
+  assert.notEqual(two.me, one.me)
+  await assert.rejects(two.importKey(code.slice(0, -3)), /complete ID code/)
+  await assert.rejects(two.importKey(code.slice(0, -43) + 'A'.repeat(43)), /mistake/)
+  assert.equal(await two.importKey(` ${code}\n`), one.me)
+  const again = await client(reps, { exportable: true, backend })
+  assert.equal(again.me, one.me)
+  await again.sync()
+  await (await again.put('notes', 'hello', 'edited by two')).saved
+  await syncAll([one])
+  assert.equal(one.get('notes', 'hello'), 'edited by two')
+  assert.equal(await again.exportKey(), code)
+  const stays = await client(reps)
+  await assert.rejects(stays.exportKey(), /stay in this browser/)
+})

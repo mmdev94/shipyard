@@ -1,5 +1,5 @@
 {
   "app": "shipyard",
-  "collections": { "deploys": "own" },
+  "collections": { "deploys": "own", "people": "own", "posts": "own", "reacts": "own", "here": "own", "sites": "own" },
   "admins": []
 }

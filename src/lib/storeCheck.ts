@@ -8,6 +8,10 @@ import { badShape, clean, verify } from '../../shipyard-store/core.mjs'
 /** The name in Shipyard's own store.config.json. */
 export const STORE_APP = 'shipyard'
 
+/** Who is on a page right now: rewritten every few seconds, so it isn't counted as data. */
+const PASSING = 'here'
+export const heldKey = (c: string, by: string, k: string) => `${c} ${by}/${k}`
+
 export interface StoreCheck {
   replicas: { id: string; upMs: number; entries: number; fromSnapshot: number }[]
   /** distinct entries across the replicas (deleted ones included) */
@@ -19,6 +23,10 @@ export interface StoreCheck {
   /** written before any replica running now had started */
   older: number
   oldest: number | null
+  /** when the replica that has run longest started */
+  started: number
+  /** collection, author and key → the replicas that hold it (what was deleted is left out) */
+  heldBy: Map<string, string[]>
   ms: number
 }
 
@@ -42,7 +50,7 @@ export async function checkStore(app: string, opts: { base?: string; replicas?: 
   for (let i = 0; i < 4 && (infos.size < replicas || held.size < replicas); i++) {
     const asks = [
       ...(infos.size < replicas ? Array.from({ length: 4 }, () => get<Info>('info').then((x) => void infos.set(x.id, x))) : []),
-      ...(held.size < replicas ? Array.from({ length: 4 }, () => get<{ id: string; entries: Entry[] }>('export').then((x) => void held.set(x.id, Array.isArray(x.entries) ? x.entries : []))) : []),
+      ...(held.size < replicas ? Array.from({ length: 4 }, () => get<{ id: string; entries: Entry[] }>('export').then((x) => void held.set(x.id, Array.isArray(x.entries) ? x.entries.filter((e) => e?.c !== PASSING) : []))) : []),
     ]
     for (const r of await Promise.allSettled(asks)) if (r.status === 'rejected') failed = r.reason
     if (i > 1) await new Promise((r) => setTimeout(r, pause))
@@ -64,6 +72,10 @@ export async function checkStore(app: string, opts: { base?: string; replicas?: 
   const longest = Math.max(0, ...[...infos.values()].map((x) => x.upMs))
   const started = Date.now() - longest
   const live = good.filter((e) => e.v !== null)
+  const sound = new Set(good.map((e) => e.sig))
+  const heldBy = new Map<string, string[]>()
+  for (const [id, list] of held)
+    for (const e of list) if (sound.has(e.sig) && e.v !== null) heldBy.set(heldKey(e.c, e.by, e.k), [...(heldBy.get(heldKey(e.c, e.by, e.k)) ?? []), id])
   return {
     replicas: [...infos.values()].map((x) => ({ id: x.id, upMs: x.upMs, entries: held.get(x.id)?.length ?? 0, fromSnapshot: x.fromSnapshot })).sort((a, b) => (a.id < b.id ? -1 : 1)),
     entries: bySig.size,
@@ -72,6 +84,8 @@ export async function checkStore(app: string, opts: { base?: string; replicas?: 
     agree: held.size > 1 && sets.every((s) => s === sets[0]),
     older: live.filter((e) => e.t < started).length,
     oldest: live.length ? Math.min(...live.map((e) => e.t)) : null,
+    started,
+    heldBy,
     ms: Date.now() - t0,
   }
 }

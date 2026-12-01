@@ -37,6 +37,7 @@ const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules
 const NewSite = lazy(() => import('./pages/NewSite').then((m) => ({ default: m.NewSite })))
 const Sites = lazy(() => import('./pages/Sites').then((m) => ({ default: m.Sites })))
 const Showcase = lazy(() => import('./pages/Showcase').then((m) => ({ default: m.Showcase })))
+const SiteRoom = lazy(() => import('./pages/SiteRoom').then((m) => ({ default: m.SiteRoom })))
 const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.Roadmap })))
 const WatchNetwork = lazy(() => import('./pages/WatchNetwork').then((m) => ({ default: m.Network })))
 const WatchSite = lazy(() => import('./pages/WatchSite').then((m) => ({ default: m.SitePage })))
@@ -313,7 +314,8 @@ export default function App() {
       <Nav />
       <ActivityDrawer />
       <ReportDialog />
-      <ReportButton />
+      {/* on a site's page it would sit on the chat; the page has its own link */}
+      {route.page !== 'site' && <ReportButton />}
       {route.page === 'home' && <Home repo={route.repo} />}
       {route.page !== 'home' && (
         <div className={STACK}>
@@ -325,6 +327,7 @@ export default function App() {
           {route.page === 'new' && <NewSite initial={route.template} />}
           {route.page === 'sites' && <Sites />}
           {route.page === 'showcase' && <Showcase />}
+          {route.page === 'site' && <SiteRoom key={route.site} site={route.site} message={route.message} />}
           {route.page === 'roadmap' && <Roadmap />}
           {route.page === 'move' && <Move />}
           {route.page === 'store' && <Storage />}
