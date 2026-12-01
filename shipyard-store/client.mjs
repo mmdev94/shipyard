@@ -233,8 +233,10 @@ export async function openStore(config) {
     return changed.length
   }
 
-  async function call(path, init, timeout = 10_000) {
-    const ctl = new AbortController()
+  /** The read that's waiting for news, so it can be started over when the page comes back. */
+  let reading = null
+  const STARTOVER = new Error('reading again')
+  async function call(path, init, timeout = 10_000, ctl = new AbortController()) {
     const t = setTimeout(() => ctl.abort(), timeout)
     try {
       const r = await f(`${base}/${path}`, { cache: 'no-store', ...init, signal: ctl.signal })
@@ -251,6 +253,7 @@ export async function openStore(config) {
       lastError = null
       return body
     } catch (e) {
+      if (ctl.signal.reason === STARTOVER) throw STARTOVER // our own doing: nothing is wrong
       online = false
       fails++
       lastError = e.message
@@ -449,11 +452,35 @@ export async function openStore(config) {
   const behind = (e, h) => ((e.m ? 1 : 0) !== h.m ? Boolean(h.m) : e.t < h.t)
 
   // ── the loop ───────────────────────────────────────────────────────────────
+  // A covered or background page keeps up as if it were in front: someone with
+  // two windows reads both. Only a page that's been away for a while slows down.
+  let away = 0
   const hidden = () => typeof document !== 'undefined' && document.hidden
+  const dormant = () => hidden() && away > 0 && Date.now() - away > 300_000
+  let rested = () => {}
+  const rest = (ms) =>
+    new Promise((r) => {
+      const t = setTimeout(r, ms)
+      rested = () => {
+        clearTimeout(t)
+        r(null)
+      }
+    })
+  let lastHeal = 0
+  let heardAt = Date.now()
+  /** The page is back (in front, from the cache, from sleep, online): read now. A connection may have died meanwhile. */
+  function back() {
+    away = hidden() ? away || Date.now() : 0
+    if (hidden()) return
+    lastHeal = Math.min(lastHeal, clock() - 15_000)
+    rested()
+    if (Date.now() - heardAt > 12_000) reading?.abort(STARTOVER)
+    if (pending.size) flush().catch(() => {})
+  }
   async function pull(path) {
     for (let i = 0; ; i++) {
       const rereads = new Map([...seen].map(([id, s]) => [id, s.reread ?? 0]))
-      const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}${path === 'wait' && recent.size ? `&k=${lately()}` : ''}`, undefined, waitMs + 1000)
+      const r = await call(`${path}?c=${[...data.keys()].join(',')}&cur=${cur()}${path === 'wait' && recent.size ? `&k=${lately()}` : ''}`, undefined, waitMs + 1000, (reading = new AbortController()))
       await accept(Array.isArray(r.entries) ? r.entries : [])
       took(r, rereads)
       if (!r.more || i > 200) return r
@@ -462,8 +489,8 @@ export async function openStore(config) {
   }
   let healing = null
   async function loop() {
-    let lastHeal = 0
     let started = false
+    let quick = 0
     while (!closed) {
       try {
         if (!started) {
@@ -477,12 +504,20 @@ export async function openStore(config) {
           lastHeal = clock()
           healing = heal().catch(() => {}).finally(() => (healing = null))
         }
-        const r = await pull(hidden() ? 'pull' : 'wait')
+        const asked = Date.now()
+        const r = await pull(dormant() ? 'pull' : 'wait')
+        heardAt = Date.now()
         emitStatus()
-        await sleep(hidden() ? 30_000 : r.busy ? 3000 : 50)
-      } catch {
+        // No timer between answers: in a background page a timer takes a second
+        // or more. Only answers that keep coming at once are slowed down.
+        quick = heardAt - asked < 100 ? quick + 1 : 0
+        if (dormant()) await rest(30_000)
+        else if (r.busy) await rest(3000)
+        else if (quick > 5) await rest(Math.min(50 * (quick - 5), 1000))
+      } catch (e) {
+        if (e === STARTOVER) continue
         emitStatus()
-        await sleep(Math.min(1000 * 2 ** Math.min(fails, 5), 30_000) * (0.7 + Math.random() * 0.6))
+        if (!closed) await rest(1000 * 2 ** Math.min(Math.max(fails - 1, 0), 5) * (0.5 + Math.random() * 0.5))
       }
     }
   }
@@ -490,13 +525,23 @@ export async function openStore(config) {
   // ── start: the local copy first, so the page has something before the network ──
   for (const e of kept) if (e && data.has(e.c)) mergeLocal([e])
   if (tabs) tabs.onmessage = (m) => keep(mergeLocal(m.data.filter((e) => data.has(e.c))))
-  if (typeof addEventListener === 'function') addEventListener('online', () => flush().catch(() => {}))
+  if (typeof document !== 'undefined' && typeof addEventListener === 'function') {
+    document.addEventListener('visibilitychange', back)
+    document.addEventListener('resume', back)
+    for (const what of ['online', 'pageshow', 'focus']) addEventListener(what, back)
+    back()
+  }
 
   // Ask a few replicas for the time before the first write: a device whose
   // clock runs an hour fast would otherwise sign entries from the future.
   // Four can all land on one replica (one time in 27), and one isn't enough to
   // correct a clock: when it looks wrong, ask on until a second one answers.
-  const ask = () => Promise.allSettled([1, 2, 3, 4].map(() => call('info', undefined, 3000)))
+  // Two that answered are enough to go on.
+  const ask = () =>
+    new Promise((done) => {
+      const all = [1, 2, 3, 4].map(() => call('info', undefined, 3000).then(() => void (seen.size >= Math.min(2, replicas) && done(null)), () => {}))
+      void Promise.all(all).then(done)
+    })
   const timed = (async () => {
     await ask()
     for (let i = 0; i < 3 && replicas > 1 && !closed && seen.size === 1 && Math.abs(known()[0].skew) > 5000; i++) await ask()
@@ -577,6 +622,13 @@ export async function openStore(config) {
     },
     close: () => {
       closed = true
+      rested()
+      reading?.abort(STARTOVER)
+      if (typeof document !== 'undefined' && typeof removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', back)
+        document.removeEventListener('resume', back)
+        for (const what of ['online', 'pageshow', 'focus']) removeEventListener(what, back)
+      }
       tabs?.close()
     },
   }

@@ -714,3 +714,40 @@ test('a reader isn’t sent the same thing by each replica, and still misses not
   await (await a.put('notes', 'k0', 'edited')).saved
   await until(() => texts(b).includes('edited'), 2000)
 })
+
+test('a page in the background reads live; a page that comes back reads at once, on a fresh connection', async () => {
+  const reps = await cluster()
+  const g = globalThis as any
+  const win = new EventTarget()
+  const doc: any = new EventTarget()
+  doc.hidden = true
+  const was = { document: g.document, add: g.addEventListener, rem: g.removeEventListener }
+  Object.assign(g, { document: doc, addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win) })
+  try {
+    const a = await client(reps)
+    const b = await client(reps, { live: true })
+    await until(() => b.status().online)
+    await (await a.put('notes', 'covered', 'seen')).saved
+    await until(() => texts(b).includes('seen'), 1500) // it used to take up to 30 s
+    // the connection dies silently, as after a laptop's sleep
+    let dead = true
+    const c = await client(reps, { live: true, fetch: (path: string, init?: any) => (dead && /wait/.test(path) ? new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))) : route(reps)(path, init)) })
+    await until(() => c.status().online)
+    await (await a.put('notes', 'later', 'back')).saved
+    const now = Date.now
+    Date.now = () => now() + 13_000
+    dead = false
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    Date.now = now
+    await until(() => texts(c).includes('back'), 1500)
+    assert.equal(c.status().error, null)
+    c.close()
+    b.close()
+  } finally {
+    g.document = was.document
+    g.addEventListener = was.add
+    g.removeEventListener = was.rem
+    if (was.document === undefined) delete g.document
+  }
+})
