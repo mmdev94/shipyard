@@ -38,7 +38,8 @@ export async function checkStore(app: string, opts: { base?: string; replicas?: 
   // Requests land on a random replica: ask until each has answered both questions.
   // A few at a time, so it takes a second or two rather than ten.
   let failed: unknown = null
-  for (let i = 0; i < 12 && (infos.size < replicas || held.size < replicas); i++) {
+  // Four rounds are 16 answers of each kind: a running replica is missed one time in 600.
+  for (let i = 0; i < 4 && (infos.size < replicas || held.size < replicas); i++) {
     const asks = [
       ...(infos.size < replicas ? Array.from({ length: 4 }, () => get<Info>('info').then((x) => void infos.set(x.id, x))) : []),
       ...(held.size < replicas ? Array.from({ length: 4 }, () => get<{ id: string; entries: Entry[] }>('export').then((x) => void held.set(x.id, Array.isArray(x.entries) ? x.entries : []))) : []),
