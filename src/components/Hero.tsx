@@ -41,7 +41,7 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
           <span className="eyebrow mx-auto">GitHub → ms.computer</span>
         </Reveal>
         <Reveal delay={0.05}>
-          <h1 className="font-display mt-6 text-[clamp(2.5rem,6.4vw,5rem)] font-medium leading-[0.98] tracking-[-0.035em] text-ink">
+          <h1 className="font-display mt-6 text-[clamp(1.9rem,8.4vw,5rem)] font-medium leading-[0.98] tracking-[-0.035em] text-ink">
             Deploy on every push. <span className="block text-accent">Keep your data.</span>
           </h1>
         </Reveal>

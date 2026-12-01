@@ -39,9 +39,13 @@ export function StoreStrip() {
             {!check
               ? 'Your browser asks all three and checks every signature.'
               : `${check.signed} of ${check.entries} stored ${check.entries === 1 ? 'entry has' : 'entries have'} a valid signature${check.older > 0 ? `, and ${check.older === 1 ? 'one was' : `${check.older} were`} signed before any of these replicas started` : ''}. Checked by your browser just now, in ${(check.ms / 1000).toFixed(1)} s.`}
+            {' '}
+            <a href={href.store} className="font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
+              {three && check?.agree ? 'All three match. See how →' : 'How it works →'}
+            </a>
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="shrink-0 lg:pr-8">
           <ul className="flex gap-2" aria-label="Replicas">
             {[0, 1, 2].map((i) => {
               const r = check?.replicas[i]
@@ -56,9 +60,6 @@ export function StoreStrip() {
               )
             })}
           </ul>
-          <a href={href.store} className="inline-flex min-h-[40px] items-center text-[15px] font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
-            {three && check?.agree ? 'All three match. See how →' : 'How it works →'}
-          </a>
         </div>
       </div>
     </section>
