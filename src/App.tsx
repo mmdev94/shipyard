@@ -38,6 +38,7 @@ const NewSite = lazy(() => import('./pages/NewSite').then((m) => ({ default: m.N
 const Sites = lazy(() => import('./pages/Sites').then((m) => ({ default: m.Sites })))
 const Showcase = lazy(() => import('./pages/Showcase').then((m) => ({ default: m.Showcase })))
 const SiteRoom = lazy(() => import('./pages/SiteRoom').then((m) => ({ default: m.SiteRoom })))
+const Moderate = lazy(() => import('./pages/Moderate').then((m) => ({ default: m.Moderate })))
 const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.Roadmap })))
 const WatchNetwork = lazy(() => import('./pages/WatchNetwork').then((m) => ({ default: m.Network })))
 const WatchSite = lazy(() => import('./pages/WatchSite').then((m) => ({ default: m.SitePage })))
@@ -328,6 +329,7 @@ export default function App() {
           {route.page === 'sites' && <Sites />}
           {route.page === 'showcase' && <Showcase />}
           {route.page === 'site' && <SiteRoom key={route.site} site={route.site} message={route.message} />}
+          {route.page === 'moderate' && <Moderate />}
           {route.page === 'roadmap' && <Roadmap />}
           {route.page === 'move' && <Move />}
           {route.page === 'store' && <Storage />}

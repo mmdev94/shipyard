@@ -31,7 +31,7 @@ export interface Store {
   subscribe(c: string, fn: (items: Item[]) => void): () => void
   status(): { online: boolean; replicas: string[]; pending: number; error: string | null }
   onStatus(fn: (s: { online: boolean; replicas: string[]; pending: number; error: string | null }) => void): () => void
-  moderate(c: string, owner: string, k: string): Promise<{ id: string }>
+  moderate(c: string, owner: string, k: string): Promise<{ id: string; saved: Promise<{ replicas: number; queued?: boolean }> }>
   exportKey(): Promise<string>
   importKey(code: string): Promise<string>
   close(): void

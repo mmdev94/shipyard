@@ -34,7 +34,8 @@ export interface ChatProps {
   withName: (then: () => void) => void
   /** a message linked to */
   target?: string
-  isAdmin: boolean
+  /** signed in as a moderator: removals are signed with that key */
+  moderator: Store | null
 }
 
 function Saved({ m, online }: { m: Message; online: boolean }) {
@@ -334,7 +335,7 @@ export function Chat(p: ChatProps) {
             <button type="button" onClick={choose(() => setProof(m.ref))}>How it’s stored</button>
             {m.mine && <button type="button" className="text-[#b3302a]" onClick={choose(() => remove(m))}>Delete</button>}
             {!m.mine && <button type="button" onClick={choose(() => hidePerson(m.by))}>Hide {names(m.by)} for me</button>}
-            {p.isAdmin && !m.mine && <button type="button" className="text-[#b3302a]" onClick={choose(() => void store.moderate('posts', m.by, m.key).catch((x) => setError((x as Error).message)))}>Remove for everyone</button>}
+            {p.moderator && <button type="button" className="text-[#b3302a]" onClick={choose(() => void p.moderator!.moderate('posts', m.by, m.key).catch((x) => setError((x as Error).message)))}>Remove for everyone</button>}
           </Popover>
         )}
       </div>

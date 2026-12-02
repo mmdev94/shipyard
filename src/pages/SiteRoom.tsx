@@ -8,6 +8,7 @@ import { useRows, useStore } from '../lib/deploys.ts'
 import { hiddenSite, placeOf } from '../lib/directory.ts'
 import { href } from '../lib/route'
 import { checkStore, STORE_APP, type StoreCheck } from '../lib/storeCheck.ts'
+import { useModerator } from '../lib/moderator.ts'
 import { label, personOf, SITE_REACTIONS, type Row } from '../lib/talk.ts'
 import { react, unhideAll, useHere, useTalk } from '../lib/useTalk.ts'
 
@@ -112,7 +113,7 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
   const [dialog, setDialog] = useState<'first' | 'edit' | null>(null)
   const then = useRef<(() => void) | null>(null)
   const [tab, setTab] = useState<'chat' | 'site'>('chat')
-  const [admins, setAdmins] = useState<string[]>([])
+  const mod = useModerator()
   const [copied, setCopied] = useState('')
 
   const messages = useMemo(() => (rooms.get(site) ?? []).filter((m) => !hidden.has(m.by)), [rooms, site, hidden])
@@ -124,11 +125,6 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
       document.title = 'Shipyard — deploy GitHub repos to ms.computer on every push'
     }
   }, [place.title])
-  useEffect(() => {
-    if (!store) return
-    fetch('/_store/info', { cache: 'no-store' }).then((r) => r.json()).then((x: { admins?: string[] }) => setAdmins(Array.isArray(x.admins) ? x.admins : []), () => {})
-  }, [store])
-
   // The first time: ask for a name. After a moment, so an ID brought from
   // another device has time to arrive with its name.
   const asked = useRef(false)
@@ -166,6 +162,7 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
     <section className="px-4 py-6 sm:px-6 md:px-10">
       <div className="mx-auto max-w-frame">
         <BackLink />
+        {mod && <p className="mt-3 border border-[#13804a]/40 bg-[#f1faf4] px-4 py-2 text-[14px]">Moderating with key <span className="font-mono">#{mod.id.slice(0, 5)}</span>: messages have <strong>Remove for everyone</strong>. <a href={href.moderate} className="font-semibold text-accent underline underline-offset-2">Moderation</a></p>}
         <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="min-w-0 max-w-[68ch]">
             <h1 className="font-display text-[clamp(1.8rem,4vw,2.7rem)] font-medium leading-[1.05] tracking-[-0.035em]">{place.title}</h1>
@@ -249,7 +246,7 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
                   onStopped={onStopped}
                   withName={withName}
                   target={message}
-                  isAdmin={admins.includes(store.me)}
+                  moderator={mod?.store ?? null}
                 />
               )}
             </div>
