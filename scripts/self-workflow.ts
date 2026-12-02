@@ -16,8 +16,15 @@ if (!parsed) throw new Error('No Shipyard config in the workflow file')
 const i = process.argv.indexOf('--channel')
 const channel = i > 0 ? process.argv[i + 1] : null
 const path = channel ? new URL(`../.github/workflows/ms-computer-${channel}.yml`, import.meta.url) : prod
+// a channel keeps its own settings (it may keep data that production doesn't yet); new ones start from production's
+let own = null
+try {
+  own = channel ? readWorkflowConfig(readFileSync(path, 'utf8'))?.config ?? null : null
+} catch {
+  own = null
+}
 const next = channel
-  ? channelWorkflow(generateWorkflow({ ...parsed.config, appName: `${parsed.config.appName}-${channel}`, branch: channel, previews: false }), channel)
+  ? channelWorkflow(generateWorkflow(own ?? { ...parsed.config, appName: `${parsed.config.appName}-${channel}`, branch: channel, previews: false }), channel)
   : generateWorkflow(parsed.config)
 if (process.argv.includes('--write')) writeFileSync(path, next)
 else process.stdout.write(next)
