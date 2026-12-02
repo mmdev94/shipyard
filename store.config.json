@@ -1,5 +1,7 @@
 {
   "app": "shipyard",
   "collections": { "deploys": "own", "people": "own", "posts": "own", "reacts": "own", "here": "own", "sites": "own" },
-  "admins": []
+  "admins": [
+    "BPnc4-xQYUxHhRXt70GbyMm2nGvxVTAu2mApesfmCacUNiJNLbgdV9FfD6hUeIZlt-czS42zDGAiRKDIAZQ2fwQ"
+  ]
 }
