@@ -58,13 +58,3 @@ export async function signInModerator(code: string): Promise<Moderator> {
   set(m)
   return m
 }
-
-/** A new code, made in this browser. Only its public half needs to go anywhere. */
-export async function newModeratorCode(): Promise<{ code: string; key: string; id: string }> {
-  const s = (await openStore({ ...STORE, backend: memoryBackend(), live: false })) as Store
-  try {
-    return { code: await s.exportKey(), key: s.me, id: idOfPerson(s.me) }
-  } finally {
-    s.close()
-  }
-}

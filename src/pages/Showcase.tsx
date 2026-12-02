@@ -3,13 +3,17 @@ import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { DeployList } from '../components/DeployList'
 import { useRows, useStore, type Store } from '../lib/deploys.ts'
-import { directory, known, type Place } from '../lib/directory.ts'
+import { directory, type Place } from '../lib/directory.ts'
 import { useSession } from '../lib/github/client.ts'
 import { href } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { displayName, loadShowcase, TOPIC, type Listing } from '../lib/showcase'
 import { label, personOf, siteFrom, summary, type Message, type Person, type Reaction } from '../lib/talk.ts'
 import { useRead, useTalk } from '../lib/useTalk.ts'
+import { keepDraft } from '../lib/draft.ts'
+import { statusIndex, statusOfSite, type SiteStatus } from '../lib/siteStatus.ts'
+import { useSummary } from '../lib/watch/data'
+import { HealthLine } from '../components/talk/status'
 
 function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -66,7 +70,7 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   )
 }
 
-function SiteCard({ p, messages, reactions, people, hidden, read, me }: { p: Place; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
+function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
   const l = p.listing
   const s = summary(messages, hidden)
   const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
@@ -83,10 +87,11 @@ function SiteCard({ p, messages, reactions, people, hidden, read, me }: { p: Pla
             <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[11px] font-bold tracking-normal text-accent2">auto-deploys</span>
           )}
         </div>
+        <div className="mt-1.5"><HealthLine st={st} /></div>
         {p.desc && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted">{p.desc}</p>}
         <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
           {p.author && <span>by {p.author}</span>}
-          {p.added && <span>added by a visitor</span>}
+          {p.added && <span>{p.addedByMe ? (st.seenUp ? 'shared by you' : 'shared by you · listed once it’s seen live') : 'shared by a visitor'}</span>}
           {l && <span>updated {ago(l.pushedAt)}</span>}
           {l && <a href={l.repoUrl} target="_blank" rel="noopener" className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">code ↗</a>}
           {l?.viaShipyard && <a href={href.track(l.owner, l.repo)} className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">deploys</a>}
@@ -113,35 +118,52 @@ function SiteCard({ p, messages, reactions, people, hidden, read, me }: { p: Pla
   )
 }
 
-/** Any ms.computer site can have a page: its address is enough. */
-function AddSite({ store }: { store: Store }) {
+/** Anyone can add an ms.computer site, with an idea for its chat. It's listed for everyone once the probe has seen it live. */
+function AddSite({ store, known: has }: { store: Store; known: (site: string) => boolean }) {
   const [text, setText] = useState('')
+  const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
+  const [open, setOpen] = useState(false)
   const go = async (e: FormEvent) => {
     e.preventDefault()
     const site = siteFrom(text)
-    if (!site) return setError('That isn’t an ms.computer address. They look like my-site-a1234.ms.computer.')
-    if (!known(site)) await store.put('sites', site, 1).catch(() => {})
+    if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
+    if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+    keepDraft(site, idea)
     location.hash = href.site(site).slice(1)
   }
   return (
-    <form onSubmit={go} className="min-w-0 flex-1">
-      <div className="flex">
+    <form onSubmit={go} className="border border-line bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={text}
           onChange={(e) => {
             setText(e.target.value)
             setError('')
           }}
-          placeholder="my-site-a1234.ms.computer"
-          aria-label="An ms.computer address to open a page for"
+          onFocus={() => setOpen(true)}
+          placeholder="Share a site: my-site-a1234.ms.computer"
+          aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}
-          className="min-w-0 flex-1 border border-r-0 border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim()} className="shrink-0 border border-ink bg-ink px-4 text-[14.5px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Add a site</button>
+        <button type="submit" disabled={!text.trim()} className="min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
       </div>
-      {error && <p className="mt-1.5 text-[14px] text-[#b3302a]" role="alert">{error}</p>}
+      {open && (
+        <textarea
+          value={idea}
+          onChange={(e) => setIdea(e.target.value)}
+          rows={2}
+          maxLength={2000}
+          placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
+          aria-label="Your idea for the site’s chat"
+          className="mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
+        />
+      )}
+      <p className={`mt-2 text-[13.5px] ${error ? 'text-[#b3302a]' : 'text-muted'}`} role={error ? 'alert' : undefined}>
+        {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
+      </p>
     </form>
   )
 }
@@ -200,6 +222,9 @@ export function Showcase() {
   const { rooms, people, reactions, hidden } = useTalk(store)
   const added = useRows(store, 'sites')
   const read = useRead()
+  const { data: watch } = useSummary()
+  const index = useMemo(() => statusIndex(watch?.summary), [watch])
+  const st = (site: string) => statusOfSite(index, watch?.summary.generated, site)
 
   useEffect(() => {
     let alive = true
@@ -211,7 +236,8 @@ export function Showcase() {
     }
   }, [])
 
-  const places = useMemo(() => directory(listings ?? [], added, (r) => displayName(r).replace(/^./, (c) => c.toUpperCase())), [listings, added])
+  // a site someone shared shows for everyone once the probe has seen it live; before that, only to them
+  const places = useMemo(() => directory(listings ?? [], added, (r) => displayName(r).replace(/^./, (c) => c.toUpperCase())).filter((p) => !p.added || p.addedByMe || statusOfSite(index, watch?.summary.generated, p.site).seenUp), [listings, added, index, watch])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = places.filter((p) => !q || `${p.title} ${p.site} ${p.author ?? ''} ${p.desc ?? ''} ${p.tag ?? ''} ${p.listing?.repo ?? ''} ${p.listing?.language ?? ''}`.toLowerCase().includes(q))
@@ -255,8 +281,8 @@ export function Showcase() {
             <option value="new">Latest push first</option>
             <option value="name">By name</option>
           </select>
-          {store && <AddSite store={store} />}
         </div>
+        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
         {error && (
           <p className="mt-5 border border-[#f1c2bd] bg-[#fff6f5] p-4 text-[14.5px] text-[#b3302a]">
             Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-[#b3302a]" />
@@ -264,7 +290,7 @@ export function Showcase() {
         )}
         <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => (
-            <SiteCard key={p.site} p={p} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
+            <SiteCard key={p.site} p={p} st={st(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}

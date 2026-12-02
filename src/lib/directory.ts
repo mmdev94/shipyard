@@ -15,6 +15,8 @@ export interface Place {
   listing?: Listing
   /** only someone's word that it exists */
   added?: boolean
+  /** this browser added it */
+  addedByMe?: boolean
 }
 
 export const hiddenSite = (site: string) => HIDDEN.has(site)
@@ -27,7 +29,7 @@ export function placeOf(site: string): Place {
   return { site, url: siteUrl(site), title: k?.title ?? siteTitle(site), author: k?.author, desc: k?.desc, img: k?.img, tag: k?.tag }
 }
 
-export function directory(listings: Listing[], added: Pick<Row, 'key' | 'value'>[], name: (repo: string) => string): Place[] {
+export function directory(listings: Listing[], added: (Pick<Row, 'key' | 'value'> & { mine?: boolean })[], name: (repo: string) => string): Place[] {
   const out = new Map<string, Place>()
   for (const l of listings) {
     const site = l.url ? siteFrom(l.url) : null
@@ -36,6 +38,11 @@ export function directory(listings: Listing[], added: Pick<Row, 'key' | 'value'>
     out.set(site, { ...k, title: KNOWN.has(site) ? k.title : name(l.repo), author: l.owner, desc: l.description ?? k.desc, listing: l })
   }
   for (const site of KNOWN.keys()) if (!out.has(site)) out.set(site, placeOf(site))
-  for (const r of added) if (r.value === 1 && isSite(r.key) && !out.has(r.key)) out.set(r.key, { ...placeOf(r.key), added: true })
+  for (const r of added) {
+    if (r.value !== 1 || !isSite(r.key)) continue
+    const had = out.get(r.key)
+    if (!had) out.set(r.key, { ...placeOf(r.key), added: true, addedByMe: Boolean(r.mine) })
+    else if (had.added && r.mine) had.addedByMe = true
+  }
   return [...out.values()].filter((p) => !HIDDEN.has(p.site))
 }

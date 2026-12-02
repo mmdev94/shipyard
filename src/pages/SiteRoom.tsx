@@ -9,6 +9,9 @@ import { hiddenSite, placeOf } from '../lib/directory.ts'
 import { href } from '../lib/route'
 import { checkStore, STORE_APP, type StoreCheck } from '../lib/storeCheck.ts'
 import { useModerator } from '../lib/moderator.ts'
+import { statusIndex, statusOfSite } from '../lib/siteStatus.ts'
+import { useSummary } from '../lib/watch/data'
+import { HealthPanel } from '../components/talk/status'
 import { label, personOf, SITE_REACTIONS, type Row } from '../lib/talk.ts'
 import { react, unhideAll, useHere, useTalk } from '../lib/useTalk.ts'
 
@@ -114,6 +117,8 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
   const then = useRef<(() => void) | null>(null)
   const [tab, setTab] = useState<'chat' | 'site'>('chat')
   const mod = useModerator()
+  const { data: watch } = useSummary()
+  const st = useMemo(() => statusOfSite(statusIndex(watch?.summary), watch?.summary.generated, site), [watch, site])
   const [copied, setCopied] = useState('')
 
   const messages = useMemo(() => (rooms.get(site) ?? []).filter((m) => !hidden.has(m.by)), [rooms, site, hidden])
@@ -168,7 +173,7 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
             <h1 className="font-display text-[clamp(1.8rem,4vw,2.7rem)] font-medium leading-[1.05] tracking-[-0.035em]">{place.title}</h1>
             <p className="mt-1.5 text-[15.5px] leading-relaxed text-muted">
               {place.author && <>by <strong className="text-ink2">{place.author}</strong>. </>}
-              {place.desc ?? (added.some((r) => r.key === site) ? 'Added by someone in the community.' : 'A site on ms.computer.')}
+              {place.desc ?? (added.some((r) => r.key === site) ? 'Shared by someone in the community.' : 'A site on ms.computer.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -253,7 +258,10 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
           </div>
         </div>
 
-        <div className="mt-5">{store && <StoredHow site={site} count={messages.length} />}</div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
+          <HealthPanel st={st} hours={watch?.summary.hours ?? []} site={site} generated={watch?.summary.generated} />
+          {store && <StoredHow site={site} count={messages.length} />}
+        </div>
         <p className="mt-4 max-w-[80ch] text-[13.5px] leading-relaxed text-muted">
           Everything here is public and written by visitors, not by Shipyard or {place.title}. Names are picked by their owners and aren’t verified; point at one to see its full ID. Is this your site, and you don’t want a page
           here? <ReportLink preset={{ details: [`Please remove the page for ${place.url}`] }} className="font-semibold text-accent" /> and it’s taken down.
@@ -267,6 +275,14 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
           onClose={() => {
             setDialog(null)
             asked.current = true
+            // back to what they were writing (the dialog leaves before it can give the focus back)
+            requestAnimationFrame(() => {
+              const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')
+              if (box?.value) {
+                box.focus()
+                box.setSelectionRange(box.value.length, box.value.length)
+              }
+            })
             if (!named) later.set()
             // closed without a name: what was waiting for one is dropped
             setTimeout(() => {

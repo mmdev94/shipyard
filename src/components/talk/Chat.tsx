@@ -3,6 +3,7 @@ import type { Store } from '../../lib/deploys.ts'
 import { checkStore, heldKey, STORE_APP, type StoreCheck } from '../../lib/storeCheck.ts'
 import { href } from '../../lib/route'
 import { label, MAX_TEXT, mentions, MESSAGE_REACTIONS, onlyEmoji, personOf, sameName, tidy, type Message, type Person, type Reaction, type Row } from '../../lib/talk.ts'
+import { takeDraft } from '../../lib/draft.ts'
 import { edit, hidePerson, lastRead, markRead, react, send } from '../../lib/useTalk.ts'
 import { Avatar, EmojiGrid, Name, Popover, ReactionChips, share, Text } from './bits'
 
@@ -106,7 +107,7 @@ export function Chat(p: ChatProps) {
   useEffect(() => store.onStatus(setStatus), [store])
 
   // ── composing ──
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => takeDraft(site))
   const [reply, setReply] = useState<Message | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
   const [emoji, setEmoji] = useState(false)
@@ -116,6 +117,15 @@ export function Chat(p: ChatProps) {
   const [closedAt, setClosedAt] = useState(-1)
   const box = useRef<HTMLTextAreaElement>(null)
   const sentAt = useRef(0)
+
+  // an idea brought from the showcase is ready to send: the box has the focus (the name dialog gives it back)
+  const drafted = useRef(text !== '')
+  useEffect(() => {
+    if (!drafted.current) return
+    const t = box.current
+    t?.focus()
+    t?.setSelectionRange(t.value.length, t.value.length)
+  }, [])
 
   useLayoutEffect(() => {
     const t = box.current
