@@ -44,11 +44,10 @@ function Item({ q, a }: { q: string; a: string }) {
 
 export function Faq() {
   return (
-    <section id="faq" className="bg-bg2 px-6 py-20 md:py-28">
+    <section id="faq" className="border-t border-line px-5 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-3xl">
-        <Reveal className="mb-10 text-center">
-          <span className="eyebrow mx-auto">Questions</span>
-          <h2 className="font-display mt-4 text-[clamp(2rem,4.5vw,3.2rem)] font-medium leading-[1.1] tracking-[-0.04em]">Good to know.</h2>
+        <Reveal className="mb-8">
+          <h2 className="font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-[1.1]">Questions</h2>
         </Reveal>
         <Reveal className="border-t border-line">
           {QA.map((item) => <Item key={item.q} {...item} />)}

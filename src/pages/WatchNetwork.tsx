@@ -7,6 +7,7 @@ import { ago, duration, pct, PROBE_RUNS, secs, useSummary, when, type Loaded } f
 import { percentile, slug, type SiteSummary } from '../lib/watch/model'
 import { href } from '../lib/watch/route'
 import { WhyMsComputer } from '../components/watch/why'
+import { Bone, CardsSkeleton, RowsSkeleton } from '../components/Skeleton'
 
 const ORDER: Record<Status, number> = { down: 0, unknown: 1, up: 2 }
 
@@ -25,7 +26,7 @@ function Hero({ data }: { data: Loaded }) {
   const outage = summary.network.outage
   const take = summary.network
   return (
-    <section className="border-b border-line bg-white">
+    <section className="border-b border-line bg-surface">
       {outage && (
         <div className="bg-bad text-white">
           <div className="mx-auto max-w-shell px-5 py-4 md:px-8">
@@ -60,7 +61,7 @@ function Hero({ data }: { data: Loaded }) {
           <Receipt run={summary.run}>{summary.run ? 'open the run that measured it ↗' : undefined}</Receipt>
         </p>
         {stale && (
-          <p className="mt-3 max-w-[70ch] border-l-2 border-warn bg-[#fff8e6] px-3 py-2 text-[14px] text-ink2">
+          <p className="mt-3 max-w-[70ch] border-l-2 border-warn bg-warnSoft px-3 py-2 text-[14px] text-ink2">
             GitHub hasn’t run the check for a while — its scheduler sometimes runs late. Missed checks show as gaps, never as “down”.{' '}
             <a href={PROBE_RUNS} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">See the runs ↗</a>
           </p>
@@ -131,9 +132,9 @@ function Sites({ data }: { data: Loaded }) {
           <span className="eyebrow">Every site</span>
           <h2 className="font-display mt-3 text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-[-0.03em]">The last 24 hours, hour by hour</h2>
         </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a site…" aria-label="Find a site" className="w-full max-w-xs border border-line bg-white px-4 py-2.5 text-[15px] outline-none focus:border-accent" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a site…" aria-label="Find a site" className="rounded-lg w-full max-w-xs border border-line bg-surface px-4 py-2.5 text-[15px] outline-none focus:border-accent" />
       </div>
-      <div className="mt-6 border border-line bg-white">
+      <div className="rounded-lg mt-6 border border-line bg-surface">
         <div className="hidden grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px] gap-x-4 border-b border-line bg-bg2 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted md:grid">
           <span>Site</span>
           <span>Now</span>
@@ -172,7 +173,7 @@ function Trend({ data }: { data: Loaded }) {
       <p className="mt-2 max-w-[62ch] text-muted">
         Typical time to first byte across all sites, hour by hour for 7 days{measured < 24 ? ` — measuring started ${measured === 1 ? 'an hour' : `${measured} hours`} ago, so the line is short for now` : ''}.
       </p>
-      <div className="mt-6 border border-line bg-white p-4 md:p-6">
+      <div className="rounded-lg mt-6 border border-line bg-surface p-4 md:p-6">
         <LineChart hours={summary.hours} values={values} label="Median time to first byte across all sites, per hour, last 7 days" />
       </div>
     </section>
@@ -190,7 +191,7 @@ function Incidents({ data }: { data: Loaded }) {
       <span className="eyebrow">Incidents</span>
       <h2 className="font-display mt-3 text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-[-0.03em]">Recent downtime</h2>
       {outs.length > 0 && (
-        <ul className="mt-6 divide-y divide-[#f1c2bd] border border-[#f1c2bd] bg-[#fff6f5]">
+        <ul className="mt-6 divide-y divide-dangerLine border border-dangerLine bg-dangerSoft">
           {outs.map((o) => (
             <li key={o.start} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5">
               <span>
@@ -207,13 +208,13 @@ function Incidents({ data }: { data: Loaded }) {
       {all.length === 0 ? (
         <p className="mt-4 text-muted">No downtime in the last 7 days.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-line border border-line bg-white">
+        <ul className="mt-6 divide-y divide-line border border-line bg-surface">
           {all.map((i) => (
             <li key={`${i.site.url}${i.start}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5">
               <span>
                 <a href={href.site(slug(i.site.url))} className="font-semibold hover:text-accent">{i.site.name}</a>{' '}
                 <span className="text-[14px] text-ink2">— {i.reason}</span>
-                {i.network && <span className="ml-2 rounded-full bg-[#fde3e1] px-2 py-0.5 text-[11px] font-semibold text-badText">during an outage</span>}
+                {i.network && <span className="ml-2 rounded-full bg-dangerSoft px-2 py-0.5 text-[11px] font-semibold text-badText">during an outage</span>}
               </span>
               <span className="tabular text-[13px] text-muted">
                 {when(i.start)} · {i.end ? `down for ${duration(i.start, i.end)}` : <strong className="text-badText">still down · {duration(i.start, null)}</strong>}
@@ -249,14 +250,14 @@ function Cta() {
       <div className="grid gap-6 bg-ink p-8 text-white md:grid-cols-[1fr_auto] md:items-center md:p-10">
         <div>
           <p className="font-display text-2xl font-semibold tracking-[-0.02em]">Have a site on ms.computer?</p>
-          <p className="mt-2 max-w-[56ch] text-[#c9cbd3]">
+          <p className="mt-2 max-w-[56ch] text-line">
             Add the topic <code className="font-mono text-white">ms-computer</code> to its GitHub repo and the probe starts measuring it within the hour — with an
             uptime badge for your README.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={href.how('add')} className="bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-accentSoft">Add your site</a>
-          <a href={href.how('run')} className="border border-[#4a4c57] px-4 py-2.5 text-sm font-semibold hover:border-white">Run your own probe</a>
+          <a href={href.how('add')} className="bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-accentSoft">Add your site</a>
+          <a href={href.how('run')} className="rounded-lg border border-[#4a4c57] px-4 py-2.5 text-sm font-semibold hover:border-white">Run your own probe</a>
         </div>
       </div>
     </section>
@@ -278,7 +279,7 @@ export function Network() {
         <h2 className="font-display mt-3 text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-[-0.03em]">Hear about it when it happens</h2>
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <GetAlerts slug={null} name="ms.computer" />
-          <div className="border border-line bg-white p-5">
+          <div className="rounded-lg border border-line bg-surface p-5">
             <h3 className="font-display text-lg font-semibold">For one site</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
               Every site has its own alerts — open it from the list above and use <em>Get alerts</em> there. Owners: it’s the easiest way to learn your site is down
@@ -297,9 +298,13 @@ export function Loading({ error }: { error: string }) {
   return (
     <section className="mx-auto max-w-shell px-5 py-24 md:px-8">
       {error ? (
-        <p className="border border-[#f1c2bd] bg-[#fff6f5] p-5 text-badText">{error}</p>
+        <p className="rounded-lg border border-dangerLine bg-dangerSoft p-5 text-badText">{error}</p>
       ) : (
-        <p className="text-muted">Reading the latest checks from GitHub…</p>
+        <>
+          <Bone className="h-9 w-2/3 max-w-xl" />
+          <CardsSkeleton label="Reading the latest checks from GitHub" cards={4} className="mt-8 lg:grid-cols-4" />
+          <RowsSkeleton label="" rows={6} className="mt-8" />
+        </>
       )}
     </section>
   )

@@ -14,6 +14,7 @@ import { SITE_NAME } from '../lib/templates.ts'
 import { WORKFLOW_PATH } from '../lib/setup.ts'
 import { publicGet } from '../lib/track.ts'
 import { generateWorkflow, normalizeAppName } from '../lib/workflow.ts'
+import { PanelSkeleton } from '../components/Skeleton'
 
 interface Meta {
   name: string
@@ -122,21 +123,21 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
         </div>
 
         {error && (
-          <div className="mt-10 max-w-[780px] border border-[#f1c2bd] bg-[#fff6f5] p-5 text-[#b3302a]">
-            {error} <ReportLink preset={{ error, details: [`Source: ${title}`] }} className="text-[#b3302a]" />
+          <div className="rounded-lg mt-10 max-w-[780px] border border-dangerLine bg-dangerSoft p-5 text-danger">
+            {error} <ReportLink preset={{ error, details: [`Source: ${title}`] }} className="text-danger" />
           </div>
         )}
-        {!error && !source && <p className="mt-10 text-muted">Reading {title} from GitHub and checking it…</p>}
+        {!error && !source && <PanelSkeleton label={`Reading ${title} from GitHub and checking it`} className="mt-10" />}
 
         {source && !deployable && (
-          <div className="mt-10 max-w-[780px] border border-line bg-bg2 p-6">
+          <div className="rounded-lg mt-10 max-w-[780px] border border-line bg-bg2 p-6">
             <h2 className="text-xl font-semibold">This project can’t be deployed in one go yet.</h2>
             <p className="mt-2 text-muted">
               {v === 'unsupported'
                 ? source.report.verdict.summary
                 : `It’s ${source.report.detection.frameworkLabel}, which Shipyard’s workflow doesn’t build yet (Node, Python and Go apps and plain HTML only).`}
             </p>
-            <a href={href.check(source.meta.owner.login, source.meta.name)} className="mt-5 inline-block border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
+            <a href={href.check(source.meta.owner.login, source.meta.name)} className="rounded-lg mt-5 inline-block border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">
               See the full check →
             </a>
           </div>
@@ -148,7 +149,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
               <li>
                 <h3 className="font-display text-[1.35rem] font-semibold"><span className="font-mono mr-2 text-accent">1</span>Name your copy and create the empty repo</h3>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center border border-line bg-white focus-within:border-accent">
+                  <div className="rounded-lg flex min-w-0 flex-1 items-center border border-line bg-surface focus-within:border-accent">
                     <span className="font-mono pl-3 text-sm text-muted">{me ?? 'you'}/</span>
                     <input
                       value={name}
@@ -163,16 +164,16 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
                     target="_blank"
                     rel="noopener"
                     aria-disabled={!valid}
-                    className={`border px-4 py-2.5 text-center text-sm font-semibold ${valid ? 'border-ink bg-ink text-white hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
+                    className={`rounded-lg border px-4 py-2.5 text-center text-sm font-semibold ${valid ? 'border-ink bg-ink text-white hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
                   >
                     Create it on GitHub ↗
                   </a>
                 </div>
                 <p className="mt-2 text-sm text-muted">
                   {!valid ? (
-                    <span className="text-[#b3302a]">Use letters, numbers, dots, dashes or underscores.</span>
+                    <span className="text-danger">Use letters, numbers, dots, dashes or underscores.</span>
                   ) : ownRepo ? (
-                    <span className="text-[#b3302a]">That’s the original itself — pick a new name for the copy.</span>
+                    <span className="text-danger">That’s the original itself — pick a new name for the copy.</span>
                   ) : (
                     <>GitHub opens with the name filled in — just press <em>Create repository</em>. Address: <span className="font-mono text-ink2">{normalizeAppName(name)}-•••••.ms.computer</span></>
                   )}
@@ -189,12 +190,12 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
                   type="button"
                   onClick={go}
                   disabled={!session || !valid || Boolean(ownRepo) || state === 'running' || state === 'ok'}
-                  className="mt-3 border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-[#7d4ff0] disabled:opacity-50"
+                  className="rounded-lg mt-3 border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-accentHover disabled:opacity-50"
                 >
                   {state === 'running' ? 'Copying…' : state === 'error' ? 'Try again' : me ? `Copy into ${me}/${name} and deploy →` : 'Copy and deploy →'}
                 </button>
                 {steps && <div className="mt-4"><StepList steps={steps} /></div>}
-                {state === 'ok' && <p className="mt-3 text-[15px] text-[#13804a]">Done — opening the tracker for the first deploy…</p>}
+                {state === 'ok' && <p className="mt-3 text-[15px] text-success">Done — opening the tracker for the first deploy…</p>}
                 {state === 'error' && (
                   <p className="mt-3 text-[13px] text-muted">
                     Stuck? <ReportLink preset={{ error: steps?.find((s) => s.state === 'error')?.note, details: [`Source: ${title}`, `Copy: ${me ?? '?'}/${name}`] }} />
@@ -204,7 +205,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
             </ol>
 
             <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <div className="border border-line bg-white p-5">
+              <div className="rounded-lg border border-line bg-surface p-5">
                 <div className="flex items-center gap-3">
                   <img src={source.meta.owner.avatar_url} alt="" className="h-9 w-9 rounded-full border border-line" />
                   <div className="min-w-0">
@@ -221,7 +222,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
                   <a href={href.check(source.meta.owner.login, source.meta.name)} className="text-accent underline underline-offset-2">full check</a>
                 </p>
               </div>
-              <div className="border border-line bg-bg2 p-5 text-[13.5px]">
+              <div className="rounded-lg border border-line bg-bg2 p-5 text-[13.5px]">
                 <h4 className="font-semibold">What’s copied</h4>
                 <p className="mt-2 text-muted">
                   {source.plan.files.length} files ({mb(source.plan.bytes)}) at commit{' '}

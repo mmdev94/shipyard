@@ -53,7 +53,7 @@ export function ClipStage({ id }: { id: string }) {
     document.body.style.margin = '0'
   }, [clip])
   return (
-    <div id="stage" className="relative overflow-hidden bg-white" style={{ width: W, height: H }}>
+    <div id="stage" className="relative overflow-hidden bg-surface" style={{ width: W, height: H }}>
       {id === 'title' ? <TitleCard /> : id === 'end' ? <EndCard /> : clip ? clip.render(t) : <p className="p-8">No clip “{id}”.</p>}
     </div>
   )
@@ -63,7 +63,7 @@ export function ClipStage({ id }: { id: string }) {
 export function OgCard() {
   const clip = CLIPS.check
   return (
-    <div id="stage" className="relative flex overflow-hidden bg-[#eef0f5]" style={{ width: 1200, height: 630 }}>
+    <div id="stage" className="relative flex overflow-hidden bg-bg2" style={{ width: 1200, height: 630 }}>
       <div className="absolute left-[22px] top-[112px]" style={{ width: W, height: H, transform: 'scale(0.62)', transformOrigin: '0 0' }}>
         <div className="relative bg-transparent" style={{ width: W, height: H }}>{clip.render(clip.duration, true)}</div>
       </div>

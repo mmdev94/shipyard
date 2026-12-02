@@ -1,89 +1,74 @@
 import { href } from '../lib/route'
 import { Reveal } from './Reveal'
 
-type Feature = { title: string; body: string; link?: [string, string]; isNew?: boolean }
-const GROUPS: { name: string; line: string; items: Feature[] }[] = [
+type Tool = { title: string; body: string; link: [string, string]; icon: string }
+
+// Six things, each one click from here. The details live on their own pages.
+const TOOLS: Tool[] = [
   {
-    name: 'Keep its data',
-    line: 'What ms.computer doesn’t do by itself, and the proof that it works.',
-    items: [
-      { isNew: true, title: 'Storage', body: 'ms.computer has no database. Shipyard Store gives apps one anyway: comments, votes or scores that survive lost replicas and redeploys, in one pull request. Shipyard keeps its own data in it.', link: ['See it running', '/storage'] },
-      { isNew: true, title: 'Why ms.computer, measured', body: 'Push-to-live times from real deploys, uptime of every site checked around the clock, and the same page side by side with GitHub Pages. Signed, with the raw data.', link: ['See the numbers', '/proof'] },
-      { title: 'Showcase', body: 'Tag a repo ms-computer and it’s listed with its live site in the card. Deploys people list are kept in storage, and each is checked on GitHub.', link: ['Showcase', '/showcase'] },
-    ],
+    title: 'Check any repo',
+    body: 'Every ms.computer rule, a leaked-key scan, and the file and line behind each finding. One-click fixes arrive as pull requests.',
+    link: ['Check a repo', href.home],
+    icon: 'M4 12l5 5L20 6',
   },
   {
-    name: 'Get it live',
-    line: 'Any project, from a first check to the first deploy.',
-    items: [
-      { title: 'Check any repo', body: 'Every ms.computer rule, a leaked-key scan, and the exact file and line behind each finding. Re-checks itself when you push.', link: ['Try it', '/'] },
-      { title: 'Deploy three ways', body: 'One click with a token that never leaves the tab, a terminal script for the GitHub CLI, or by hand on GitHub’s own pages.' },
-      { isNew: true, title: 'Move my site', body: 'On GitHub Pages, Netlify or Vercel? A move plan says what comes along, and one pull request switches it — redirects and headers included.', link: ['Move a site', '/move'] },
-      { isNew: true, title: 'Jekyll, Hugo, MkDocs, Zola', body: 'Static site generators deploy in one click too: the workflow installs the tool and builds for the site root — GitHub Pages sites included.' },
-      { isNew: true, title: 'Python and Go servers', body: 'Flask, FastAPI, Gin, Echo and plain net/http — checked for what trips them up on ms.computer, then deployed and updated on every push.' },
-      { isNew: true, title: 'Private repos', body: 'With GitHub connected, checks and fixes work on private repos too — read with your token, in your browser.' },
-      { isNew: true, title: '“Deploy to Ms. Computer” button', body: 'Paste it in a README: visitors get their own copy of the project, live at their own address.', link: ['See it', '/deploy/mmdev94/shipyard-test'] },
-      { title: 'Start from a template', body: 'A page, a React app or a blog — in a new repo and live in about three minutes.', link: ['Templates', '/new'] },
-      { isNew: true, title: 'More fixes, one click each', body: 'Start scripts and Procfiles ms.computer accepts, $PORT, deep links in single-page apps, GitHub Pages base paths, SvelteKit and Astro to static — as pull requests.' },
-    ],
+    title: 'Deploy on every push',
+    body: 'One click, a terminal script or by hand. Watch each step, preview pull requests, roll back to any commit.',
+    link: ['Your sites', href.sites],
+    icon: 'M12 19V5M5 12l7-7 7 7',
   },
   {
-    name: 'Keep it running',
-    line: 'Everything after the first push.',
-    items: [
-      { title: 'Watch every deploy', body: 'Step-by-step progress, the reason in plain words when something fails, and the full log one click away.' },
-      { title: 'Roll back', body: 'Every deploy on record; put any earlier commit back live at the same address, in one click.' },
-      { title: 'Preview pull requests', body: 'Each pull request gets its own address, updated on every push and gone when it closes.' },
-      { title: 'Fix it for me', body: 'Safe, mechanical fixes arrive as a pull request with the exact diff — nothing changes until you merge.' },
-      { title: 'My sites', body: 'Every site in one place: redeploy, update the workflow, switch previews on, take one down.', link: ['My sites', '/sites'] },
-    ],
+    title: 'Storage',
+    body: 'ms.computer has no database. Shipyard Store keeps comments, votes and scores across redeploys, in one pull request.',
+    link: ['How it works', href.store],
+    icon: 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  },
+  {
+    title: 'Showcase and chat',
+    body: 'Every ms.computer site with its live status and its own chat. Share a site, react, and tell its maker what you think.',
+    link: ['Open the showcase', href.showcase],
+    icon: 'M4 5h16v11H8l-4 4V5Z',
+  },
+  {
+    title: 'Templates',
+    body: 'A page, a React app or a blog, in a new repo of yours and live in about three minutes.',
+    link: ['Start one', href.newSite()],
+    icon: 'M12 5v14M5 12h14',
+  },
+  {
+    title: 'Move a site',
+    body: 'From GitHub Pages, Netlify or Vercel: a move plan, then one pull request that switches it, redirects included.',
+    link: ['Move my site', href.move],
+    icon: 'M5 12h14M13 6l6 6-6 6',
   },
 ]
 
-/** One screen that shows everything Shipyard does — what's new in v2 first — with the roadmap one click away. */
 export function Features() {
   return (
-    <section id="features" className="px-6 py-20 md:px-14 md:py-28">
+    <section id="features" className="px-5 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-shell">
-        <Reveal className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-prose">
-            <span className="eyebrow">Everything in v2</span>
-            <h2 className="font-display mt-4 text-[clamp(2rem,4.5vw,3.3rem)] font-medium leading-[1.05] tracking-[-0.04em]">
-              Keep its data. Get it live. Keep it running.
-            </h2>
-            <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">
-              No account: checks and deploys run in your browser and your own GitHub Actions. Shipyard’s only server keeps the public list of deploys.
-            </p>
-          </div>
-          <a href={href.roadmap} className="shrink-0 border border-accent bg-accent px-5 py-3 font-semibold text-white transition-colors hover:bg-[#7d4ff0]">
-            What shipped, and when — the roadmap →
-          </a>
+        <Reveal className="max-w-prose">
+          <h2 className="font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-[1.1]">Everything from first check to the thousandth push</h2>
+          <p className="mt-3 text-[1.02rem] leading-relaxed text-muted">
+            No account. Checks run in your browser; deploys run in your own GitHub Actions.
+          </p>
         </Reveal>
-        {GROUPS.map((g) => (
-          <div key={g.name} className="mt-14 first-of-type:mt-12">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h3 className="font-display text-[1.5rem] font-semibold tracking-[-0.025em]">{g.name}</h3>
-              <p className="text-[15px] text-muted">{g.line}</p>
-            </div>
-            <div className="mt-5 grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-              {g.items.map((f, i) => (
-                <Reveal key={f.title} delay={0.03 * (i % 3)} className="flex flex-col bg-white p-6">
-                  <h4 className="font-display text-[1.2rem] font-semibold tracking-[-0.02em]">
-                    {f.title}
-                    {f.isNew && <span className="ml-2 inline-block rounded-full bg-accentSoft px-2 py-0.5 align-middle font-sans text-[11px] font-bold tracking-normal text-accent2">New</span>}
-                  </h4>
-                  <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-muted">{f.body}</p>
-                  {f.link && (
-                    <a href={f.link[1]} className="mt-4 text-sm font-semibold text-accent hover:underline">
-                      {f.link[0]} →
-                    </a>
-                  )}
-                </Reveal>
-              ))}
-              {g.items.length % 3 === 2 && <span aria-hidden className="hidden bg-white lg:block" />}
-            </div>
-          </div>
-        ))}
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {TOOLS.map((t) => (
+            <a key={t.title} href={t.link[1]} className="group flex flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-ink/20">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-bg2 text-ink2">
+                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d={t.icon} />
+                </svg>
+              </span>
+              <h3 className="mt-4 text-[1.05rem] font-semibold text-ink">{t.title}</h3>
+              <p className="mt-1.5 flex-1 text-[14.5px] leading-relaxed text-muted">{t.body}</p>
+              <span className="mt-4 text-[14px] font-medium text-accentText">
+                {t.link[0]} <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span>
+              </span>
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   )

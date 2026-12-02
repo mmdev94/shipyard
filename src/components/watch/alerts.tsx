@@ -6,7 +6,7 @@ export function GetAlerts({ slug, name }: { slug: string | null; name: string })
   const alerts = useAlerts()
   const n = alerts?.issues[slug ?? 'network']
   return (
-    <div className="border border-line bg-white p-5">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="font-display text-lg font-semibold">Get alerts{slug ? ` for ${name}` : ''}</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         {slug

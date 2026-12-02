@@ -56,7 +56,7 @@ export function DeployList() {
   if (!store) return null
 
   return (
-    <section aria-labelledby="listed-deploys" className="border border-line bg-white">
+    <section aria-labelledby="listed-deploys" className="rounded-lg border border-line bg-surface">
       <div className="border-b border-line px-5 py-4">
         <h2 id="listed-deploys" className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">
           Shipped to ms.computer
@@ -81,7 +81,7 @@ export function DeployList() {
                 </a>
                 {good ? (
                   <>
-                    <span className="inline-flex items-center gap-1.5 text-[#13804a]">
+                    <span className="inline-flex items-center gap-1.5 text-success">
                       <span aria-hidden>✓</span> confirmed by GitHub
                     </span>
                     <span className="text-muted">

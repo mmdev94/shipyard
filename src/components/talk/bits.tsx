@@ -32,7 +32,7 @@ export function Text({ text, me }: { text: string; me: string | null }) {
     <>
       {parts(text).map((p, i) => {
         if (p.t === 'code') return <code key={i} className="font-mono bg-bg2 px-1 py-0.5 text-[0.9em]">{p.s}</code>
-        if (p.t === 'at') return <span key={i} className={`font-semibold ${me && sameName(me) === sameName(p.name) ? 'bg-[#fff0c2] px-0.5 text-ink' : 'text-accent2'}`}>{p.s}</span>
+        if (p.t === 'at') return <span key={i} className={`font-semibold ${me && sameName(me) === sameName(p.name) ? 'bg-warnSoft px-0.5 text-ink' : 'text-accent2'}`}>{p.s}</span>
         if (p.t === 'link') {
           const site = /^https:\/\/[a-z0-9-]+\.ms\.computer\/?$/.test(p.href) ? siteFrom(p.href) : null
           return (
@@ -59,7 +59,7 @@ export function ReactionChips({ list, names, onToggle, size = 'sm' }: { list: Re
           aria-label={`${r.emoji}, ${r.by.length}${r.mine ? ', including you' : ''}`}
           title={`${r.by.slice(0, 8).map(names).join(', ')}${r.by.length > 8 ? ` and ${r.by.length - 8} more` : ''}`}
           onClick={() => onToggle(r.emoji)}
-          className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 'min-h-[40px] px-3 text-[15px]' : 'min-h-[28px] px-2 text-[13px]'} ${r.mine ? 'border-accent bg-accentSoft text-accent2' : 'border-line bg-white text-ink2 hover:border-ink/30'}`}
+          className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 'min-h-[40px] px-3 text-[15px]' : 'min-h-[28px] px-2 text-[13px]'} ${r.mine ? 'border-accent bg-accentSoft text-accent2' : 'border-line bg-surface text-ink2 hover:border-ink/30'}`}
         >
           <span aria-hidden>{r.emoji}</span>
           <span className="font-semibold tabular-nums">{r.by.length}</span>
@@ -105,7 +105,7 @@ export function Popover({ onClose, className = '', children }: { onClose: () => 
     }
   }, [])
   return (
-    <div ref={box} className={`absolute z-30 border border-line bg-white shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)] ${className}`}>
+    <div ref={box} className={`rounded-lg absolute z-30 border border-line bg-surface shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)] ${className}`}>
       {children}
     </div>
   )

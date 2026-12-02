@@ -23,8 +23,8 @@ export function TerminalDeploy({ owner, repo, branch, yaml }: { owner: string; r
   }
 
   const option = (value: SetupTokenSource, title: string, body: React.ReactNode) => (
-    <label className={`flex cursor-pointer gap-3 border p-4 ${source === value ? 'border-accent bg-accentSoft/40' : 'border-line bg-white'}`}>
-      <input type="radio" name={`setup-${repo}`} checked={source === value} onChange={() => setSource(value)} className="mt-1 accent-[#8b5cf6]" />
+    <label className={`rounded-lg flex cursor-pointer gap-3 border p-4 ${source === value ? 'border-accent bg-accentSoft/40' : 'border-line bg-surface'}`}>
+      <input type="radio" name={`setup-${repo}`} checked={source === value} onChange={() => setSource(value)} className="mt-1 accent-accent" />
       <span className="text-[14px] leading-relaxed text-muted">
         <strong className="block text-[15px] text-ink">{title}</strong>
         {body}
@@ -56,17 +56,17 @@ export function TerminalDeploy({ owner, repo, branch, yaml }: { owner: string; r
         <p className="mt-2 text-[13px] text-muted">Deployed before? Then the script skips this step either way.</p>
       </div>
 
-      <div className="border border-darkline bg-dark">
+      <div className="rounded-lg border border-darkline bg-dark">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-darkline px-4 py-2.5">
           <span className="font-mono text-[12px] text-[#a9a3c9]">
             {command.split('\n').length} lines · commits {`.github/workflows/ms-computer.yml`} to {branch}
           </span>
           <div className="flex flex-wrap gap-2">
             <CopyButton text={command} label="Copy command" />
-            <button type="button" onClick={download} className="border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-accent hover:text-accent">
+            <button type="button" onClick={download} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-accent hover:text-accent">
               Download .sh
             </button>
-            <button type="button" onClick={() => setShow((s) => !s)} className="border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-accent hover:text-accent">
+            <button type="button" onClick={() => setShow((s) => !s)} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-accent hover:text-accent">
               {show ? 'Fold' : 'Unfold'} the workflow part
             </button>
           </div>

@@ -29,7 +29,7 @@ function useWidth<T extends HTMLElement>() {
 function Tip({ x, width, children }: { x: number; width: number; children: React.ReactNode }) {
   const left = Math.max(0, Math.min(width - 220, x - 110))
   return (
-    <div className="pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-white p-2.5 text-[12.5px] leading-snug shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
+    <div className="rounded-lg pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-surface p-2.5 text-[12.5px] leading-snug shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
       {children}
     </div>
   )

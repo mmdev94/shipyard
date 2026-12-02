@@ -27,7 +27,6 @@ export type Route =
   | { page: 'sites' }
   | { page: 'showcase' }
   | { page: 'site'; site: string; message?: string }
-  | { page: 'roadmap' }
   | { page: 'move' }
   | { page: 'store' }
   | { page: 'moderate' }
@@ -47,7 +46,6 @@ export function parseRoute(path: string): Route {
   if (parts[0] === 'sites') return { page: 'sites' }
   if (parts[0] === 'showcase') return { page: 'showcase' }
   if (parts[0] === 'site' && isSite(parts[1] ?? '')) return { page: 'site', site: parts[1], message: parts[2] === 'm' && isRef(parts[3] ?? '') ? parts[3] : undefined }
-  if (parts[0] === 'roadmap') return { page: 'roadmap' }
   if (parts[0] === 'move') return { page: 'move' }
   if (parts[0] === 'storage') return { page: 'store' }
   if (parts[0] === 'moderate') return { page: 'moderate' }
@@ -143,8 +141,6 @@ export function backLabel(r: Route): string {
       return 'Showcase'
     case 'site':
       return placeOf(r.site).title
-    case 'roadmap':
-      return 'Roadmap'
     case 'move':
       return 'Move my site'
     case 'moderate':
@@ -189,7 +185,6 @@ export const href = {
   sites: '/sites',
   showcase: '/showcase',
   site: (site: string, message?: string) => `/site/${site}${message ? `/m/${message}` : ''}`,
-  roadmap: '/roadmap',
   move: '/move',
   store: '/storage',
   moderate: '/moderate',

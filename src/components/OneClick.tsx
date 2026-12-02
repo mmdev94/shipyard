@@ -8,19 +8,19 @@ const ICON: Record<Step['state'], string> = { todo: '', doing: '', done: '✓', 
 
 export function StepList({ steps }: { steps: Step[] }) {
   return (
-    <ol className="divide-y divide-line/70 border border-line bg-white">
+    <ol className="divide-y divide-line/70 border border-line bg-surface">
       {steps.map((s) => (
         <li key={s.id} className="flex gap-3 px-4 py-3">
           <span
             className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${
-              s.state === 'done' ? 'bg-ok' : s.state === 'error' ? 'bg-[#e0453a]' : s.state === 'skip' ? 'border border-line text-muted' : s.state === 'doing' ? 'bg-accent' : 'border border-line'
+              s.state === 'done' ? 'bg-ok' : s.state === 'error' ? 'bg-danger' : s.state === 'skip' ? 'border border-line text-muted' : s.state === 'doing' ? 'bg-accent' : 'border border-line'
             }`}
           >
-            {s.state === 'doing' ? <span className="h-2 w-2 animate-ping rounded-full bg-white" /> : ICON[s.state]}
+            {s.state === 'doing' ? <span className="h-2 w-2 animate-ping rounded-full bg-surface" /> : ICON[s.state]}
           </span>
           <span className="min-w-0">
             <span className={`block text-[15px] ${s.state === 'todo' ? 'text-muted' : 'text-ink'}`}>{s.label}</span>
-            {s.note && <span className={`mt-0.5 block text-sm ${s.state === 'error' ? 'text-[#b3302a]' : 'text-muted'}`}>{s.note}</span>}
+            {s.note && <span className={`mt-0.5 block text-sm ${s.state === 'error' ? 'text-danger' : 'text-muted'}`}>{s.note}</span>}
           </span>
         </li>
       ))}
@@ -49,7 +49,7 @@ export function OneClick({ owner, repo, branch, yaml, disabled }: { owner: strin
           type="button"
           onClick={go}
           disabled={disabled || state === 'running'}
-          className="border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-[#7d4ff0] disabled:opacity-60"
+          className="rounded-lg border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-accentHover disabled:opacity-60"
         >
           {state === 'running' ? 'Deploying…' : state === 'error' ? 'Try again' : `Deploy ${repo} →`}
         </button>
@@ -58,7 +58,7 @@ export function OneClick({ owner, repo, branch, yaml, disabled }: { owner: strin
         </span>
       </div>
       {steps && <StepList steps={steps} />}
-      {state === 'ok' && <p className="text-[15px] text-[#13804a]">Started — opening the tracker…</p>}
+      {state === 'ok' && <p className="text-[15px] text-success">Started — opening the tracker…</p>}
       {state === 'error' && steps && (
         <p className="text-[13px] text-muted">
           Stuck even after following that? <ReportLink preset={{ error: steps.find((s) => s.state === 'error')?.note, details: [`Repo: ${owner}/${repo}`, `Failed step: ${steps.find((s) => s.state === 'error')?.label ?? '?'}`] }} />

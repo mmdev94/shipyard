@@ -73,11 +73,11 @@ export function DeployHistory({
   }
 
   return (
-    <div className="border border-line bg-white">
+    <div className="rounded-lg border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
         <h2 className="font-semibold">Deploy history</h2>
         {rolledBack && (
-          <span className="rounded-full bg-[#fff3dc] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8f6113]">
+          <span className="rounded-full bg-warnSoft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-warnText">
             rolled back · next push deploys the latest
           </span>
         )}
@@ -89,7 +89,7 @@ export function DeployHistory({
           const canRollBack = first && !r.live && r.sha !== live?.sha
           return (
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${r.live ? 'bg-ok' : r.takenDown ? 'bg-[#e0453a]' : 'bg-line'}`} />
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${r.live ? 'bg-ok' : r.takenDown ? 'bg-danger' : 'bg-line'}`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px]">
                   <a href={`https://github.com/${owner}/${repo}/commit/${r.sha}`} target="_blank" rel="noopener" className="font-mono mr-2 text-[13px] text-accent hover:underline">
@@ -111,7 +111,7 @@ export function DeployHistory({
                   disabled={!!pending || busyRun}
                   onClick={() => go(r.sha, r.message ?? '')}
                   title={busyRun ? 'Wait for the current run to finish' : undefined}
-                  className="border border-line px-3 py-1.5 text-[13px] font-semibold text-ink2 transition-colors hover:border-ink/30 disabled:opacity-50"
+                  className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold text-ink2 transition-colors hover:border-ink/30 disabled:opacity-50"
                 >
                   {pending === r.sha ? 'Starting…' : 'Roll back to this'}
                 </button>
@@ -120,7 +120,7 @@ export function DeployHistory({
           )
         })}
       </ol>
-      {msg && <p className={`border-t border-line px-5 py-3 text-[13px] ${msg.ok ? 'text-[#13804a]' : 'text-[#b3302a]'}`}>{msg.text}</p>}
+      {msg && <p className={`border-t border-line px-5 py-3 text-[13px] ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p>}
       {!session && history.records.length > 1 && (
         <p className="border-t border-line px-5 py-3 text-[13px] text-muted">
           <a href={href.sites} className="font-semibold text-accent underline underline-offset-4">Connect GitHub</a> to roll back to any

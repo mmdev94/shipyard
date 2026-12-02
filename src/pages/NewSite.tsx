@@ -9,17 +9,18 @@ import { generateWorkflow, normalizeAppName } from '../lib/workflow.ts'
 import { ConnectGitHub } from '../components/Connect'
 import { ReportLink } from '../components/Report'
 import { StepList } from '../components/OneClick'
+import { LinesSkeleton } from '../components/Skeleton'
 
 // Little CSS sketches of each starter, so the cards show what you get.
 function Sketch({ id }: { id: Template['id'] }) {
   if (id === 'page')
     return (
-      <div className="flex h-full flex-col justify-center gap-2 bg-[#fbfaff] px-6">
+      <div className="flex h-full flex-col justify-center gap-2 bg-accentSoft px-6">
         <span className="h-2 w-10 rounded bg-accent/70" />
         <span className="h-5 w-32 rounded bg-ink" />
         <span className="h-2 w-40 rounded bg-muted/40" />
         <span className="h-2 w-28 rounded bg-muted/40" />
-        <span className="mt-2 flex gap-2"><span className="h-5 w-14 border border-accent" /><span className="h-5 w-16 border border-accent" /></span>
+        <span className="mt-2 flex gap-2"><span className="rounded-lg h-5 w-14 border border-accent" /><span className="rounded-lg h-5 w-16 border border-accent" /></span>
       </div>
     )
   if (id === 'react')
@@ -32,10 +33,10 @@ function Sketch({ id }: { id: Template['id'] }) {
       </div>
     )
   return (
-    <div className="flex h-full flex-col justify-center gap-2.5 bg-[#fffdf8] px-6">
+    <div className="flex h-full flex-col justify-center gap-2.5 bg-warnSoft px-6">
       <span className="h-4 w-28 rounded bg-ink" />
       {[0, 1, 2].map((i) => (
-        <span key={i} className="flex flex-col gap-1 border-t border-[#ece7dc] pt-2">
+        <span key={i} className="flex flex-col gap-1 border-t border-line pt-2">
           <span className="h-2 w-32 rounded bg-ink/70" />
           <span className="h-1.5 w-14 rounded bg-muted/40" />
         </span>
@@ -114,12 +115,12 @@ export function NewSite({ initial }: { initial?: string }) {
               type="button"
               onClick={() => setTplId(t.id)}
               aria-pressed={t.id === tplId}
-              className={`group overflow-hidden border text-left transition-all ${t.id === tplId ? 'border-accent shadow-[0_0_0_3px_rgba(143,99,255,0.18)]' : 'border-line hover:border-ink/30'}`}
+              className={`rounded-lg group overflow-hidden border text-left transition-all ${t.id === tplId ? 'border-accent shadow-[0_0_0_3px_rgba(143,99,255,0.18)]' : 'border-line hover:border-ink/30'}`}
             >
               <div className="h-36 border-b border-line">
                 <Sketch id={t.id} />
               </div>
-              <div className="bg-white p-5">
+              <div className="bg-surface p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-lg font-semibold">{t.name}</span>
                   <span className={`grid h-5 w-5 place-items-center rounded-full border text-[11px] ${t.id === tplId ? 'border-accent bg-accent text-white' : 'border-line'}`}>{t.id === tplId ? '✓' : ''}</span>
@@ -136,7 +137,7 @@ export function NewSite({ initial }: { initial?: string }) {
             <li>
               <h3 className="font-display text-[1.35rem] font-semibold"><span className="font-mono mr-2 text-accent">1</span>Name it and create the empty repo</h3>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center border border-line bg-white focus-within:border-accent">
+                <div className="rounded-lg flex min-w-0 flex-1 items-center border border-line bg-surface focus-within:border-accent">
                   <span className="font-mono pl-3 text-sm text-muted">{owner ?? 'you'}/</span>
                   <input
                     value={name}
@@ -151,7 +152,7 @@ export function NewSite({ initial }: { initial?: string }) {
                   target="_blank"
                   rel="noopener"
                   aria-disabled={!valid}
-                  className={`border px-4 py-2.5 text-center text-sm font-semibold ${valid ? 'border-ink bg-ink text-white hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
+                  className={`rounded-lg border px-4 py-2.5 text-center text-sm font-semibold ${valid ? 'border-ink bg-ink text-white hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
                 >
                   Create it on GitHub ↗
                 </a>
@@ -160,7 +161,7 @@ export function NewSite({ initial }: { initial?: string }) {
                 {valid ? (
                   <>GitHub opens with the name filled in — just press <em>Create repository</em>. Site address: <span className="font-mono text-ink2">{normalizeAppName(name)}-•••••.ms.computer</span></>
                 ) : (
-                  <span className="text-[#b3302a]">Use letters, numbers, dots, dashes or underscores.</span>
+                  <span className="text-danger">Use letters, numbers, dots, dashes or underscores.</span>
                 )}
               </p>
             </li>
@@ -175,12 +176,12 @@ export function NewSite({ initial }: { initial?: string }) {
                 type="button"
                 onClick={go}
                 disabled={!session || !files || !valid || state === 'running' || state === 'ok'}
-                className="mt-3 border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-[#7d4ff0] disabled:opacity-50"
+                className="rounded-lg mt-3 border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-accentHover disabled:opacity-50"
               >
                 {state === 'running' ? 'Creating…' : state === 'error' ? 'Try again' : `Create ${tpl.name.toLowerCase()} in ${owner ?? 'your account'}/${name} →`}
               </button>
               {steps && <div className="mt-4"><StepList steps={steps} /></div>}
-              {state === 'ok' && <p className="mt-3 text-[15px] text-[#13804a]">Done — opening the tracker for the first deploy…</p>}
+              {state === 'ok' && <p className="mt-3 text-[15px] text-success">Done — opening the tracker for the first deploy…</p>}
               {state === 'error' && (
                 <p className="mt-3 text-[13px] text-muted">
                   Stuck? <ReportLink preset={{ error: steps?.find((s) => s.state === 'error')?.note, details: [`Template: ${tpl.id}`, `Repo: ${owner ?? '?'}/${name}`] }} />
@@ -190,7 +191,7 @@ export function NewSite({ initial }: { initial?: string }) {
           </ol>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="border border-line bg-bg2 p-5">
+            <div className="rounded-lg border border-line bg-bg2 p-5">
               <h4 className="font-semibold">What goes in the repo</h4>
               {files ? (
                 <ul className="font-mono mt-3 space-y-1 text-[12.5px] text-ink2">
@@ -199,7 +200,7 @@ export function NewSite({ initial }: { initial?: string }) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-muted">Loading…</p>
+                <LinesSkeleton label="Loading the template’s files" lines={4} className="mt-3" />
               )}
               <p className="mt-4 text-sm text-muted">Then edit <span className="font-mono text-ink2">{tpl.edit}</span> and push — that’s the whole workflow.</p>
             </div>

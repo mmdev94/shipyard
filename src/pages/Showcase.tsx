@@ -63,7 +63,7 @@ function LivePreview({ url, title }: { url: string; title: string }) {
           tabIndex={-1}
           aria-hidden="true"
           style={{ width: 1280, height: 800, transform: `scale(${scale})`, transformOrigin: '0 0' }}
-          className="pointer-events-none absolute left-0 top-0 border-0 bg-white"
+          className="pointer-events-none absolute left-0 top-0 border-0 bg-surface"
         />
       )}
     </div>
@@ -75,7 +75,7 @@ function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p:
   const s = summary(messages, hidden)
   const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
   return (
-    <article className="group relative flex flex-col overflow-hidden border border-line bg-white transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
+    <article className="rounded-lg group relative flex flex-col overflow-hidden border border-line bg-surface transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
       {p.img ? <img src={p.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" /> : <LivePreview url={p.url} title={p.title} />}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
@@ -133,7 +133,7 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
     navigateTo(href.site(site))
   }
   return (
-    <form onSubmit={go} className="border border-line bg-white p-4 sm:p-5">
+    <form onSubmit={go} className="rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={text}
@@ -146,9 +146,9 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
           aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}
-          className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim()} className="min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
+        <button type="submit" disabled={!text.trim()} className="rounded-lg min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
       </div>
       {open && (
         <textarea
@@ -158,10 +158,10 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
           maxLength={2000}
           placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
           aria-label="Your idea for the site’s chat"
-          className="mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="rounded-lg mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
         />
       )}
-      <p className={`mt-2 text-[13.5px] ${error ? 'text-[#b3302a]' : 'text-muted'}`} role={error ? 'alert' : undefined}>
+      <p className={`mt-2 text-[13.5px] ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
         {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
       </p>
     </form>
@@ -172,7 +172,7 @@ function GetListed() {
   const session = useSession()
   const repos = session ? `https://github.com/${session.viewer.login}?tab=repositories` : 'https://github.com'
   return (
-    <div className="border border-accent/40 bg-white p-6 md:p-7">
+    <div className="rounded-lg border border-accent/40 bg-surface p-6 md:p-7">
       <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Add your repo and deploys</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
         Tag your repo on GitHub and its card shows your code, your latest push and your deploys. Any ms.computer site
@@ -183,7 +183,7 @@ function GetListed() {
           <span className="font-mono text-accent">1</span>
           <span>
             On your repo’s GitHub page, click ⚙ next to <em>About</em> and add the topic{' '}
-            <code className="font-mono border border-line bg-bg2 px-1.5 py-0.5 text-[13px]">{TOPIC}</code>{' '}
+            <code className="rounded-lg font-mono border border-line bg-bg2 px-1.5 py-0.5 text-[13px]">{TOPIC}</code>{' '}
             <CopyButton text={TOPIC} label="Copy" className="ml-1 align-middle" />
           </span>
         </li>
@@ -200,10 +200,10 @@ function GetListed() {
         </li>
       </ol>
       <div className="mt-5 flex flex-wrap gap-2">
-        <a href={repos} target="_blank" rel="noopener" className="border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7d4ff0]">
+        <a href={repos} target="_blank" rel="noopener" className="rounded-lg border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover">
           Open your repos on GitHub ↗
         </a>
-        <a href={href.newSite()} className="border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
+        <a href={href.newSite()} className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
           No site yet? Start from a template
         </a>
       </div>
@@ -274,9 +274,9 @@ export function Showcase() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a site or a maker"
             aria-label="Find a site or a maker"
-            className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+            className="rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-accent"
           />
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="border border-line bg-white px-3 py-3 text-[15px] outline-none focus:border-accent">
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="rounded-lg border border-line bg-surface px-3 py-3 text-[15px] outline-none focus:border-accent">
             <option value="talk">Latest talk first</option>
             <option value="new">Latest push first</option>
             <option value="name">By name</option>
@@ -284,8 +284,8 @@ export function Showcase() {
         </div>
         {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
         {error && (
-          <p className="mt-5 border border-[#f1c2bd] bg-[#fff6f5] p-4 text-[14.5px] text-[#b3302a]">
-            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-[#b3302a]" />
+          <p className="rounded-lg mt-5 border border-dangerLine bg-dangerSoft p-4 text-[14.5px] text-danger">
+            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
           </p>
         )}
         <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">

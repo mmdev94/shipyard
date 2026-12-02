@@ -26,7 +26,7 @@ export function RecheckBar({
           type="button"
           onClick={onCheckAgain}
           disabled={busy}
-          className="border border-line bg-white px-3.5 py-2 font-semibold text-ink2 transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+          className="rounded-lg border border-line bg-surface px-3.5 py-2 font-semibold text-ink2 transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
         >
           {busy ? 'Checking…' : 'Check again'}
         </button>
@@ -56,20 +56,20 @@ export function RecheckBar({
         </p>
       )}
       {recheck?.kind === 'changed' && (
-        <div className="border border-accent/40 bg-white px-4 py-3 text-[14px]">
+        <div className="rounded-lg border border-accent/40 bg-surface px-4 py-3 text-[14px]">
           <p className="font-semibold text-ink">
             New commit <span className="font-mono">{short(recheck.commit)}</span> — checked again at {time(recheck.at)}.
           </p>
           {recheck.fixed.length === 0 && recheck.added.length === 0 && <p className="mt-1 text-muted">Nothing changed in the results.</p>}
           {recheck.fixed.map((t) => (
-            <p key={`f-${t}`} className="mt-1 text-[#13804a]">✓ Fixed: {t}</p>
+            <p key={`f-${t}`} className="mt-1 text-success">✓ Fixed: {t}</p>
           ))}
           {recheck.added.map((t) => (
-            <p key={`a-${t}`} className="mt-1 text-[#b3302a]">New: {t}</p>
+            <p key={`a-${t}`} className="mt-1 text-danger">New: {t}</p>
           ))}
         </div>
       )}
-      {recheck?.kind === 'error' && <p className="text-[13px] text-[#b3302a]">{recheck.message}</p>}
+      {recheck?.kind === 'error' && <p className="text-[13px] text-danger">{recheck.message}</p>}
     </div>
   )
 }

@@ -8,12 +8,8 @@ import { href, useRoute } from './lib/route'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { RecheckBar } from './components/Recheck'
-import { FilmStory } from './components/FilmStory'
-import { Proof } from './components/Proof'
 import { Features } from './components/Features'
 import { Guide } from './components/Guide'
-import { StatsStrip } from './components/StatsStrip'
-import { StoreStrip } from './components/StoreStrip'
 import { Gallery } from './components/Gallery'
 import { Faq } from './components/Faq'
 import { ConversionPanel } from './components/ConversionPanel'
@@ -22,6 +18,7 @@ import { ConnectGitHub } from './components/Connect'
 import { ChannelBanner } from './components/ChannelBanner'
 import { ChunkBoundary, reloadForNewVersion } from './components/ChunkBoundary'
 import { ReportButton, ReportDialog, ReportLink } from './components/Report'
+import { PanelSkeleton } from './components/Skeleton'
 
 // a preloaded chunk that's gone (a deploy replaced it): fetch the new version
 if (typeof window !== 'undefined')
@@ -32,7 +29,7 @@ if (typeof window !== 'undefined')
 // the results panel loads on demand: the home page doesn't need it until a check is done
 const Results = lazy(() => import('./components/Results').then((m) => ({ default: m.Results })))
 
-const FRAME = 'relative mx-auto max-w-frame overflow-x-clip border-x border-line bg-white'
+const FRAME = 'relative overflow-x-clip'
 const STACK = `${FRAME} [&>section:not(:last-child)]:border-b [&>section]:border-line`
 
 type Check =
@@ -212,8 +209,8 @@ export function NotFound() {
         <h1 className="mt-3 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">There’s no page here.</h1>
         <p className="mt-3 max-w-[60ch] text-muted">The link may be old or mistyped.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href={href.home} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">Check a repo</a>
-          <a href={href.showcase} className="border border-line px-5 py-3 font-semibold hover:border-ink/30">Showcase</a>
+          <a href={href.home} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">Check a repo</a>
+          <a href={href.showcase} className="rounded-lg border border-line px-5 py-3 font-semibold hover:border-ink/30">Showcase</a>
         </div>
       </div>
     </section>
@@ -274,8 +271,6 @@ function Home({ repo }: { repo?: string }) {
     <>
       <div className={FRAME}>
         <Hero initial={repo} busy={check.state === 'running'} />
-        {check.state === 'idle' && <StoreStrip />}
-        {check.state === 'idle' && <Guide />}
         {check.state === 'running' && (
           <div className="border-t border-line px-6 py-10 text-center md:px-14" aria-live="polite">
             <p className="font-mono text-sm text-muted">
@@ -292,9 +287,9 @@ function Home({ repo }: { repo?: string }) {
         )}
         {check.state === 'error' && (
           <div className="border-t border-line px-6 py-10 md:px-14" role="alert">
-            <p className="mx-auto max-w-xl border border-[#f1c2bd] bg-[#fff6f5] px-5 py-4 text-center text-[#b3302a]">
+            <p className="rounded-lg mx-auto max-w-xl border border-dangerLine bg-dangerSoft px-5 py-4 text-center text-danger">
               {check.message}{' '}
-              <ReportLink preset={{ error: check.message, details: repo ? [`Repo: ${repo}`] : [] }} className="text-[#b3302a]" />
+              <ReportLink preset={{ error: check.message, details: repo ? [`Repo: ${repo}`] : [] }} className="text-danger" />
             </p>
             {check.connect && (
               <div className="mx-auto mt-5 max-w-xl">
@@ -305,7 +300,7 @@ function Home({ repo }: { repo?: string }) {
         )}
         {check.state === 'done' && (
           <ChunkBoundary>
-          <Suspense fallback={<p className="border-t border-line px-6 py-10 text-center text-sm text-muted">Loading the results…</p>}>
+          <Suspense fallback={<div className="border-t border-line px-5 py-10 md:px-8"><PanelSkeleton label="Loading the results" className="mx-auto max-w-shell" /></div>}>
             <Results
               key={`${check.report.repo.owner}/${check.report.repo.repo}/${check.report.detection.workingDir}`}
               report={check.report}
@@ -317,16 +312,15 @@ function Home({ repo }: { repo?: string }) {
         )}
       </div>
 
-      <FilmStory />
-
-      <div className={STACK}>
-        <Features />
-        <Proof />
-        <StatsStrip />
-        <Gallery />
-        <Faq />
-        <ConversionPanel />
-      </div>
+      {check.state === 'idle' && (
+        <div className={FRAME}>
+          <Features />
+          <Guide />
+          <Gallery />
+          <Faq />
+        </div>
+      )}
+      <ConversionPanel />
     </>
   )
 }

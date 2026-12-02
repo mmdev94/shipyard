@@ -60,17 +60,17 @@ export function Move() {
             placeholder="owner/repo"
             autoComplete="off"
             spellCheck={false}
-            className="font-mono min-w-0 flex-1 border border-line bg-white px-4 py-4 text-[15px] outline-none focus:border-accent sm:border-r-0"
+            className="rounded-lg font-mono min-w-0 flex-1 border border-line bg-surface px-4 py-4 text-[15px] outline-none focus:border-accent sm:border-r-0"
           />
-          <button type="submit" className="border border-accent bg-accent px-7 py-4 font-semibold text-white hover:bg-[#7d4ff0]">
+          <button type="submit" className="rounded-lg border border-accent bg-accent px-7 py-4 font-semibold text-white hover:bg-accentHover">
             See the move plan →
           </button>
         </form>
-        {error && <p className="mt-3 text-sm text-[#c43d3d]">{error}</p>}
+        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
         <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
           {HOSTS.map((h) => (
-            <div key={h.name} className="border border-line bg-white p-5">
+            <div key={h.name} className="rounded-lg border border-line bg-surface p-5">
               <p className="font-display text-xl font-semibold">{h.name}</p>
               <p className="mt-3 text-[13px] uppercase tracking-[0.1em] text-muted">Reads</p>
               <p className="font-mono mt-1 text-[13px] text-ink2">{h.reads}</p>
@@ -99,7 +99,7 @@ export function Move() {
         <div className="mt-16">
           <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">What a moved site can count on</h2>
           <p className="mt-2 max-w-[64ch] text-muted">Measured on a live ms.computer site, not taken from docs.</p>
-          <div className="mt-6 overflow-x-auto border border-line">
+          <div className="rounded-lg mt-6 overflow-x-auto border border-line">
             <table className="w-full min-w-[560px] text-left text-[14px]">
               <thead className="bg-bg2 text-[12px] uppercase tracking-[0.08em] text-muted">
                 <tr>

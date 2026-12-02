@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { attachRouter, isAppPath } from './lib/route'
 import { isRef, isSite } from './lib/talk'
 import { NotFound, PageLoading, Shell } from './App'
@@ -21,7 +21,6 @@ const Sites = page(() => import('./pages/Sites'), 'Sites')
 const Showcase = page(() => import('./pages/Showcase'), 'Showcase')
 const SiteRoom = page(() => import('./pages/SiteRoom'), 'SiteRoom')
 const Moderate = page(() => import('./pages/Moderate'), 'Moderate')
-const Roadmap = page(() => import('./pages/Roadmap'), 'Roadmap')
 const WatchNetwork = page(() => import('./pages/WatchNetwork'), 'Network')
 const WatchSite = page(() => import('./pages/WatchSite'), 'SitePage')
 const WatchHow = page(() => import('./pages/WatchHow'), 'How')
@@ -109,7 +108,8 @@ const siteMessage = createRoute({
   },
 })
 const moderate = createRoute({ getParentRoute: () => app, path: '/moderate', loader: () => Moderate.preload(), component: () => <Moderate /> })
-const roadmap = createRoute({ getParentRoute: () => app, path: '/roadmap', loader: () => Roadmap.preload(), component: () => <Roadmap /> })
+// the roadmap page is gone; links to it land on the home page
+const roadmap = createRoute({ getParentRoute: () => app, path: '/roadmap', beforeLoad: () => { throw redirect({ to: '/', replace: true }) } })
 const move = createRoute({ getParentRoute: () => app, path: '/move', loader: () => Move.preload(), component: () => <Move /> })
 const storage = createRoute({ getParentRoute: () => app, path: '/storage', loader: () => Storage.preload(), component: () => <Storage /> })
 const proof = createRoute({ getParentRoute: () => app, path: '/proof', loader: () => WatchNetwork.preload(), component: () => <WatchNetwork /> })

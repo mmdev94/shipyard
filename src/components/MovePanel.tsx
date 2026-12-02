@@ -7,9 +7,9 @@ import { href } from '../lib/route'
 import { FixIt } from './FixIt'
 
 const CHIP: Record<MoveItem['status'], { label: string; cls: string }> = {
-  kept: { label: 'Kept', cls: 'bg-[#eaf7f0] text-[#13804a]' },
-  changed: { label: 'Changes', cls: 'bg-[#fff3dc] text-[#8f6113]' },
-  lost: { label: 'Not coming', cls: 'bg-[#fdecea] text-[#9d2b25]' },
+  kept: { label: 'Kept', cls: 'bg-successSoft text-success' },
+  changed: { label: 'Changes', cls: 'bg-warnSoft text-warnText' },
+  lost: { label: 'Not coming', cls: 'bg-dangerSoft text-danger' },
 }
 
 const MODES: { id: MoveMode; title: string; blurb: string }[] = [
@@ -37,7 +37,7 @@ export function MovePanel({ report }: { report: Report }) {
   const hasRules = (s.redirects.length > 0 || s.headers.length > 0) && report.detection.mode === 'static'
 
   return (
-    <div className="border border-accent/50 bg-white">
+    <div className="rounded-lg border border-accent/50 bg-surface">
       <div className="border-b border-line bg-accentSoft/40 px-5 py-4">
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">Move my site</span>
         <h3 className="font-display mt-1.5 text-[1.35rem] font-semibold tracking-[-0.02em]">Moving from {host}? Here’s what comes along.</h3>
@@ -57,7 +57,7 @@ export function MovePanel({ report }: { report: Report }) {
               role="radio"
               aria-checked={mode === m.id}
               onClick={() => setMode(m.id)}
-              className={`border px-3.5 py-3 text-left ${mode === m.id ? 'border-accent bg-accentSoft/50' : 'border-line hover:border-ink/30'}`}
+              className={`rounded-lg border px-3.5 py-3 text-left ${mode === m.id ? 'border-accent bg-accentSoft/50' : 'border-line hover:border-ink/30'}`}
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="text-[14px] font-semibold text-ink">{m.title}</span>

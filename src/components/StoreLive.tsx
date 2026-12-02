@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listed, STORE, useListed, useStore } from '../lib/deploys.ts'
 import { checkStore, type StoreCheck } from '../lib/storeCheck.ts'
 import { href } from '../lib/route'
+import { CardsSkeleton } from './Skeleton'
 
 const span = (ms: number) => (ms < 90_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : ms < 5_400_000 ? `${Math.round(ms / 60_000)} min` : ms < 172_800_000 ? `${Math.round(ms / 3_600_000)} h` : `${Math.round(ms / 86_400_000)} days`)
 
@@ -27,9 +28,9 @@ export function StoreLive() {
     if (store) void run()
   }, [store, run])
 
-  if (store === undefined) return <p className="border border-line bg-bg2 p-5 text-muted">Asking this site’s replicas…</p>
+  if (store === undefined) return <CardsSkeleton label="Asking this site’s replicas" />
   if (store === null)
-    return <p className="border border-line bg-bg2 p-5 text-muted">This copy of Shipyard is served without storage, so there’s nothing to check here.</p>
+    return <p className="rounded-lg border border-line bg-bg2 p-5 text-muted">This copy of Shipyard is served without storage, so there’s nothing to check here.</p>
   const facts: [string, string][] = check
     ? [
         [`${check.signed} / ${check.entries}`, `entries carry a valid signature, checked in your browser just now${check.bad ? `; ${check.bad} don’t, and every page ignores them` : ''}`],
@@ -39,12 +40,12 @@ export function StoreLive() {
       ]
     : []
   return (
-    <div className="border border-line bg-bg2 p-4 sm:p-6">
+    <div className="rounded-lg border border-line bg-bg2 p-4 sm:p-6">
       <ul className="grid gap-3 sm:grid-cols-3">
         {(check?.replicas ?? []).map((r) => (
-          <li key={r.id} className="border border-line bg-white p-4">
+          <li key={r.id} className="rounded-lg border border-line bg-surface p-4">
             <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-              <span aria-hidden className="h-2 w-2 rounded-full bg-[#13804a]" /> Replica <code className="font-mono font-normal">{r.id.slice(0, 6)}</code>
+              <span aria-hidden className="h-2 w-2 rounded-full bg-success" /> Replica <code className="font-mono font-normal">{r.id.slice(0, 6)}</code>
             </span>
             <span className="mt-1 block text-[14px] text-muted">
               Running for {span(r.upMs)}, holding {r.entries} {r.entries === 1 ? 'entry' : 'entries'}
@@ -54,18 +55,18 @@ export function StoreLive() {
         ))}
       </ul>
       {facts.length > 0 && (
-        <dl className="mt-4 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="rounded-lg mt-4 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {facts.map(([v, l]) => (
-            <div key={l} className="flex flex-col bg-white p-4">
+            <div key={l} className="flex flex-col bg-surface p-4">
               <dt className="order-2 mt-2 text-[14px] leading-relaxed text-muted">{l}</dt>
               <dd className="font-display text-[1.6rem] font-semibold leading-none tracking-[-0.03em]">{v}</dd>
             </div>
           ))}
         </dl>
       )}
-      {error && <p className="mt-4 text-[14px] text-[#b3302a]">The check stopped: {error}. Try again.</p>}
+      {error && <p className="mt-4 text-[14px] text-danger">The check stopped: {error}. Try again.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 text-[14px]">
-        <button type="button" onClick={run} disabled={busy} className="border border-accent bg-accent px-4 py-2.5 font-semibold text-white hover:bg-[#7d4ff0] disabled:opacity-60">
+        <button type="button" onClick={run} disabled={busy} className="rounded-lg border border-accent bg-accent px-4 py-2.5 font-semibold text-white hover:bg-accentHover disabled:opacity-60">
           {busy ? 'Checking every replica…' : 'Check again'}
         </button>
         <a href={href.showcase} className="font-semibold text-accent underline underline-offset-2">

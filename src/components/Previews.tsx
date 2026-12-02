@@ -23,7 +23,7 @@ export function Previews({ owner, repo, refreshKey }: { owner: string; repo: str
   if (!previews || previews.length === 0) return null
 
   return (
-    <div className="border border-line bg-white">
+    <div className="rounded-lg border border-line bg-surface">
       <div className="border-b border-line px-5 py-4">
         <h2 className="font-semibold">Pull request previews</h2>
         <p className="mt-0.5 text-[13px] text-muted">Each open PR from this repo runs at its own address; closing it takes the preview down.</p>

@@ -42,7 +42,7 @@ export function Storage() {
             Comments, votes, scores, a guestbook: data that outlives a lost replica and a redeploy, on a platform with no database. One pull request adds it, with no account and no extra service.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <a href={href.home} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
+            <a href={href.home} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">
               Add it to a repo
             </a>
           </div>
@@ -58,9 +58,9 @@ export function Storage() {
           <div className="mt-16">
             <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Measured on a test app</h2>
             <p className="mt-2 max-w-[64ch] text-muted">On ms.computer, 30 November 2026: 20 writes with a second browser watching, then two redeploys with notes being written while they ran.</p>
-            <dl className="mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="rounded-lg mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
               {STORE_PROOF.map((p) => (
-                <div key={p.label} className="flex flex-col bg-white p-5">
+                <div key={p.label} className="flex flex-col bg-surface p-5">
                   <dt className="order-2 mt-2 text-[14px] leading-relaxed text-muted">{p.label}</dt>
                   <dd className="font-display text-[1.9rem] font-semibold leading-none tracking-[-0.03em]">{p.value}</dd>
                 </div>
@@ -96,12 +96,12 @@ export function Storage() {
 
         <div className="mt-16">
           <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">The code you write</h2>
-          <div className="mt-5 border border-line">
+          <div className="rounded-lg mt-5 border border-line">
             <div className="flex items-center justify-between border-b border-line bg-bg2 px-4 py-2">
               <span className="font-mono text-[12px] text-muted">index.html</span>
               <CopyButton text={code} />
             </div>
-            <pre className="font-mono overflow-x-auto bg-white p-4 text-[13px] leading-relaxed text-ink2" data-lenis-prevent>
+            <pre className="font-mono overflow-x-auto bg-surface p-4 text-[13px] leading-relaxed text-ink2" data-lenis-prevent>
               {code}
             </pre>
           </div>

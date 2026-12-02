@@ -23,7 +23,7 @@ export function VerifyPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/40">Signed build</span>
         {!local && (
-          <button type="button" onClick={run} disabled={busy} className="border border-[#b9a7ff]/50 px-3 py-1.5 text-[13px] font-semibold text-[#d9d4ff] hover:border-[#b9a7ff] disabled:opacity-60">
+          <button type="button" onClick={run} disabled={busy} className="rounded-lg border border-[#b9a7ff]/50 px-3 py-1.5 text-[13px] font-semibold text-[#d9d4ff] hover:border-[#b9a7ff] disabled:opacity-60">
             {busy ? 'Checking…' : checks ? 'Check again' : 'Verify this page'}
           </button>
         )}
@@ -75,7 +75,7 @@ export function VerifyPage() {
               <>Not every file has a signed record — this page may be from before signing started, or not what the repo built.</>
             )}
           </p>
-          <div className="border border-darkline bg-black/30 p-3">
+          <div className="rounded-lg border border-darkline bg-black/30 p-3">
             <p className="text-[12px] text-white/55">
               A page can’t fully vouch for itself. For an independent check, run this in a terminal with the GitHub CLI:
             </p>

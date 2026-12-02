@@ -3,6 +3,7 @@ import { DATA, DATA_TREE, minSec, pct, PROBE_RUNS, secs, useCompare, useDeploys,
 import { timeFromBrowser } from '../../lib/watch/browser'
 import { percentile } from '../../lib/watch/model'
 import { href } from '../../lib/watch/route'
+import { Bone, LinesSkeleton } from '../Skeleton'
 
 // "Why ms.computer": four proofs at the top of /proof. Every number comes
 // from a signed file in the probe's data branch, and each tile links to the
@@ -10,12 +11,12 @@ import { href } from '../../lib/watch/route'
 
 function Tile({ n, label, value, note, children }: { n: number; label: string; value: ReactNode; note: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col border border-line bg-white p-5">
+    <div className="rounded-lg flex flex-col border border-line bg-surface p-5">
       <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
         {String(n).padStart(2, '0')} · {label}
       </span>
-      <p className="font-display mt-3 text-[clamp(1.9rem,3.4vw,2.6rem)] font-semibold leading-none tracking-[-0.03em]">{value}</p>
-      <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{note}</p>
+      <div className="font-display mt-3 text-[clamp(1.9rem,3.4vw,2.6rem)] font-semibold leading-none tracking-[-0.03em]">{value}</div>
+      <div className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{note}</div>
       {children && <div className="mt-4 text-[13px]">{children}</div>}
     </div>
   )
@@ -26,7 +27,7 @@ const ev = 'font-semibold text-accent underline underline-offset-2'
 function PushToLive() {
   const d = useDeploys()
   const [open, setOpen] = useState(false)
-  if (d === undefined) return <Tile n={1} label="Push → live" value="…" note="Reading the deploy records…" />
+  if (d === undefined) return <Tile n={1} label="Push → live" value={<Bone className="h-9 w-32" />} note={<LinesSkeleton label="Reading the deploy records" className="pt-1" />} />
   if (!d || !d.all.count)
     return <Tile n={1} label="Push → live" value="—" note="No deploys measured yet: the probe reads them once an hour." />
   const rows = d.repos.flatMap((r) => r.deploys.map((x) => ({ ...x, repo: r.repo }))).sort((a, b) => Date.parse(b.pushed) - Date.parse(a.pushed))
@@ -138,7 +139,7 @@ function BrowserRace({ ms, other, host }: { ms: string; other: string; host: str
 function SideBySide() {
   const c = useCompare()
   const p = c?.window24[0]
-  if (c === undefined) return <Tile n={3} label="Side by side" value="…" note="Reading the measurements…" />
+  if (c === undefined) return <Tile n={3} label="Side by side" value={<Bone className="h-9 w-40" />} note={<LinesSkeleton label="Reading the measurements" className="pt-1" />} />
   if (!p || !p.runs || p.ms.ttfb50 == null || p.other.ttfb50 == null)
     return <Tile n={3} label="Side by side" value="Measuring" note="The same page on ms.computer and on GitHub Pages, measured in the same runs from the same place. The first runs are in progress — no number until there is one." />
   const first = (p.ms.ttfb50 ?? 0) <= (p.other.ttfb50 ?? 0)

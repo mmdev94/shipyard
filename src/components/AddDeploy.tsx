@@ -37,7 +37,7 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
     setBusy(false)
   }
   return (
-    <div className="mt-3 border border-line bg-white p-4 text-[14px]">
+    <div className="rounded-lg mt-3 border border-line bg-surface p-4 text-[14px]">
       <p className="font-semibold text-ink">{there ? 'This deploy is on the public list' : 'Add this deploy to the public list'}</p>
       <p className="mt-1 text-muted">
         {there ? (
@@ -49,7 +49,7 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
         )}
       </p>
       {!there && (
-        <button type="button" onClick={add} disabled={busy} className="mt-3 border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7d4ff0] disabled:opacity-60">
+        <button type="button" onClick={add} disabled={busy} className="rounded-lg mt-3 border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
           {busy ? 'Checking on GitHub…' : 'Add this deploy'}
         </button>
       )}
@@ -58,7 +58,7 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
           Take it off the list
         </button>
       )}
-      <p role="status" className={`mt-2 text-[13px] empty:hidden ${note?.bad ? 'text-[#b3302a]' : 'text-muted'}`}>
+      <p role="status" className={`mt-2 text-[13px] empty:hidden ${note?.bad ? 'text-danger' : 'text-muted'}`}>
         {note?.text}
       </p>
     </div>

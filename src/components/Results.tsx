@@ -12,17 +12,17 @@ import { availableFixes, type Fix } from '../lib/fixes'
 const ORDER: Severity[] = ['fail', 'warn', 'info', 'pass']
 
 const SEV: Record<Severity, { label: string; dot: string; ring: string; text: string }> = {
-  fail: { label: 'Must fix', dot: 'bg-[#e0453a]', ring: 'border-[#f1c2bd] bg-[#fff6f5]', text: 'text-[#b3302a]' },
-  warn: { label: 'Check this', dot: 'bg-warn', ring: 'border-[#ecd9b3] bg-[#fffbf2]', text: 'text-[#8f6113]' },
-  info: { label: 'Good to know', dot: 'bg-accent', ring: 'border-line bg-white', text: 'text-accent2' },
-  pass: { label: 'Passed', dot: 'bg-ok', ring: 'border-line bg-white', text: 'text-[#13804a]' },
+  fail: { label: 'Must fix', dot: 'bg-danger', ring: 'border-dangerLine bg-dangerSoft', text: 'text-danger' },
+  warn: { label: 'Check this', dot: 'bg-warn', ring: 'border-warn/40 bg-warnSoft', text: 'text-warnText' },
+  info: { label: 'Good to know', dot: 'bg-accent', ring: 'border-line bg-surface', text: 'text-accent2' },
+  pass: { label: 'Passed', dot: 'bg-ok', ring: 'border-line bg-surface', text: 'text-success' },
 }
 
 const VERDICT = {
-  static: { badge: 'Ready', tone: 'bg-ok', bar: 'from-[#1fae63]/15' },
-  dynamic: { badge: 'Ready', tone: 'bg-ok', bar: 'from-[#1fae63]/15' },
+  static: { badge: 'Ready', tone: 'bg-ok', bar: 'from-ok/15' },
+  dynamic: { badge: 'Ready', tone: 'bg-ok', bar: 'from-ok/15' },
   fix: { badge: 'Almost', tone: 'bg-warn', bar: 'from-[#c98a1e]/15' },
-  unsupported: { badge: 'Not yet', tone: 'bg-[#e0453a]', bar: 'from-[#e0453a]/12' },
+  unsupported: { badge: 'Not yet', tone: 'bg-danger', bar: 'from-danger/12' },
 } as const
 
 function blobUrl(r: Report, path: string, line?: number) {
@@ -35,7 +35,7 @@ function FindingRow({ f, report, fix }: { f: Finding; report: Report; fix?: Fix 
   const s = SEV[f.severity]
   const hasMore = Boolean(f.detail || f.fix || f.rule || f.evidence?.length)
   return (
-    <div className={`border ${s.ring}`}>
+    <div className={`rounded-lg border ${s.ring}`}>
       <button
         type="button"
         onClick={() => hasMore && setOpen((o) => !o)}
@@ -109,7 +109,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
-        className={`mt-1.5 w-full border border-line bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-accent ${mono ? 'font-mono' : ''}`}
+        className={`rounded-lg mt-1.5 w-full border border-line bg-surface px-3 py-2.5 text-[14px] text-ink outline-none focus:border-accent ${mono ? 'font-mono' : ''}`}
       />
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
@@ -159,7 +159,7 @@ export function Results({
               </span>
             </a>
             {report.repo.private && (
-              <span title="Read with your GitHub token, in this tab only" className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink2">
+              <span title="Read with your GitHub token, in this tab only" className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink2">
                 private
               </span>
             )}
@@ -171,7 +171,7 @@ export function Results({
           {report.verdict.kind === 'unsupported' && d.apps.some((a) => a !== d.workingDir) && (
             <div className="mt-4 flex flex-wrap gap-2">
               {d.apps.filter((a) => a !== d.workingDir).slice(0, 3).map((a) => (
-                <button key={a} type="button" onClick={() => onPickApp(a)} className="border border-accent bg-white px-4 py-2 text-sm font-semibold text-accent hover:bg-accentSoft">
+                <button key={a} type="button" onClick={() => onPickApp(a)} className="rounded-lg border border-accent bg-surface px-4 py-2 text-sm font-semibold text-accent hover:bg-accentSoft">
                   Check <span className="font-mono">{a}/</span> instead →
                 </button>
               ))}
@@ -200,7 +200,7 @@ export function Results({
           {fixes
             .filter((x) => !x.findingId)
             .map((x) => (
-              <div key={x.id} className="border border-accent/40 bg-accentSoft/40 p-5">
+              <div key={x.id} className="rounded-lg border border-accent/40 bg-accentSoft/40 p-5">
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">Shipyard can fix this</span>
                 <p className="mt-2 font-semibold text-ink">{x.title}</p>
                 <p className="mt-1 mb-4 text-[14px] text-muted">{x.summary}</p>
@@ -224,7 +224,7 @@ export function Results({
 
         {/* detection — editable, feeds the workflow */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border border-line bg-bg2 p-5">
+          <div className="rounded-lg border border-line bg-bg2 p-5">
             <div className="flex items-baseline justify-between">
               <h3 className="font-semibold">What Shipyard found</h3>
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-accent">{d.mode}</span>
@@ -237,7 +237,7 @@ export function Results({
                 <select
                   value={d.workingDir}
                   onChange={(e) => onPickApp(e.target.value === '.' ? undefined : e.target.value)}
-                  className="font-mono mt-1.5 w-full border border-line bg-white px-3 py-2.5 text-[14px] outline-none focus:border-accent"
+                  className="rounded-lg font-mono mt-1.5 w-full border border-line bg-surface px-3 py-2.5 text-[14px] outline-none focus:border-accent"
                 >
                   {Array.from(new Set([d.workingDir, ...d.apps])).map((a) => (
                     <option key={a} value={a}>
@@ -266,12 +266,12 @@ export function Results({
               {cfg.packageManager !== 'none' && cfg.packageManager !== 'bun' && (
                 <Field label="Node version" value={cfg.nodeVersion} onChange={set('nodeVersion')} />
               )}
-              <label className="flex cursor-pointer gap-3 border border-line bg-white p-3">
+              <label className="rounded-lg flex cursor-pointer gap-3 border border-line bg-surface p-3">
                 <input
                   type="checkbox"
                   checked={Boolean(cfg.previews)}
                   onChange={(e) => setCfg((c) => ({ ...c, previews: e.target.checked }))}
-                  className="mt-0.5 accent-[#8b5cf6]"
+                  className="mt-0.5 accent-accent"
                 />
                 <span className="text-[13px] leading-relaxed text-muted">
                   <span className="block font-semibold text-ink">Preview pull requests</span>

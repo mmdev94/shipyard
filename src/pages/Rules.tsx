@@ -23,7 +23,7 @@ const ROWS: Row[] = [
   { applies: 'Dynamic', rule: RULES.smoke, check: 'Python: works out the command ms.computer will start the app with. Without a Procfile it always tries main:app — so an app in app.py, or a Flask app without gunicorn, fails. Go: checks there’s one main package that serves HTTP.' },
 ]
 
-const TONE = { Static: 'bg-[#eaf7f0] text-[#13804a]', Dynamic: 'bg-accentSoft text-accent2', Both: 'bg-bg2 text-ink2' }
+const TONE = { Static: 'bg-successSoft text-success', Dynamic: 'bg-accentSoft text-accent2', Both: 'bg-bg2 text-ink2' }
 
 export function Rules() {
   const secrets = Array.from(new Set(SECRET_PATTERNS.map((p) => p.label)))
@@ -42,14 +42,14 @@ export function Rules() {
           </p>
         </Reveal>
 
-        <div className="mt-12 grid gap-px border border-line bg-line">
+        <div className="rounded-lg mt-12 grid gap-px border border-line bg-line">
           <div className="hidden grid-cols-[110px_1fr_1fr] bg-bg2 md:grid">
             {['Applies to', 'ms.computer rule', 'What Shipyard looks for'].map((h) => (
               <span key={h} className="font-mono px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-muted">{h}</span>
             ))}
           </div>
           {ROWS.map((r) => (
-            <div key={r.rule} className="grid gap-2 bg-white px-5 py-5 md:grid-cols-[110px_1fr_1fr] md:gap-0 md:px-0 md:py-0">
+            <div key={r.rule} className="grid gap-2 bg-surface px-5 py-5 md:grid-cols-[110px_1fr_1fr] md:gap-0 md:px-0 md:py-0">
               <span className="md:px-5 md:py-5">
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${TONE[r.applies]}`}>{r.applies}</span>
               </span>
@@ -65,7 +65,7 @@ export function Rules() {
             <p className="mt-2 text-muted">Deployed images are public to every miner, so a key in the repo is a key on the internet.</p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {secrets.map((s) => (
-                <li key={s} className="font-mono border border-line bg-bg2 px-3 py-1.5 text-[12.5px] text-ink2">{s}</li>
+                <li key={s} className="rounded-lg font-mono border border-line bg-bg2 px-3 py-1.5 text-[12.5px] text-ink2">{s}</li>
               ))}
             </ul>
           </div>

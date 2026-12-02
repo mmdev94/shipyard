@@ -17,7 +17,7 @@ function Copy({ text }: { text: string }) {
           /* blocked */
         }
       }}
-      className="shrink-0 border border-line bg-white px-2.5 py-1 text-[12px] font-semibold hover:border-ink/30"
+      className="rounded-lg shrink-0 border border-line bg-surface px-2.5 py-1 text-[12px] font-semibold hover:border-ink/30"
     >
       {done ? 'Copied ✓' : 'Copy'}
     </button>
@@ -26,7 +26,7 @@ function Copy({ text }: { text: string }) {
 
 export function CodeLine({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2 border border-line bg-bg2 p-2.5">
+    <div className="rounded-lg flex items-start gap-2 border border-line bg-bg2 p-2.5">
       <code className="font-mono min-w-0 flex-1 break-all text-[12px] leading-relaxed text-ink2">{text}</code>
       <Copy text={text} />
     </div>
@@ -43,12 +43,12 @@ export function VerifyData({ data }: { data: Loaded }) {
     setBusy(false)
   }
   return (
-    <div className="border border-line bg-white p-5">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="font-display text-lg font-semibold">Is this data untouched?</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         Your browser hashes the exact file this page is showing and asks GitHub for the probe’s signature on that hash.
       </p>
-      <button type="button" onClick={run} disabled={busy} className="mt-3 border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink2 disabled:opacity-60">
+      <button type="button" onClick={run} disabled={busy} className="rounded-lg mt-3 border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink2 disabled:opacity-60">
         {busy ? 'Checking…' : v ? 'Check again' : 'Verify this data'}
       </button>
       {v && (
@@ -100,13 +100,13 @@ export function BrowserTest({ urls, title = 'Test from your browser' }: { urls: 
   }
   const done = Object.values(res).filter((r): r is BrowserResult => r !== 'busy')
   return (
-    <div className="border border-line bg-white p-5">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <h3 className="font-display text-lg font-semibold">{title}</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         Times {urls.length === 1 ? 'the site' : `all ${urls.length} sites, one by one,`} from where you are, to compare with the probe. Browsers don’t let a page
         read another site’s answer, so this shows <em>that</em> it answered and how fast — not whether the answer was an error page.
       </p>
-      <button type="button" onClick={start} disabled={busy} className="mt-3 border border-accent bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-[#7d4ff0] disabled:opacity-60">
+      <button type="button" onClick={start} disabled={busy} className="rounded-lg mt-3 border border-accent bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
         {busy ? `Testing… ${done.length}/${urls.length}` : done.length ? 'Test again' : 'Start the test'}
       </button>
       {Object.keys(res).length > 0 && (

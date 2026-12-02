@@ -13,6 +13,7 @@ import { DeployHistory } from '../components/DeployHistory'
 import { Previews } from '../components/Previews'
 import { ReportLink } from '../components/Report'
 import { RepairRecord } from '../components/RepairRecord'
+import { RowsSkeleton } from '../components/Skeleton'
 
 function ago(iso: string | null): string {
   if (!iso) return ''
@@ -41,7 +42,7 @@ function StepIcon({ s }: { s: Step }) {
     )
   }
   if (s.conclusion === 'success') return <span className="grid h-5 w-5 place-items-center rounded-full bg-ok text-[11px] text-white">✓</span>
-  if (s.conclusion === 'failure') return <span className="grid h-5 w-5 place-items-center rounded-full bg-[#e0453a] text-[11px] text-white">✕</span>
+  if (s.conclusion === 'failure') return <span className="grid h-5 w-5 place-items-center rounded-full bg-danger text-[11px] text-white">✕</span>
   return <span className="grid h-5 w-5 place-items-center rounded-full border border-line text-[10px] text-muted">–</span>
 }
 
@@ -64,10 +65,10 @@ function FullLog({ owner, repo, jobId }: { owner: string; repo: string; jobId: n
   if (log === null) {
     return (
       <div className="flex items-center gap-3">
-        <button type="button" onClick={open} disabled={busy} className="border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink/30 disabled:opacity-60">
+        <button type="button" onClick={open} disabled={busy} className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink/30 disabled:opacity-60">
           {busy ? 'Loading…' : 'Show the full log'}
         </button>
-        {err && <span className="text-sm text-[#b3302a]">{err}</span>}
+        {err && <span className="text-sm text-danger">{err}</span>}
       </div>
     )
   }
@@ -77,7 +78,7 @@ function FullLog({ owner, repo, jobId }: { owner: string; repo: string; jobId: n
         if (el) el.scrollTop = el.scrollHeight
       }}
       data-lenis-prevent
-      className="font-mono max-h-[520px] overflow-auto whitespace-pre-wrap border border-darkline bg-dark p-5 text-[12px] leading-relaxed text-[#d9d4ff]"
+      className="rounded-lg font-mono max-h-[520px] overflow-auto whitespace-pre-wrap border border-darkline bg-dark p-5 text-[12px] leading-relaxed text-[#d9d4ff]"
     >
       {log}
     </pre>
@@ -192,7 +193,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={actionsUrl(owner, repo)} target="_blank" rel="noopener" className="border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
+            <a href={actionsUrl(owner, repo)} target="_blank" rel="noopener" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
               Actions on GitHub ↗
             </a>
             <CopyButton text={badgeMarkdown(owner, repo)} label="Copy README badge" className="px-4 py-2.5 text-sm" />
@@ -200,35 +201,35 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
           </div>
         </div>
 
-        {phase === 'loading' && <p className="mt-12 text-muted">Reading the latest run from GitHub…</p>}
+        {phase === 'loading' && <RowsSkeleton label="Reading the latest run from GitHub" rows={5} className="mt-12" />}
 
         {phase === 'missing' && (
-          <div className="mt-12 border border-line bg-bg2 p-8">
+          <div className="rounded-lg mt-12 border border-line bg-bg2 p-8">
             <h2 className="text-xl font-semibold">No Shipyard workflow here yet.</h2>
             <p className="mt-2 text-muted">
               This repo has no <code className="font-mono text-[13px]">.github/workflows/ms-computer.yml</code> — or it's private and
               your GitHub connection doesn't cover it (connect on My sites, then come back).
             </p>
-            <a href={href.check(owner, repo)} className="mt-5 inline-block border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
+            <a href={href.check(owner, repo)} className="rounded-lg mt-5 inline-block border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">
               Check this repo →
             </a>
           </div>
         )}
 
-        {phase === 'error' && <p className="mt-12 border border-[#f1c2bd] bg-[#fff6f5] p-5 text-[#b3302a]">{error}</p>}
+        {phase === 'error' && <p className="rounded-lg mt-12 border border-dangerLine bg-dangerSoft p-5 text-danger">{error}</p>}
 
         {phase === 'ready' && state && (
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6">
               {/* latest run */}
               {run ? (
-                <div className="border border-line bg-white">
+                <div className="rounded-lg border border-line bg-surface">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white ${
-                            running ? 'bg-accent' : failed ? 'bg-[#e0453a]' : run.conclusion === 'success' ? 'bg-ok' : 'bg-muted'
+                            running ? 'bg-accent' : failed ? 'bg-danger' : run.conclusion === 'success' ? 'bg-ok' : 'bg-muted'
                           }`}
                         >
                           {badge}
@@ -256,7 +257,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
                   </ol>
                 </div>
               ) : (
-                <div className="border border-line bg-bg2 p-6 text-muted">The workflow is in place but hasn't run yet. Push a commit to start it.</div>
+                <div className="rounded-lg border border-line bg-bg2 p-6 text-muted">The workflow is in place but hasn't run yet. Push a commit to start it.</div>
               )}
 
               {/* live but not recorded: GitHub's API failed at the last step */}
@@ -280,22 +281,22 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
 
               {/* why it failed — read from the run's annotations */}
               {errors.map((a, i) => (
-                <div key={i} className="border border-[#f1c2bd] bg-[#fff6f5]">
-                  <p className="border-b border-[#f1c2bd] px-5 py-3 font-semibold text-[#b3302a]">{a.title || 'The run stopped'}</p>
+                <div key={i} className="rounded-lg border border-dangerLine bg-dangerSoft">
+                  <p className="border-b border-dangerLine px-5 py-3 font-semibold text-danger">{a.title || 'The run stopped'}</p>
                   <pre className="font-mono max-h-[360px] overflow-auto whitespace-pre-wrap px-5 py-4 text-[12.5px] leading-relaxed text-ink2" data-lenis-prevent>
                     {annotationLines(a).join('\n')}
                   </pre>
                 </div>
               ))}
               {cleaned && (
-                <div className="border border-ok/40 bg-[#f3fbf6] px-5 py-4 text-[14px] text-ink2">
+                <div className="rounded-lg border border-ok/40 bg-successSoft px-5 py-4 text-[14px] text-ink2">
                   <span className="font-semibold">Cleaned up.</span> The app’s own key is saved, so Shipyard deleted the one-time
                   SHIPYARD_SETUP_TOKEN secret from the repo.
                 </div>
               )}
               {run && run.status === 'completed' && state.jobId && session && <FullLog key={run.id} owner={owner} repo={repo} jobId={state.jobId} />}
               {notices.map((a, i) => (
-                <div key={i} className="border border-line bg-bg2 px-5 py-4 text-[14px] text-ink2">
+                <div key={i} className="rounded-lg border border-line bg-bg2 px-5 py-4 text-[14px] text-ink2">
                   <span className="font-semibold">{a.title}</span> {annotationLines(a).join(' ')}
                 </div>
               ))}
@@ -312,7 +313,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
 
             {/* live site */}
             <aside className="lg:sticky lg:top-24 lg:self-start">
-              <div className={`border p-6 ${state.liveUrl ? 'border-ok/40 bg-[#f3fbf6]' : 'border-line bg-bg2'}`}>
+              <div className={`rounded-lg border p-6 ${state.liveUrl ? 'border-ok/40 bg-successSoft' : 'border-line bg-bg2'}`}>
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Live site</span>
                 {state.liveUrl ? (
                   <>
@@ -342,7 +343,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
               {error && <p className="mt-3 text-sm text-warn">{error}</p>}
               {state.liveUrl && state.liveId && <AddDeploy key={state.liveId} owner={owner} repo={repo} id={state.liveId} />}
               {state.liveUrl && (
-                <a href={href.showcase} className="mt-3 block border border-line bg-white p-4 text-[14px] text-ink2 hover:border-accent">
+                <a href={href.showcase} className="rounded-lg mt-3 block border border-line bg-surface p-4 text-[14px] text-ink2 hover:border-accent">
                   <span className="font-semibold text-ink">Show it in the showcase →</span>
                   <span className="mt-1 block text-muted">Add one GitHub topic and it’s listed with a live preview.</span>
                 </a>

@@ -32,14 +32,14 @@ export function ActivityDrawer() {
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Token activity">
       <button type="button" aria-label="Close" onClick={() => setActivityOpen(false)} className="absolute inset-0 bg-ink/30" />
-      <aside className="relative flex h-full w-full max-w-[520px] flex-col border-l border-line bg-white shadow-2xl">
+      <aside className="relative flex h-full w-full max-w-[520px] flex-col border-l border-line bg-surface shadow-2xl">
         <div className="border-b border-line p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <span className="eyebrow">Token activity</span>
               <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em]">What Shipyard did with your token</h2>
             </div>
-            <button type="button" onClick={() => setActivityOpen(false)} className="border border-line px-3 py-1.5 text-sm font-semibold hover:border-ink/30">
+            <button type="button" onClick={() => setActivityOpen(false)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:border-ink/30">
               Close
             </button>
           </div>
@@ -56,7 +56,7 @@ export function ActivityDrawer() {
             const w = isWrite(e.method)
             const ok = e.status >= 200 && e.status < 400
             return (
-              <li key={e.id} className={`px-5 py-3 ${w ? 'bg-[#fffaf0]' : ''}`}>
+              <li key={e.id} className={`px-5 py-3 ${w ? 'bg-warnSoft' : ''}`}>
                 <div className="flex items-start gap-3">
                   <span
                     className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] ${
@@ -72,7 +72,7 @@ export function ActivityDrawer() {
                     </p>
                     <p className="font-mono mt-1 break-all text-[11px] text-muted">
                       {time(e.at)} · {e.method} {e.path} ·{' '}
-                      <span className={ok || e.status === 404 ? '' : 'text-[#b3302a]'}>{e.status || 'no answer'}</span>
+                      <span className={ok || e.status === 404 ? '' : 'text-danger'}>{e.status || 'no answer'}</span>
                     </p>
                   </div>
                 </div>

@@ -3,60 +3,117 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --bg: 255 255 255;
+    --bg2: 249 249 251;
+    --surface: 255 255 255;
+    --ink: 12 12 16;
+    --ink2: 44 44 52;
+    --muted: 99 99 112;
+    --line: 228 228 234;
+    --accent: 117 76 255;
+    --accent-hover: 99 58 240;
+    --accent-soft: 243 239 255;
+    --accent-text: 99 58 240;
+    --ok: 22 163 74;
+    --warn: 202 138 4;
+    --warn-text: 146 96 10;
+    --warn-soft: 255 249 235;
+    --danger: 185 28 28;
+    --danger-soft: 254 243 242;
+    --danger-line: 252 205 202;
+    --success: 21 128 61;
+    --success-soft: 240 253 244;
+    --success-line: 187 240 206;
+    --good: 22 163 74;
+    --bad: 220 38 38;
+    --good-text: 21 128 61;
+    --bad-text: 185 28 28;
+    --empty: 228 228 234;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: 10 10 12;
+      --bg2: 17 17 20;
+      --surface: 20 20 24;
+      --ink: 244 244 246;
+      --ink2: 214 214 220;
+      --muted: 150 150 162;
+      --line: 42 42 50;
+      --accent: 131 94 255;
+      --accent-hover: 150 118 255;
+      --accent-soft: 34 27 58;
+      --accent-text: 172 150 255;
+      --ok: 74 222 128;
+      --warn: 234 179 8;
+      --warn-text: 250 204 21;
+      --warn-soft: 40 32 10;
+      --danger: 248 113 113;
+      --danger-soft: 44 18 18;
+      --danger-line: 92 34 34;
+      --success: 74 222 128;
+      --success-soft: 14 36 22;
+      --success-line: 24 82 46;
+      --good: 34 197 94;
+      --bad: 239 68 68;
+      --good-text: 74 222 128;
+      --bad-text: 248 113 113;
+      --empty: 42 42 50;
+    }
+  }
+
   * { box-sizing: border-box; }
   html { -webkit-font-smoothing: antialiased; font-size: 16px; }
-
-  /* Lenis smooth scroll */
-  html.lenis, html.lenis body { height: auto; }
-  .lenis.lenis-smooth { scroll-behavior: auto !important; }
-  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
-  .lenis.lenis-stopped { overflow: hidden; }
   body {
     margin: 0;
-    background: #eceef2;
-    color: #16161a;
-    font-family: 'Hanken Grotesk', system-ui, sans-serif;
+    background: rgb(var(--bg));
+    color: rgb(var(--ink));
+    font-family: Geist, system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.6;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.006em;
     overflow-x: hidden;
   }
-  ::selection { background: #e7dcff; }
+  ::selection { background: rgb(var(--accent) / 0.22); }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+  input, textarea, select { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
 }
 
 @layer utilities {
-  .font-display { font-family: 'Hanken Grotesk', system-ui, sans-serif; }
-  .font-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  .font-display { font-family: Geist, system-ui, sans-serif; letter-spacing: -0.035em; }
+  .font-mono { font-family: 'Geist Mono', ui-monospace, monospace; letter-spacing: 0; }
 
   /* mono eyebrow with a leading dot (websnacks) */
   .eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-family: 'Geist Mono', ui-monospace, monospace;
     font-weight: 500;
     font-size: 0.72rem;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #6f6878;
+    color: rgb(var(--muted));
   }
   .eyebrow::before {
-    content: '\2022\2009\2022\2009\2022';
-    color: #8f63ff;
-    letter-spacing: 0.04em;
-    font-size: 0.7rem;
-    line-height: 1;
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgb(var(--accent));
   }
   .eyebrow-light { color: #cdb4d8; }
 
-  .card { background: #fff; border: 1px solid #ccd3dd; }
+  .card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 12px; }
   .card-dark { background: #18191e; border: 1px solid #2f313a; }
 
   /* faint ruler/grid margins like websnacks */
   .rulers::before, .rulers::after {
     content: '';
     position: absolute; top: 0; bottom: 0; width: 1px;
-    background: repeating-linear-gradient(#e4e7ed 0 6px, transparent 6px 12px);
+    background: repeating-linear-gradient(rgb(var(--line)) 0 6px, transparent 6px 12px);
     opacity: 0.6;
   }
   .rulers::before { left: 0; }

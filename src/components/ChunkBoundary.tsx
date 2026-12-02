@@ -57,7 +57,7 @@ export function PageError({ error }: { error: unknown }) {
           {chunk ? 'A new version went live while this tab was open. Reload to get it.' : 'Reloading usually helps. If it keeps happening, please report it.'}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => window.location.reload()} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
+          <button type="button" onClick={() => window.location.reload()} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">
             Reload
           </button>
           {!chunk && <ReportLink preset={{ error: message.slice(0, 300) }} />}

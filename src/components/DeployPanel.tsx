@@ -15,7 +15,7 @@ function Step({ n, title, children, done }: { n?: number; title: string; childre
   return (
     <li className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-4 md:grid-cols-[52px_minmax(0,1fr)]">
       <span
-        className={`font-mono grid h-10 w-10 place-items-center border text-sm font-semibold md:h-12 md:w-12 ${
+        className={`rounded-lg font-mono grid h-10 w-10 place-items-center border text-sm font-semibold md:h-12 md:w-12 ${
           done ? 'border-ok bg-ok text-white' : 'border-accent bg-accentSoft text-accent'
         }`}
       >
@@ -38,8 +38,8 @@ const WAYS: { id: Way; title: string; trust: string }[] = [
 
 const btn =
   'inline-flex items-center gap-2 border px-4 py-2.5 text-sm font-semibold transition-colors'
-const primary = `${btn} border-accent bg-accent text-white hover:bg-[#7d4ff0]`
-const secondary = `${btn} border-line bg-white text-ink hover:border-ink/30`
+const primary = `${btn} border-accent bg-accent text-white hover:bg-accentHover`
+const secondary = `${btn} border-line bg-surface text-ink hover:border-ink/30`
 
 export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConfig }) {
   const { owner, repo } = report.repo
@@ -95,7 +95,7 @@ export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConf
             Shipyard's GitHub Action deploys Node, Python and Go apps and plain HTML. For {d.frameworkLabel}, build locally and ship
             the output folder with the official CLI:
           </p>
-          <pre className="font-mono mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[13px] leading-relaxed text-[#d9d4ff]">
+          <pre className="rounded-lg font-mono mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[13px] leading-relaxed text-[#d9d4ff]">
 {`curl -fsSL https://get.ms.computer/install.sh | sh
 cd ${d.outputDir || 'public'}
 mscomputer plan --write && mscomputer build --static && mscomputer deploy --name ${cfg.appName}`}
@@ -140,7 +140,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
           </div>
         </div>
         {report.verdict.kind === 'fix' && (
-          <p className="mt-6 border border-[#ecd9b3] bg-[#fffbf2] px-4 py-3 text-[15px] text-[#8f6113]">
+          <p className="rounded-lg mt-6 border border-warn/40 bg-warnSoft px-4 py-3 text-[15px] text-warnText">
             Fix the items marked <strong>must fix</strong> first — otherwise the first deploy will stop with the same reason.
           </p>
         )}
@@ -154,7 +154,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
                 role="tab"
                 aria-selected={way === w.id}
                 onClick={() => setWay(w.id)}
-                className={`border px-4 py-3 text-left transition-colors ${way === w.id ? 'border-accent bg-white shadow-[inset_0_-3px_0_#8b5cf6]' : 'border-line bg-white/60 hover:border-ink/30'}`}
+                className={`rounded-lg border px-4 py-3 text-left transition-colors ${way === w.id ? 'border-accent bg-surface shadow-[inset_0_-3px_0_#8b5cf6]' : 'border-line bg-white/60 hover:border-ink/30'}`}
               >
                 <span className="block font-semibold text-ink">{w.title}</span>
                 <span className="mt-0.5 block text-[13px] text-muted">{w.trust}</span>
@@ -195,7 +195,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
           <Step n={2} title="Save it in the repo as SHIPYARD_SETUP_TOKEN">
             <p>Paste the token as a new Actions secret with exactly this name:</p>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="font-mono border border-line bg-white px-3 py-1.5 text-[13px] text-ink">SHIPYARD_SETUP_TOKEN</code>
+              <code className="rounded-lg font-mono border border-line bg-surface px-3 py-1.5 text-[13px] text-ink">SHIPYARD_SETUP_TOKEN</code>
               <CopyButton text="SHIPYARD_SETUP_TOKEN" label="Copy name" />
               <a className={secondary} href={newSecretUrl(owner, repo)} target="_blank" rel="noopener">
                 Open repo secrets ↗
@@ -221,7 +221,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
               </button>
             </div>
             {showYaml && (
-              <pre className="font-mono max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[12.5px] leading-relaxed text-[#d9d4ff]" data-lenis-prevent>
+              <pre className="rounded-lg font-mono max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[12.5px] leading-relaxed text-[#d9d4ff]" data-lenis-prevent>
                 {yaml}
               </pre>
             )}
@@ -241,7 +241,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
                 Open the tracker →
               </a>
             </div>
-            <div className="mt-2 border border-line bg-white p-4">
+            <div className="rounded-lg mt-2 border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-ink">README badge</span>
                 <CopyButton text={badgeMarkdown(owner, repo)} label="Copy markdown" />
