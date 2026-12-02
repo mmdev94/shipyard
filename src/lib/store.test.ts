@@ -65,3 +65,13 @@ test('a site served by Caddy isn’t switched, so its rules can’t get lost', a
   const y = generateWorkflow({ appName: 'x', mode: 'static', branch: 'main', packageManager: 'none', nodeVersion: '22', buildCommand: '', outputDir: '.', workingDir: '.', caddyfile: 'Caddyfile' })
   await assert.rejects(storeFix(report(), lib, ['notes'], 'own').build(async (p) => (p === WORKFLOW_PATH ? y : null)), /Caddy/)
 })
+
+test('a deploy is recorded before its data is sent, and sending can’t stall the run', () => {
+  const y = generateWorkflow({ appName: 'x', mode: 'static', branch: 'main', packageManager: 'npm', nodeVersion: '22', buildCommand: 'npm run build', outputDir: 'dist', workingDir: '.', store: true })
+  const at = (name: string) => y.indexOf(`- name: ${name}`)
+  assert.ok(at('Deploy') < at('Record the deployment on GitHub'))
+  assert.ok(at('Record the deployment on GitHub') < at('Bring the latest data along'))
+  const give = y.slice(at('Bring the latest data along'), at('Save the app identity and delete the setup token'))
+  assert.match(give, /timeout-minutes: 6/)
+  assert.match(give, /continue-on-error: true/)
+})

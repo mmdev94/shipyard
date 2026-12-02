@@ -25,7 +25,7 @@ export { readWorkflowConfig, SAFE_FROM, SAFE_TO } from './workflowConfig.ts'
 import { SAFE_FROM, SAFE_TO, CONFIG_KEYS, type WorkflowConfig, type PackageManager } from './workflowConfig.ts'
 
 /** Bumped whenever generated workflows change, so the dashboard can offer an update. */
-export const WORKFLOW_VERSION = 14
+export const WORKFLOW_VERSION = 15
 
 /** Resolves `.` and `..` segments, e.g. `frontend/../backend/app` → `backend/app`. */
 export function normalizePath(p: string): string {
@@ -292,7 +292,9 @@ ${teardownFallback}
           echo "::notice title=Live on ms.computer::$URL (deployment $DEP_ID)"
           printf '### Live on ms.computer\\n%s\\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
-${cfg.store ? STORE_GIVE : ''}      - name: Record the deployment on GitHub
+      # recorded first, as soon as it's live: whatever happens after (a stuck data
+      # transfer, a cancelled run), the next push still knows which version to replace
+      - name: Record the deployment on GitHub
         if: \${{ steps.deploy.outputs.deployment_id != '' }}
         env:
           GH_TOKEN: \${{ github.token }}
@@ -333,7 +335,7 @@ ${cfg.store ? STORE_GIVE : ''}      - name: Record the deployment on GitHub
             echo "::notice title=Rolled back::Live on \${DEPLOY_SHA::7}. The next push to \${GITHUB_REF_NAME} deploys the latest commit again."
           fi
 
-      # The setup token's only job is the save below. Once it's done the token
+${cfg.store ? STORE_GIVE : ''}      # The setup token's only job is the save below. Once it's done the token
       # deletes itself, so it never outlives the first deploy — whether or not
       # anyone is watching. A token left by an older workflow is removed too.
       - name: Save the app identity and delete the setup token
@@ -495,8 +497,12 @@ ${STORE_LOOKUP}          { [ "$HAD" = true ] && [ -n "$URL" ] && [ "$WITHOUT" !=
 ${STORE_KEEP}`
 }
 
-const STORE_GIVE = `${STORE_KEEP}      - name: Bring the latest data along
+const STORE_GIVE = `${STORE_KEEP}      # never longer than a few minutes, and never the end of the run: what it
+      # couldn't send, visitors' browsers and the kept copy still have
+      - name: Bring the latest data along
         if: \${{ !cancelled() && steps.deploy.outcome == 'success' && steps.deploy.outputs.url != '' }}
+        timeout-minutes: 6
+        continue-on-error: true
         working-directory: \${{ env.APP_DIR }}
         env:
           URL: \${{ steps.deploy.outputs.url }}
