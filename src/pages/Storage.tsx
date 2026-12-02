@@ -32,13 +32,13 @@ const LIMITS: [string, string][] = [
 export function Storage() {
   const code = storeSnippet('guestbook', { notes: 'own' })
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[800px]">
           <span className="eyebrow">Storage</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">Apps on ms.computer can remember now.</h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <h1 className="page-title">Apps on ms.computer can remember now.</h1>
+          <p className="page-lead">
             Comments, votes, scores, a guestbook: data that outlives a lost replica and a redeploy, on a platform with no database. One pull request adds it, with no account and no extra service.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">

@@ -70,7 +70,7 @@ export function IdentityDialog({ store, people, first, onClose }: { store: Store
         onClose()
       }}
       data-lenis-prevent
-      className="rounded-lg m-auto max-h-[92vh] w-[min(480px,calc(100vw-32px))] overflow-auto border border-line bg-surface p-6 text-ink backdrop:bg-[#14121f]/55 sm:p-7"
+      className="rounded-xl m-auto max-h-[92vh] w-[min(480px,calc(100vw-32px))] overflow-auto border border-line bg-surface p-6 text-ink backdrop:bg-[#14121f]/55 sm:p-7"
     >
       <h2 id="id-title" className="font-display text-[1.5rem] font-semibold tracking-[-0.025em]">
         {part === 'move' ? 'Your ID code' : part === 'have' ? 'Use an ID you already have' : first ? 'What should people call you?' : 'Your name and picture'}

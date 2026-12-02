@@ -28,15 +28,15 @@ const TONE = { Static: 'bg-successSoft text-success', Dynamic: 'bg-accentSoft te
 export function Rules() {
   const secrets = Array.from(new Set(SECRET_PATTERNS.map((p) => p.label)))
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <Reveal className="mt-6 max-w-[760px]">
           <span className="eyebrow">The rules</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             What runs on ms.computer — and how Shipyard checks it.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Every check maps to a limit in ms.computer's own deploy guide (<code className="font-mono text-[14px]">mscomputer docs agents</code>).
             Shipyard reads your repo's files and applies plain, citable rules — no AI guessing, so the same repo always gets the same answer.
           </p>

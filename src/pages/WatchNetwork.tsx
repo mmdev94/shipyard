@@ -49,7 +49,7 @@ function Hero({ data }: { data: Loaded }) {
             </>
           )}
         </h2>
-        <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted">
+        <p className="page-lead">
           Shipyard’s probe checks ms.computer sites from GitHub’s servers, in public runs anyone can open. Every result is signed, kept in a public
           repo, and linked from the number it made.
         </p>
@@ -173,7 +173,7 @@ function Trend({ data }: { data: Loaded }) {
       <p className="mt-2 max-w-[62ch] text-muted">
         Typical time to first byte across all sites, hour by hour for 7 days{measured < 24 ? ` — measuring started ${measured === 1 ? 'an hour' : `${measured} hours`} ago, so the line is short for now` : ''}.
       </p>
-      <div className="rounded-lg mt-6 border border-line bg-surface p-4 md:p-6">
+      <div className="rounded-xl mt-6 border border-line bg-surface p-4 md:p-6">
         <LineChart hours={summary.hours} values={values} label="Median time to first byte across all sites, per hour, last 7 days" />
       </div>
     </section>
@@ -279,7 +279,7 @@ export function Network() {
         <h2 className="font-display mt-3 text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold tracking-[-0.03em]">Hear about it when it happens</h2>
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <GetAlerts slug={null} name="ms.computer" />
-          <div className="rounded-lg border border-line bg-surface p-5">
+          <div className="rounded-xl border border-line bg-surface p-5">
             <h3 className="font-display text-lg font-semibold">For one site</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
               Every site has its own alerts — open it from the list above and use <em>Get alerts</em> there. Owners: it’s the easiest way to learn your site is down
@@ -298,7 +298,7 @@ export function Loading({ error }: { error: string }) {
   return (
     <section className="mx-auto max-w-shell px-5 py-24 md:px-8">
       {error ? (
-        <p className="rounded-lg border border-dangerLine bg-dangerSoft p-5 text-badText">{error}</p>
+        <p className="rounded-xl border border-dangerLine bg-dangerSoft p-5 text-badText">{error}</p>
       ) : (
         <>
           <Bone className="h-9 w-2/3 max-w-xl" />

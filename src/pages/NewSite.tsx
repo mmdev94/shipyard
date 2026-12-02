@@ -93,15 +93,15 @@ export function NewSite({ initial }: { initial?: string }) {
   }
 
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[760px]">
           <span className="eyebrow">Templates</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             No project yet? Start one that’s already live.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Pick a starter. Shipyard puts it in a new repo in your GitHub account, wired to deploy — about three minutes
             later it’s on ms.computer, and every push after that updates it.
           </p>
@@ -191,7 +191,7 @@ export function NewSite({ initial }: { initial?: string }) {
           </ol>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-lg border border-line bg-bg2 p-5">
+            <div className="rounded-xl border border-line bg-bg2 p-5">
               <h4 className="font-semibold">What goes in the repo</h4>
               {files ? (
                 <ul className="font-mono mt-3 space-y-1 text-[12.5px] text-ink2">

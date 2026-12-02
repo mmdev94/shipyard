@@ -43,7 +43,7 @@ export function VerifyData({ data }: { data: Loaded }) {
     setBusy(false)
   }
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <h3 className="font-display text-lg font-semibold">Is this data untouched?</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         Your browser hashes the exact file this page is showing and asks GitHub for the probe’s signature on that hash.
@@ -100,7 +100,7 @@ export function BrowserTest({ urls, title = 'Test from your browser' }: { urls: 
   }
   const done = Object.values(res).filter((r): r is BrowserResult => r !== 'busy')
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <h3 className="font-display text-lg font-semibold">{title}</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
         Times {urls.length === 1 ? 'the site' : `all ${urls.length} sites, one by one,`} from where you are, to compare with the probe. Browsers don’t let a page

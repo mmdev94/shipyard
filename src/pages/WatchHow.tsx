@@ -23,8 +23,8 @@ export function How() {
     <div className="mx-auto max-w-[760px] px-5 pb-10 pt-10 md:px-8">
       <a href={href.home} className="text-sm text-muted hover:text-accent">← All sites</a>
       <span className="eyebrow mt-8 flex">How it’s measured</span>
-      <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.035em]">Every number has a receipt.</h1>
-      <p className="mt-5 text-lg leading-relaxed text-muted">
+      <h1 className="page-title">Every number has a receipt.</h1>
+      <p className="page-lead">
         A status page is only worth something if you can check it. Here is exactly what Shipyard’s probe does, where to see it happen, and what it can’t tell you.
       </p>
 

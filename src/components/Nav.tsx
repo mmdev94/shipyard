@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import { Logo } from './Logo'
 import { SessionChip } from './Connect'
 import { useSession } from '../lib/github/client.ts'
@@ -25,7 +26,18 @@ const DOCS: { label: string; note: string; href: string; pages: Page[] }[] = [
 ]
 
 const linkClass = (on: boolean) =>
-  `rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors ${on ? 'bg-bg2 text-ink' : 'text-muted hover:bg-bg2 hover:text-ink'}`
+  `relative rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
+
+/** The highlight behind the current page's link; it slides from one link to the next. */
+function Pill() {
+  return (
+    <motion.span
+      layoutId="nav-pill"
+      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+      className="absolute inset-0 -z-10 rounded-full border border-line bg-surface shadow-card"
+    />
+  )
+}
 
 function DocsMenu({ page }: { page: Page }) {
   const [open, setOpen] = useState(false)
@@ -46,15 +58,16 @@ function DocsMenu({ page }: { page: Page }) {
   return (
     <div ref={box} className="relative">
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className={`${linkClass(on || open)} inline-flex items-center gap-1`}>
+        {on && <Pill />}
         Docs
         <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden>
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
       {open && (
-        <div className="absolute left-1/2 top-full z-50 mt-2 w-[320px] -translate-x-1/2 rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+        <div className="absolute left-1/2 top-full z-50 mt-3 w-[330px] -translate-x-1/2 animate-[pop-in_.16s_ease-out] rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {DOCS.map((d) => (
-            <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`block rounded-lg px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
+            <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
               <span className="block text-[14px] font-medium text-ink">{d.label}</span>
               <span className="block text-[13px] leading-snug text-muted">{d.note}</span>
             </a>
@@ -72,26 +85,30 @@ export function Nav() {
   useEffect(() => setOpen(false), [page])
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-line bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-[60px] max-w-frame items-center gap-6 whitespace-nowrap px-4 sm:px-6 md:px-8">
-        <a href="/" aria-label="Shipyard home" className="shrink-0">
-          <Logo tag />
+    <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex h-16 max-w-frame items-center gap-4 whitespace-nowrap px-4 sm:px-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <a href="/" aria-label="Shipyard home" className="shrink-0 justify-self-start">
+          <Logo />
         </a>
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {MAIN.map((l) => (
-            <a key={l.href} href={l.href} aria-current={l.pages.includes(page) ? 'page' : undefined} className={linkClass(l.pages.includes(page))}>
-              {l.label}
-            </a>
-          ))}
+        <nav aria-label="Main" className="isolate hidden items-center gap-0.5 rounded-full border border-line bg-bg2/70 p-1 lg:flex">
+          {MAIN.map((l) => {
+            const on = l.pages.includes(page)
+            return (
+              <a key={l.href} href={l.href} aria-current={on ? 'page' : undefined} className={linkClass(on)}>
+                {on && <Pill />}
+                {l.label}
+              </a>
+            )
+          })}
           <DocsMenu page={page} />
         </nav>
-        <span className="ml-auto flex shrink-0 items-center gap-3">
+        <span className="ml-auto flex shrink-0 items-center gap-3 justify-self-end">
           <SessionChip />
           {page !== 'home' && (
             <a
               href="/"
               onClick={() => setTimeout(() => document.getElementById('repo')?.focus(), 80)}
-              className="hidden rounded-lg bg-ink px-3.5 py-2 text-[14px] font-medium text-bg transition-opacity hover:opacity-85 sm:inline-block"
+              className="btn-primary hidden px-4 py-2 text-[14px] sm:inline-flex"
             >
               Check a repo
             </a>
@@ -115,7 +132,7 @@ export function Nav() {
         </span>
       </div>
       {open && (
-        <nav id="mobile-menu" aria-label="Menu" className="max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-line bg-bg px-4 pb-5 pt-3 sm:px-6 lg:hidden">
+        <nav id="mobile-menu" aria-label="Menu" className="max-h-[calc(100dvh-64px)] animate-[pop-in_.16s_ease-out] overflow-y-auto border-t border-line bg-bg px-4 pb-5 pt-3 sm:px-6 lg:hidden">
           <div className="mx-auto grid max-w-shell gap-1">
             {MAIN.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className={`rounded-lg px-3 py-2.5 text-[16px] font-medium ${l.pages.includes(page) ? 'bg-bg2 text-ink' : 'text-ink2'}`}>

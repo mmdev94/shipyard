@@ -37,7 +37,7 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
     setBusy(false)
   }
   return (
-    <div className="rounded-lg mt-3 border border-line bg-surface p-4 text-[14px]">
+    <div className="rounded-xl mt-3 border border-line bg-surface p-4 text-[14px]">
       <p className="font-semibold text-ink">{there ? 'This deploy is on the public list' : 'Add this deploy to the public list'}</p>
       <p className="mt-1 text-muted">
         {there ? (

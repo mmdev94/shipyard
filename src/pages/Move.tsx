@@ -34,15 +34,15 @@ export function Move() {
     navigateTo(href.check(ref.owner, ref.repo, ref.branch))
   }
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[780px]">
           <span className="eyebrow">Move my site</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             On GitHub Pages, Netlify or Vercel? Move it in one pull request.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Shipyard reads your host’s settings from the repo, keeps what ms.computer can do, tells you plainly what it can’t,
             and opens one pull request. Merging it deploys the site — your old host keeps running until you switch it off.
           </p>
@@ -70,7 +70,7 @@ export function Move() {
 
         <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
           {HOSTS.map((h) => (
-            <div key={h.name} className="rounded-lg border border-line bg-surface p-5">
+            <div key={h.name} className="rounded-xl border border-line bg-surface p-5">
               <p className="font-display text-xl font-semibold">{h.name}</p>
               <p className="mt-3 text-[13px] uppercase tracking-[0.1em] text-muted">Reads</p>
               <p className="font-mono mt-1 text-[13px] text-ink2">{h.reads}</p>

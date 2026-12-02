@@ -71,7 +71,7 @@ function Proof({ m, onClose }: { m: Message; onClose: () => void }) {
   }, [])
   const holders = check?.heldBy.get(heldKey('posts', m.by, m.key)) ?? []
   return (
-    <div className="rounded-lg mt-2 max-w-[460px] border border-accent/40 bg-accentSoft/40 p-3.5 text-[13.5px] leading-relaxed text-ink2">
+    <div className="rounded-xl mt-2 max-w-[460px] border border-accent/40 bg-accentSoft/40 p-3.5 text-[13.5px] leading-relaxed text-ink2">
       <div className="flex items-start justify-between gap-3">
         <strong className="text-ink">How this message is stored</strong>
         <button type="button" onClick={onClose} aria-label="Close" className="-m-2 grid h-9 w-9 place-items-center text-muted hover:text-ink">✕</button>

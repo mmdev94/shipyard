@@ -40,7 +40,7 @@ const check: Clip = {
             </div>
           )}
           {done && (
-            <div className="rounded-lg absolute left-[176px] top-[230px] w-[560px] border border-ok/40 bg-successSoft p-5" style={appear(t, 4100)}>
+            <div className="rounded-xl absolute left-[176px] top-[230px] w-[560px] border border-ok/40 bg-successSoft p-5" style={appear(t, 4100)}>
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-ok px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white">Ready</span>
                 <span className="font-mono text-[13px] text-muted">{REPO} @ main</span>
@@ -205,7 +205,7 @@ const fix: Clip = {
               <span className="rounded-full bg-[#d99a2b] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white">Almost</span>
               <span className="font-display text-[24px] font-medium tracking-[-0.02em]">Needs one fix first</span>
             </div>
-            <div className="rounded-lg mt-4 border border-dangerLine bg-dangerSoft p-4">
+            <div className="rounded-xl mt-4 border border-dangerLine bg-dangerSoft p-4">
               <div className="flex items-center gap-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-danger" />
                 <span className="font-semibold">A .env file is committed</span>

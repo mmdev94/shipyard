@@ -5,7 +5,7 @@ import { Reveal } from './Reveal'
 function ClipCard({ clip, n }: { clip: Clip; n?: number }) {
   const { box, t } = useClipTime(clip.duration)
   return (
-    <figure ref={box} className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+    <figure ref={box} className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
       <Stage height={536}>{clip.render(t, true)}</Stage>
       <figcaption className="flex items-start gap-3 border-t border-line px-5 py-4">
         {n !== undefined ? (
@@ -28,7 +28,8 @@ export function Guide() {
     <section id="how" className="border-t border-line bg-bg2 px-5 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-shell">
         <Reveal className="max-w-prose">
-          <h2 className="font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-[1.1]">How it works: three steps, then you just push</h2>
+          <span className="eyebrow">How it works</span>
+          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Three steps, then you just push</h2>
           <p className="mt-3 text-[1.05rem] leading-relaxed text-muted">
             You need a GitHub repo with your site in it — or start from a template and Shipyard makes one for you.
           </p>
@@ -43,11 +44,11 @@ export function Guide() {
           <a
             href="/"
             onClick={() => setTimeout(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)}
-            className="rounded-lg bg-accent px-4 py-2.5 text-[15px] font-medium text-white hover:bg-accentHover"
+            className="btn-primary px-4 py-2.5 text-[15px]"
           >
             Check my repo
           </a>
-          <a href="/new" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-[15px] font-medium hover:border-ink/20">
+          <a href="/new" className="btn-secondary px-4 py-2.5 text-[15px]">
             Start from a template
           </a>
         </div>

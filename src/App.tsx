@@ -184,7 +184,7 @@ function useWatch(active: boolean, report: Report | null, checkAgain: () => Prom
 /** While a page's code loads, if that takes more than a blink: the shape of a page, not a word. Same height as a short page, so the footer doesn't jump. */
 export function PageLoading() {
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20" aria-busy="true" aria-label="Loading the page">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14" aria-busy="true" aria-label="Loading the page">
       <div className="mx-auto min-h-[50vh] max-w-shell animate-pulse">
         <div className="h-3 w-24 rounded bg-line/70" />
         <div className="mt-5 h-9 w-2/3 max-w-xl rounded bg-line/70" />
@@ -203,10 +203,10 @@ export function PageLoading() {
 /** A path that isn't a page. */
 export function NotFound() {
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto min-h-[40vh] max-w-shell">
         <p className="font-mono text-sm text-muted">404</p>
-        <h1 className="mt-3 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">There’s no page here.</h1>
+        <h1 className="page-title">There’s no page here.</h1>
         <p className="mt-3 max-w-[60ch] text-muted">The link may be old or mistyped.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href={href.home} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">Check a repo</a>

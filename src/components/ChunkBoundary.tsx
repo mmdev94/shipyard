@@ -48,9 +48,9 @@ export function PageError({ error }: { error: unknown }) {
   }, [chunk])
   const message = String((error as Error)?.message ?? error)
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20" role="alert">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14" role="alert">
       <div className="mx-auto max-w-shell">
-        <h1 className="font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">
+        <h1 className="page-title">
           {chunk ? 'Shipyard was just updated.' : 'This page hit an error.'}
         </h1>
         <p className="mt-3 max-w-[60ch] text-muted">

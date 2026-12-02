@@ -92,7 +92,7 @@ export function ReportDialog() {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Report a problem">
       <button type="button" aria-label="Close" onClick={closeReport} className="absolute inset-0 bg-ink/35" />
-      <div className="rounded-lg relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto border border-line bg-surface p-6 shadow-2xl" data-lenis-prevent>
+      <div className="rounded-xl relative max-h-[92vh] w-full max-w-[560px] overflow-y-auto border border-line bg-surface p-6 shadow-2xl" data-lenis-prevent>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Report a problem</h2>

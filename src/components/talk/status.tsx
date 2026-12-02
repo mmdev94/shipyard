@@ -32,14 +32,14 @@ export function HealthPanel({ st, hours, site, generated }: { st: SiteStatus; ho
   const s = st.s
   if (!s)
     return (
-      <div className="rounded-lg border border-line bg-surface p-4 text-[14.5px] text-muted sm:p-5">
+      <div className="rounded-xl border border-line bg-surface p-4 text-[14.5px] text-muted sm:p-5">
         <p className="font-semibold text-ink">Status: not checked yet</p>
         <p className="mt-1">Shipyard’s probe checks every listed site every 5 minutes from GitHub’s servers. A site someone added is checked from the next run on.</p>
       </div>
     )
   const recent = s.incidents.slice(-3).reverse()
   return (
-    <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+    <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className={`flex items-center gap-2 text-[17px] font-semibold ${l.text}`}>
           <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${l.dot}`} />

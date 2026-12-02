@@ -75,7 +75,7 @@ function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p:
   const s = summary(messages, hidden)
   const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
   return (
-    <article className="rounded-lg group relative flex flex-col overflow-hidden border border-line bg-surface transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
+    <article className="lift group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
       {p.img ? <img src={p.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" /> : <LivePreview url={p.url} title={p.title} />}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
@@ -133,7 +133,7 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
     navigateTo(href.site(site))
   }
   return (
-    <form onSubmit={go} className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+    <form onSubmit={go} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={text}
@@ -172,7 +172,7 @@ function GetListed() {
   const session = useSession()
   const repos = session ? `https://github.com/${session.viewer.login}?tab=repositories` : 'https://github.com'
   return (
-    <div className="rounded-lg border border-accent/40 bg-surface p-6 md:p-7">
+    <div className="rounded-xl border border-accent/40 bg-surface p-6 md:p-7">
       <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Add your repo and deploys</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
         Tag your repo on GitHub and its card shows your code, your latest push and your deploys. Any ms.computer site
@@ -251,15 +251,15 @@ export function Showcase() {
   const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)
 
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[760px]">
           <span className="eyebrow">Showcase</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             See what’s live. Tell them what you think.
           </h1>
-          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Every ms.computer site here has its own page: try the site, react, and talk with whoever’s there. No account. The chat
             is kept on ms.computer itself, with no database.
           </p>
@@ -284,7 +284,7 @@ export function Showcase() {
         </div>
         {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
         {error && (
-          <p className="rounded-lg mt-5 border border-dangerLine bg-dangerSoft p-4 text-[14.5px] text-danger">
+          <p className="rounded-xl mt-5 border border-dangerLine bg-dangerSoft p-4 text-[14.5px] text-danger">
             Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
           </p>
         )}

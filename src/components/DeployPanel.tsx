@@ -95,7 +95,7 @@ export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConf
             Shipyard's GitHub Action deploys Node, Python and Go apps and plain HTML. For {d.frameworkLabel}, build locally and ship
             the output folder with the official CLI:
           </p>
-          <pre className="rounded-lg font-mono mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[13px] leading-relaxed text-[#d9d4ff]">
+          <pre className="rounded-xl font-mono mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[13px] leading-relaxed text-[#d9d4ff]">
 {`curl -fsSL https://get.ms.computer/install.sh | sh
 cd ${d.outputDir || 'public'}
 mscomputer plan --write && mscomputer build --static && mscomputer deploy --name ${cfg.appName}`}
@@ -221,7 +221,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
               </button>
             </div>
             {showYaml && (
-              <pre className="rounded-lg font-mono max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[12.5px] leading-relaxed text-[#d9d4ff]" data-lenis-prevent>
+              <pre className="rounded-xl font-mono max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[12.5px] leading-relaxed text-[#d9d4ff]" data-lenis-prevent>
                 {yaml}
               </pre>
             )}
@@ -241,7 +241,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
                 Open the tracker →
               </a>
             </div>
-            <div className="rounded-lg mt-2 border border-line bg-surface p-4">
+            <div className="rounded-xl mt-2 border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-ink">README badge</span>
                 <CopyButton text={badgeMarkdown(owner, repo)} label="Copy markdown" />

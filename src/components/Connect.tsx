@@ -60,7 +60,7 @@ export function ConnectGitHub({ owner, title = 'Connect GitHub to deploy in one 
   }
 
   return (
-    <div className="rounded-lg border border-accent/40 bg-surface p-5 md:p-6">
+    <div className="rounded-xl border border-accent/40 bg-surface p-5 md:p-6">
       <h4 className="font-display text-[1.25rem] font-semibold tracking-[-0.02em]">{title}</h4>
       {!compact && (
         <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-muted">

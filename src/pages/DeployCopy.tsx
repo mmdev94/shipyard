@@ -107,15 +107,15 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
   }
 
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[780px]">
           <span className="eyebrow">Deploy to Ms. Computer</span>
-          <h1 className="font-display mt-4 text-[clamp(2.1rem,4.8vw,3.6rem)] font-medium leading-[1.03] tracking-[-0.035em]">
+          <h1 className="page-title">
             Get your own copy of <span className="text-accent">{repo}</span>, live on ms.computer.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Shipyard copies <span className="font-mono text-[0.9em] text-ink2">{title}</span> into a new repo in your GitHub
             account, wired to deploy — a few minutes later it has its own address, and every push you make updates it.
             Everything runs in your browser.
@@ -123,14 +123,14 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
         </div>
 
         {error && (
-          <div className="rounded-lg mt-10 max-w-[780px] border border-dangerLine bg-dangerSoft p-5 text-danger">
+          <div className="rounded-xl mt-10 max-w-[780px] border border-dangerLine bg-dangerSoft p-5 text-danger">
             {error} <ReportLink preset={{ error, details: [`Source: ${title}`] }} className="text-danger" />
           </div>
         )}
         {!error && !source && <PanelSkeleton label={`Reading ${title} from GitHub and checking it`} className="mt-10" />}
 
         {source && !deployable && (
-          <div className="rounded-lg mt-10 max-w-[780px] border border-line bg-bg2 p-6">
+          <div className="rounded-xl mt-10 max-w-[780px] border border-line bg-bg2 p-6">
             <h2 className="text-xl font-semibold">This project can’t be deployed in one go yet.</h2>
             <p className="mt-2 text-muted">
               {v === 'unsupported'
@@ -205,7 +205,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
             </ol>
 
             <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <div className="rounded-lg border border-line bg-surface p-5">
+              <div className="rounded-xl border border-line bg-surface p-5">
                 <div className="flex items-center gap-3">
                   <img src={source.meta.owner.avatar_url} alt="" className="h-9 w-9 rounded-full border border-line" />
                   <div className="min-w-0">
@@ -222,7 +222,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
                   <a href={href.check(source.meta.owner.login, source.meta.name)} className="text-accent underline underline-offset-2">full check</a>
                 </p>
               </div>
-              <div className="rounded-lg border border-line bg-bg2 p-5 text-[13.5px]">
+              <div className="rounded-xl border border-line bg-bg2 p-5 text-[13.5px]">
                 <h4 className="font-semibold">What’s copied</h4>
                 <p className="mt-2 text-muted">
                   {source.plan.files.length} files ({mb(source.plan.bytes)}) at commit{' '}

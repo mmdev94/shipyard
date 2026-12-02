@@ -83,7 +83,7 @@ export function FixIt({
     )
   }
   return (
-    <div className="rounded-lg space-y-3 border border-accent/40 bg-surface p-4">
+    <div className="rounded-xl space-y-3 border border-accent/40 bg-surface p-4">
       {showHeader && (
         <div>
           <p className="font-semibold text-ink">{fix.title}</p>

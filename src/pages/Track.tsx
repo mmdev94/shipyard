@@ -78,7 +78,7 @@ function FullLog({ owner, repo, jobId }: { owner: string; repo: string; jobId: n
         if (el) el.scrollTop = el.scrollHeight
       }}
       data-lenis-prevent
-      className="rounded-lg font-mono max-h-[520px] overflow-auto whitespace-pre-wrap border border-darkline bg-dark p-5 text-[12px] leading-relaxed text-[#d9d4ff]"
+      className="rounded-xl font-mono max-h-[520px] overflow-auto whitespace-pre-wrap border border-darkline bg-dark p-5 text-[12px] leading-relaxed text-[#d9d4ff]"
     >
       {log}
     </pre>
@@ -182,13 +182,13 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
   const notices = state?.annotations.filter((a) => a.annotation_level !== 'failure' && a.title !== 'Live on ms.computer') ?? []
 
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="eyebrow">Deploy tracker</span>
-            <h1 className="font-display mt-4 text-[clamp(2rem,4.6vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.035em]">
+            <h1 className="page-title">
               {owner}/<span className="text-accent">{repo}</span>
             </h1>
           </div>
@@ -204,7 +204,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
         {phase === 'loading' && <RowsSkeleton label="Reading the latest run from GitHub" rows={5} className="mt-12" />}
 
         {phase === 'missing' && (
-          <div className="rounded-lg mt-12 border border-line bg-bg2 p-8">
+          <div className="rounded-xl mt-12 border border-line bg-bg2 p-8">
             <h2 className="text-xl font-semibold">No Shipyard workflow here yet.</h2>
             <p className="mt-2 text-muted">
               This repo has no <code className="font-mono text-[13px]">.github/workflows/ms-computer.yml</code> — or it's private and
@@ -216,7 +216,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
           </div>
         )}
 
-        {phase === 'error' && <p className="rounded-lg mt-12 border border-dangerLine bg-dangerSoft p-5 text-danger">{error}</p>}
+        {phase === 'error' && <p className="rounded-xl mt-12 border border-dangerLine bg-dangerSoft p-5 text-danger">{error}</p>}
 
         {phase === 'ready' && state && (
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -257,7 +257,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
                   </ol>
                 </div>
               ) : (
-                <div className="rounded-lg border border-line bg-bg2 p-6 text-muted">The workflow is in place but hasn't run yet. Push a commit to start it.</div>
+                <div className="rounded-xl border border-line bg-bg2 p-6 text-muted">The workflow is in place but hasn't run yet. Push a commit to start it.</div>
               )}
 
               {/* live but not recorded: GitHub's API failed at the last step */}
@@ -343,7 +343,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
               {error && <p className="mt-3 text-sm text-warn">{error}</p>}
               {state.liveUrl && state.liveId && <AddDeploy key={state.liveId} owner={owner} repo={repo} id={state.liveId} />}
               {state.liveUrl && (
-                <a href={href.showcase} className="rounded-lg mt-3 block border border-line bg-surface p-4 text-[14px] text-ink2 hover:border-accent">
+                <a href={href.showcase} className="rounded-xl mt-3 block border border-line bg-surface p-4 text-[14px] text-ink2 hover:border-accent">
                   <span className="font-semibold text-ink">Show it in the showcase →</span>
                   <span className="mt-1 block text-muted">Add one GitHub topic and it’s listed with a live preview.</span>
                 </a>

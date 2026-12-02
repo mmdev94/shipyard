@@ -32,7 +32,7 @@ function SignIn() {
     setBusy(false)
   }
   return (
-    <form onSubmit={go} className="rounded-lg max-w-[520px] border border-line bg-surface p-6">
+    <form onSubmit={go} className="rounded-xl max-w-[520px] border border-line bg-surface p-6">
       <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Sign in as a moderator</h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-muted">For the site’s team. The code is checked in this browser against the moderator keys the site lists, and kept in this tab only: reloading signs you out.</p>
       <label htmlFor="mod-code" className="mt-4 block text-[14px] font-semibold">Moderator code</label>
@@ -234,7 +234,7 @@ export function Moderate() {
     <section className="px-6 py-12 md:px-14 md:py-16">
       <div className="mx-auto max-w-shell">
         <BackLink />
-        <h1 className="font-display mt-5 text-[clamp(2rem,4.5vw,3rem)] font-medium tracking-[-0.035em]">Chat admin</h1>
+        <h1 className="page-title">Chat admin</h1>
         <p className="mt-2 max-w-[64ch] text-[16px] leading-relaxed text-muted">
           For the site’s team: every site’s chat, its people and its history in one place. A moderator code is apart from any chat name, so a name never makes anyone a moderator. What’s
           removed is removed for everyone, for good.

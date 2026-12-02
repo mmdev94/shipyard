@@ -170,7 +170,7 @@ export function SiteRoom({ site, message }: { site: string; message?: string }) 
         {mod && <p className="rounded-lg mt-3 border border-success/40 bg-successSoft px-4 py-2 text-[14px]">Moderating with key <span className="font-mono">#{mod.id.slice(0, 5)}</span>: messages have <strong>Remove for everyone</strong>. <a href={href.moderate} className="font-semibold text-accent underline underline-offset-2">Moderation</a></p>}
         <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="min-w-0 max-w-[68ch]">
-            <h1 className="font-display text-[clamp(1.8rem,4vw,2.7rem)] font-medium leading-[1.05] tracking-[-0.035em]">{place.title}</h1>
+            <h1 className="page-title">{place.title}</h1>
             <p className="mt-1.5 text-[15.5px] leading-relaxed text-muted">
               {place.author && <>by <strong className="text-ink2">{place.author}</strong>. </>}
               {place.desc ?? (added.some((r) => r.key === site) ? 'Shared by someone in the community.' : 'A site on ms.computer.')}

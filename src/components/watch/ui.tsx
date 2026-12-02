@@ -39,7 +39,7 @@ export function ServedBy({ upstream, up }: { upstream: string | null | undefined
 
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'good' | 'bad' }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <p className="text-[13px] font-semibold text-muted">{label}</p>
       <p className={`font-display tabular mt-1 text-[2rem] font-semibold leading-tight tracking-[-0.02em] ${tone === 'bad' ? 'text-badText' : 'text-ink'}`}>{value}</p>
       {note && <p className="mt-1 text-[13px] leading-snug text-muted">{note}</p>}

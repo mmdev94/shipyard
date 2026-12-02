@@ -30,7 +30,7 @@ export function StoreLive() {
 
   if (store === undefined) return <CardsSkeleton label="Asking this site’s replicas" />
   if (store === null)
-    return <p className="rounded-lg border border-line bg-bg2 p-5 text-muted">This copy of Shipyard is served without storage, so there’s nothing to check here.</p>
+    return <p className="rounded-xl border border-line bg-bg2 p-5 text-muted">This copy of Shipyard is served without storage, so there’s nothing to check here.</p>
   const facts: [string, string][] = check
     ? [
         [`${check.signed} / ${check.entries}`, `entries carry a valid signature, checked in your browser just now${check.bad ? `; ${check.bad} don’t, and every page ignores them` : ''}`],
@@ -40,10 +40,10 @@ export function StoreLive() {
       ]
     : []
   return (
-    <div className="rounded-lg border border-line bg-bg2 p-4 sm:p-6">
+    <div className="rounded-xl border border-line bg-bg2 p-4 sm:p-6">
       <ul className="grid gap-3 sm:grid-cols-3">
         {(check?.replicas ?? []).map((r) => (
-          <li key={r.id} className="rounded-lg border border-line bg-surface p-4">
+          <li key={r.id} className="rounded-xl border border-line bg-surface p-4">
             <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
               <span aria-hidden className="h-2 w-2 rounded-full bg-success" /> Replica <code className="font-mono font-normal">{r.id.slice(0, 6)}</code>
             </span>

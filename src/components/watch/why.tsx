@@ -11,7 +11,7 @@ import { Bone, LinesSkeleton } from '../Skeleton'
 
 function Tile({ n, label, value, note, children }: { n: number; label: string; value: ReactNode; note: ReactNode; children?: ReactNode }) {
   return (
-    <div className="rounded-lg flex flex-col border border-line bg-surface p-5">
+    <div className="rounded-xl flex flex-col border border-line bg-surface p-5">
       <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
         {String(n).padStart(2, '0')} · {label}
       </span>
@@ -204,8 +204,8 @@ export function WhyMsComputer({ data }: { data: Loaded }) {
     <section className="border-b border-line bg-bg2">
       <div className="mx-auto max-w-shell px-5 pb-12 pt-14 md:px-8 md:pt-20">
         <span className="eyebrow">Why ms.computer</span>
-        <h1 className="font-display mt-4 max-w-[20ch] text-[clamp(2.4rem,6vw,4.2rem)] font-semibold leading-[1.0] tracking-[-0.04em]">Measured, not claimed.</h1>
-        <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted">
+        <h1 className="page-title max-w-[20ch]">Measured, not claimed.</h1>
+        <p className="page-lead">
           What it’s like to put a site on ms.computer, in numbers taken from real deploys and real checks. Every number links to the raw, signed data — and the{' '}
           <a href={DATA_TREE} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">data branch</a> keeps every past measurement.
         </p>

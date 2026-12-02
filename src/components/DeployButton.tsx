@@ -11,7 +11,7 @@ import { CopyButton } from './CopyButton'
 export function DeployButtonBox({ owner, repo }: { owner: string; repo: string }) {
   const md = buttonMarkdown(SITE, owner, repo)
   return (
-    <div className="rounded-lg mt-2 border border-accent/40 bg-surface p-4">
+    <div className="rounded-xl mt-2 border border-accent/40 bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm font-semibold text-ink">
           “Deploy to Ms. Computer” button <span className="font-normal text-muted">— let anyone run their own copy</span>

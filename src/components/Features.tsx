@@ -48,15 +48,16 @@ export function Features() {
     <section id="features" className="px-5 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-shell">
         <Reveal className="max-w-prose">
-          <h2 className="font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-[1.1]">Everything from first check to the thousandth push</h2>
+          <span className="eyebrow">What it does</span>
+          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Everything from first check to the thousandth push</h2>
           <p className="mt-3 text-[1.02rem] leading-relaxed text-muted">
             No account. Checks run in your browser; deploys run in your own GitHub Actions.
           </p>
         </Reveal>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((t) => (
-            <a key={t.title} href={t.link[1]} className="group flex flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-ink/20">
-              <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-bg2 text-ink2">
+            <a key={t.title} href={t.link[1]} className="lift group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-accent/20 bg-accentSoft text-accentText transition-colors group-hover:bg-accent group-hover:text-white">
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d={t.icon} />
                 </svg>

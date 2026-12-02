@@ -36,7 +36,7 @@ export function SitePage({ slug }: { slug: string }) {
         <div className="mx-auto max-w-shell px-5 pb-10 pt-10 md:px-8">
           <a href={href.home} className="text-sm text-muted hover:text-accent">← All sites</a>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-semibold leading-none tracking-[-0.035em]">{s.name}</h1>
+            <h1 className="page-title">{s.name}</h1>
             <StatusPill status={status} className="text-[15px]" />
           </div>
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
@@ -66,7 +66,7 @@ export function SitePage({ slug }: { slug: string }) {
 
       <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
         <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">7 days, hour by hour</h2>
-        <div className="rounded-lg mt-4 border border-line bg-surface p-4 md:p-6">
+        <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
           <HourBars hours={summary.hours} h={s.h} height={40} />
         </div>
       </section>
@@ -74,11 +74,11 @@ export function SitePage({ slug }: { slug: string }) {
       <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
         <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Response time</h2>
         <p className="mt-1 text-muted">Median time to first byte of each hour’s good answers, from GitHub’s servers.</p>
-        <div className="rounded-lg mt-4 border border-line bg-surface p-4 md:p-6">
+        <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
           <LineChart hours={summary.hours} values={s.h.map((h) => h?.[2] ?? null)} label={`${s.name}: median time to first byte per hour, last 7 days`} />
         </div>
         {last?.up && last.ttfb != null && (
-          <div className="rounded-lg mt-4 border border-line bg-surface p-4 md:p-6">
+          <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
             <p className="text-[14px] font-semibold text-ink">Where the time went in the last check ({secs(last.ttfb)})</p>
             <p className="mb-3 text-[13px] text-muted">The first three depend on the distance between GitHub and Cloudflare{last.colo ? ` (${last.colo})` : ''}; the last is ms.computer and its miners at work.</p>
             <Phases dns={last.dns} connect={last.connect} tls={last.tls} ttfb={last.ttfb} />
@@ -143,7 +143,7 @@ export function SitePage({ slug }: { slug: string }) {
 
       <section className="mx-auto grid max-w-shell gap-4 px-5 pt-4 md:px-8 lg:grid-cols-2">
         <BrowserTest urls={[{ url: s.url, name: s.name }]} title="Test it from your browser" />
-        <div className="rounded-lg border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-5">
           <h3 className="font-display text-lg font-semibold">Uptime badge for your README</h3>
           <p className="mt-1 text-[14px] text-muted">Updated with every check. It links back here.</p>
           <img src={badge} alt={`${s.name} uptime badge`} className="mt-3 h-5" />

@@ -24,7 +24,7 @@ export function RepairRecord({ owner, repo, depId: known, logUrl, onStarted }: {
     }
   }
   return (
-    <div className="rounded-lg border border-warn/40 bg-warnSoft p-5">
+    <div className="rounded-xl border border-warn/40 bg-warnSoft p-5">
       <p className="font-semibold text-warnText">The site is live, but this deploy wasn’t recorded</p>
       <p className="mt-1.5 text-[14px] leading-relaxed text-ink2">
         GitHub’s API failed for a moment while saving which deployment went live. The next update needs it to replace the

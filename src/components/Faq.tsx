@@ -47,7 +47,8 @@ export function Faq() {
     <section id="faq" className="border-t border-line px-5 py-16 md:px-8 md:py-24">
       <div className="mx-auto max-w-3xl">
         <Reveal className="mb-8">
-          <h2 className="font-display text-[clamp(1.7rem,3.4vw,2.4rem)] font-semibold leading-[1.1]">Questions</h2>
+          <span className="eyebrow">FAQ</span>
+          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Questions, answered</h2>
         </Reveal>
         <Reveal className="border-t border-line">
           {QA.map((item) => <Item key={item.q} {...item} />)}

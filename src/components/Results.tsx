@@ -200,7 +200,7 @@ export function Results({
           {fixes
             .filter((x) => !x.findingId)
             .map((x) => (
-              <div key={x.id} className="rounded-lg border border-accent/40 bg-accentSoft/40 p-5">
+              <div key={x.id} className="rounded-xl border border-accent/40 bg-accentSoft/40 p-5">
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">Shipyard can fix this</span>
                 <p className="mt-2 font-semibold text-ink">{x.title}</p>
                 <p className="mt-1 mb-4 text-[14px] text-muted">{x.summary}</p>
@@ -224,7 +224,7 @@ export function Results({
 
         {/* detection — editable, feeds the workflow */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-lg border border-line bg-bg2 p-5">
+          <div className="rounded-xl border border-line bg-bg2 p-5">
             <div className="flex items-baseline justify-between">
               <h3 className="font-semibold">What Shipyard found</h3>
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-accent">{d.mode}</span>
