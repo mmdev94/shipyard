@@ -109,7 +109,8 @@ export async function takeSnapshot(site, { app, modes, backup = null, base = '/_
       if ([404, 421, 503].includes(e.status) || e instanceof SyntaxError) gone.push(e.status ?? 200)
     }
     if (!ids.size && i >= 11 && (gone.length === i + 1 || i >= 17)) break
-    if (i > 2) await sleep(pause)
+    // A moment of 503 (a blip on ms.computer) isn't "not running": keep asking for about half a minute.
+    if (i > 2) await sleep(ids.size || !gone.length ? pause : pause * 8)
   }
   if (!ids.size) {
     if (others) throw new Error(`the running app calls its store “${String(others).slice(0, 40)}”, but store.config.json says “${app}”. Keep the name, or the data can’t come along`)
