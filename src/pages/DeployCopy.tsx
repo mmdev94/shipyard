@@ -9,7 +9,7 @@ import { useSession } from '../lib/github/client.ts'
 import { copyConfig, copyFiles, planCopy, type CopyPlan, type SourceEntry } from '../lib/github/copy.ts'
 import { createFromTemplate, createSteps } from '../lib/github/create.ts'
 import type { Step } from '../lib/github/deploy.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 import { SITE_NAME } from '../lib/templates.ts'
 import { WORKFLOW_PATH } from '../lib/setup.ts'
 import { publicGet } from '../lib/track.ts'
@@ -102,7 +102,7 @@ export function DeployCopy({ owner, repo }: { owner: string; repo: string }) {
       setSteps,
     )
     setState(res.ok ? 'ok' : 'error')
-    if (res.ok) setTimeout(() => (window.location.hash = href.track(session.viewer.login, name)), 1500)
+    if (res.ok) setTimeout(() => navigateTo(href.track(session.viewer.login, name)), 1500)
   }
 
   return (

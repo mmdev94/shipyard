@@ -1,10 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { checkSnapshot, GitHubError, parseRepoInput, type Report, type RepoSnapshot } from './lib/checker/index.ts'
 import { diffFindings, type Recheck } from './lib/recheck.ts'
 import { fetchSnapshot, headCommit, needsConnect } from './lib/checker/github.ts'
 import { useSession } from './lib/github/client.ts'
-import { useLenis } from './lib/useLenis'
-import { useRoute } from './lib/route'
+import { Outlet, useRouterState } from '@tanstack/react-router'
+import { href, useRoute } from './lib/route'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { RecheckBar } from './components/Recheck'
@@ -29,24 +29,8 @@ if (typeof window !== 'undefined')
     if (reloadForNewVersion()) e.preventDefault()
   })
 
-// pages and the results panel load on demand: the home page doesn't need them
+// the results panel loads on demand: the home page doesn't need it until a check is done
 const Results = lazy(() => import('./components/Results').then((m) => ({ default: m.Results })))
-const Track = lazy(() => import('./pages/Track').then((m) => ({ default: m.Track })))
-const DeployCopy = lazy(() => import('./pages/DeployCopy').then((m) => ({ default: m.DeployCopy })))
-const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules })))
-const NewSite = lazy(() => import('./pages/NewSite').then((m) => ({ default: m.NewSite })))
-const Sites = lazy(() => import('./pages/Sites').then((m) => ({ default: m.Sites })))
-const Showcase = lazy(() => import('./pages/Showcase').then((m) => ({ default: m.Showcase })))
-const SiteRoom = lazy(() => import('./pages/SiteRoom').then((m) => ({ default: m.SiteRoom })))
-const Moderate = lazy(() => import('./pages/Moderate').then((m) => ({ default: m.Moderate })))
-const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.Roadmap })))
-const WatchNetwork = lazy(() => import('./pages/WatchNetwork').then((m) => ({ default: m.Network })))
-const WatchSite = lazy(() => import('./pages/WatchSite').then((m) => ({ default: m.SitePage })))
-const WatchHow = lazy(() => import('./pages/WatchHow').then((m) => ({ default: m.How })))
-const Storage = lazy(() => import('./pages/Storage').then((m) => ({ default: m.Storage })))
-const Move = lazy(() => import('./pages/Move').then((m) => ({ default: m.Move })))
-const ClipStage = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.ClipStage })))
-const OgCard = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.OgCard })))
 
 const FRAME = 'relative mx-auto max-w-frame overflow-x-clip border-x border-line bg-white'
 const STACK = `${FRAME} [&>section:not(:last-child)]:border-b [&>section]:border-line`
@@ -200,15 +184,74 @@ function useWatch(active: boolean, report: Report | null, checkAgain: () => Prom
   return { state, resume, connected: Boolean(session) }
 }
 
-/** While a page's code loads — usually a blink. Same height as a short page, so the footer doesn't jump. */
-function PageLoading() {
+/** While a page's code loads, if that takes more than a blink: the shape of a page, not a word. Same height as a short page, so the footer doesn't jump. */
+export function PageLoading() {
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20" aria-busy="true">
-      <div className="mx-auto min-h-[50vh] max-w-shell">
-        <p className="text-sm text-muted">Loading…</p>
+    <section className="px-6 py-14 md:px-14 md:py-20" aria-busy="true" aria-label="Loading the page">
+      <div className="mx-auto min-h-[50vh] max-w-shell animate-pulse">
+        <div className="h-3 w-24 rounded bg-line/70" />
+        <div className="mt-5 h-9 w-2/3 max-w-xl rounded bg-line/70" />
+        <div className="mt-4 h-4 w-full max-w-2xl rounded bg-line/50" />
+        <div className="mt-2 h-4 w-5/6 max-w-xl rounded bg-line/50" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-36 rounded border border-line bg-bg2" />
+          ))}
+        </div>
       </div>
     </section>
   )
+}
+
+/** A path that isn't a page. */
+export function NotFound() {
+  return (
+    <section className="px-6 py-14 md:px-14 md:py-20">
+      <div className="mx-auto min-h-[40vh] max-w-shell">
+        <p className="font-mono text-sm text-muted">404</p>
+        <h1 className="mt-3 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">There’s no page here.</h1>
+        <p className="mt-3 max-w-[60ch] text-muted">The link may be old or mistyped.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href={href.home} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">Check a repo</a>
+          <a href={href.showcase} className="border border-line px-5 py-3 font-semibold hover:border-ink/30">Showcase</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** A thin bar along the top while the next page is on its way (only if it takes a moment). */
+function Progress() {
+  const busy = useRouterState({ select: (s) => s.status === 'pending' })
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!busy) return void setShown(false)
+    const t = setTimeout(() => setShown(true), 120)
+    return () => clearTimeout(t)
+  }, [busy])
+  return (
+    <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2px] overflow-hidden transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`}>
+      <div className="h-full w-1/3 animate-[route-progress_1.1s_ease-in-out_infinite] bg-accent" />
+    </div>
+  )
+}
+
+/** "/proof/how#gaps": scroll to that section once the page has rendered (it may still be loading). */
+function useSectionScroll() {
+  const at = useRouterState({ select: (s) => `${s.location.pathname}${s.location.hash ? `#${s.location.hash}` : ''}` })
+  useEffect(() => {
+    const id = at.split('#')[1]
+    if (!id) return
+    let tries = 0
+    let t: ReturnType<typeof setTimeout>
+    const look = () => {
+      const el = document.getElementById(decodeURIComponent(id))
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      else if (tries++ < 20) t = setTimeout(look, 100)
+    }
+    t = setTimeout(look, 60)
+    return () => clearTimeout(t)
+  }, [at])
 }
 
 function errorText(e: unknown): string {
@@ -288,55 +331,26 @@ function Home({ repo }: { repo?: string }) {
   )
 }
 
-export default function App() {
-  useLenis()
+/** The frame around every page: banner, navigation, the page, the closing panel. */
+export function Shell({ children }: { children?: ReactNode }) {
   const route = useRoute()
-  useEffect(() => {
-    if (route.page !== 'home' || !route.repo) window.scrollTo(0, 0)
-  }, [route])
-  // "#/proof/how?gaps" — scroll to that section once the page has rendered
-  useEffect(() => {
-    const on = () => {
-      const section = window.location.hash.split('?')[1]
-      if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 120)
-    }
-    on()
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-
-  // bare pages for exporting the guide clips and the link-preview image
-  if (route.page === 'clip') return <Suspense fallback={null}><ClipStage id={route.id} /></Suspense>
-  if (route.page === 'og') return <Suspense fallback={null}><OgCard /></Suspense>
+  useSectionScroll()
 
   return (
     <>
+      <Progress />
       <ChannelBanner />
       <Nav />
       <ActivityDrawer />
       <ReportDialog />
       {/* on a site's page it would sit on the chat; the page has its own link */}
       {route.page !== 'site' && <ReportButton />}
-      {route.page === 'home' && <Home repo={route.repo} />}
-      {route.page !== 'home' && (
+      {route.page === 'home' && !children ? (
+        <Home repo={route.repo} />
+      ) : (
         <div className={STACK}>
           <ChunkBoundary key={route.page}>
-          <Suspense fallback={<PageLoading />}>
-          {route.page === 'track' && <Track owner={route.owner} repo={route.repo} />}
-          {route.page === 'deploy' && <DeployCopy key={`${route.owner}/${route.repo}`} owner={route.owner} repo={route.repo} />}
-          {route.page === 'rules' && <Rules />}
-          {route.page === 'new' && <NewSite initial={route.template} />}
-          {route.page === 'sites' && <Sites />}
-          {route.page === 'showcase' && <Showcase />}
-          {route.page === 'site' && <SiteRoom key={route.site} site={route.site} message={route.message} />}
-          {route.page === 'moderate' && <Moderate />}
-          {route.page === 'roadmap' && <Roadmap />}
-          {route.page === 'move' && <Move />}
-          {route.page === 'store' && <Storage />}
-          {route.page === 'proof' && <WatchNetwork />}
-          {route.page === 'proof-site' && <WatchSite slug={route.slug} />}
-          {route.page === 'proof-how' && <WatchHow />}
-          </Suspense>
+            <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
           </ChunkBoundary>
           <ConversionPanel />
         </div>

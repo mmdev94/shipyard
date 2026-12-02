@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BackLink } from '../components/BackLink'
 import { parseRepoInput } from '../lib/checker/index.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 
 const HOSTS = [
   { name: 'Netlify', reads: 'netlify.toml, _redirects, _headers', keeps: 'build command, publish folder, Node version, redirects, headers' },
@@ -31,7 +31,7 @@ export function Move() {
       setError('That doesn’t look like a GitHub repo — try owner/repo or a github.com link.')
       return
     }
-    window.location.hash = href.check(ref.owner, ref.repo, ref.branch)
+    navigateTo(href.check(ref.owner, ref.repo, ref.branch))
   }
   return (
     <section className="px-6 py-14 md:px-14 md:py-20">

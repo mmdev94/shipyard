@@ -3,7 +3,7 @@
 //   node scripts/moderator-code.mjs
 //
 // Prints two lines. The code is secret: keep it in a password manager and sign
-// in with it at #/moderate. The public key goes into store.config.json under
+// in with it at /moderate. The public key goes into store.config.json under
 // "admins" (one per moderator); it works after the next deploy.
 import { webcrypto } from 'node:crypto'
 

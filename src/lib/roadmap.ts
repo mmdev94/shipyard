@@ -27,21 +27,21 @@ export const SHIPPED: Shipped[] = [
     title: 'Repo checker, auto-deploy workflow, tracker',
     detail: 'Paste a public repo: a rule-based check in the browser says whether it runs on ms.computer and why, scans for leaked keys, and writes the GitHub Action that deploys every push. The tracker follows each run step by step.',
     commits: ['b0d39b8', '3d49b7a'],
-    link: '#/',
+    link: '/',
   },
   {
     date: '2026-11-24',
     title: 'One-click deploy, templates, My sites',
     detail: 'Connect GitHub with a short-lived token held in the tab only, and Shipyard commits the workflow for you. Start from a template that’s live in about 3 minutes. Every site you deploy in one dashboard.',
     commits: ['1277696'],
-    link: '#/new',
+    link: '/new',
   },
   {
     date: '2026-11-25',
     title: 'Trust you can check',
     detail: 'The setup token deletes itself after the first deploy, every call made with your token is listed in plain words, a terminal mode keeps tokens off the page entirely, and every build is signed — “Verify this page” checks the files you’re running.',
     commits: ['d4ed71b'],
-    link: '#/',
+    link: '/',
   },
   {
     date: '2026-11-25',
@@ -54,7 +54,7 @@ export const SHIPPED: Shipped[] = [
     title: 'Showcase',
     detail: 'Every repo tagged ms-computer on GitHub, with its live site running in the card. No sign-up: one topic and you’re listed.',
     commits: ['0e8ac4e', '1c8f885'],
-    link: '#/showcase',
+    link: '/showcase',
   },
   {
     date: '2026-11-25',
@@ -79,7 +79,7 @@ export const SHIPPED: Shipped[] = [
     title: 'Link preview and a 30-second guide',
     detail: 'Sharing the link shows a preview card, and the home page walks first-timers through it in four short looping clips — check, auto-deploy, push, fix.',
     commits: ['5755bcf'],
-    link: '#/',
+    link: '/',
   },
   {
     date: '2026-11-26',
@@ -98,7 +98,7 @@ export const SHIPPED: Shipped[] = [
     title: '“Deploy to Ms. Computer” button',
     detail: 'A button any author can paste into a README. A click copies the public repo into the visitor’s own GitHub account and deploys it to their own address — workflows and .env files are never copied.',
     commits: ['322b257'],
-    link: '#/deploy/mmdev94/shipyard-test',
+    link: '/deploy/mmdev94/shipyard-test',
   },
   {
     date: '2026-11-27',
@@ -111,7 +111,7 @@ export const SHIPPED: Shipped[] = [
     title: 'Move my site',
     detail: 'Repos set up for GitHub Pages, Netlify or Vercel get a move plan — build settings kept, every change and gap spelled out — and one pull request that switches them. “Exact rules” keeps redirects, rewrites and headers by serving the site with Caddy.',
     commits: ['f14a504'],
-    link: '#/move',
+    link: '/move',
   },
   {
     date: '2026-11-27',
@@ -140,16 +140,16 @@ export const SHIPPED: Shipped[] = [
   {
     date: '2026-11-28',
     title: 'Why ms.computer — measured, not claimed',
-    detail: 'Watchtower joins Shipyard as #/proof: push-to-live times from real deploys, uptime and speed of every ms.computer site checked every 5 minutes, the same page side by side with GitHub Pages, and what it costs — every number signed and linked to its raw data, limits stated.',
+    detail: 'Watchtower joins Shipyard as /proof: push-to-live times from real deploys, uptime and speed of every ms.computer site checked every 5 minutes, the same page side by side with GitHub Pages, and what it costs — every number signed and linked to its raw data, limits stated.',
     commits: ['eab504a', '27a3e58', 'c4910db'],
-    link: '#/proof',
+    link: '/proof',
   },
   {
     date: '2026-11-30',
     title: 'Storage for ms.computer apps',
     detail: 'ms.computer has no database, so Shipyard Store keeps an app’s data in its three replicas and its visitors’ browsers: signed entries, live updates, replicas refilled by visitors, and a deploy that carries everything into the new version. One pull request adds it, and Shipyard keeps its own data in it.',
     commits: ['415f6b5', '38cb1bb'],
-    link: '#/storage',
+    link: '/storage',
   },
 ]
 

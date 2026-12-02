@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react'
+import { Component, useEffect, type ReactNode } from 'react'
 import { ReportLink } from './Report'
 
 // Every deploy replaces the site's files, so a tab opened before a deploy can
@@ -36,25 +36,33 @@ export class ChunkBoundary extends Component<{ children: ReactNode }, { error: u
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-    const chunk = isChunkError(error)
-    const message = String((error as Error)?.message ?? error)
-    return (
-      <section className="px-6 py-14 md:px-14 md:py-20" role="alert">
-        <div className="mx-auto max-w-shell">
-          <h1 className="font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">
-            {chunk ? 'Shipyard was just updated.' : 'This page hit an error.'}
-          </h1>
-          <p className="mt-3 max-w-[60ch] text-muted">
-            {chunk ? 'A new version went live while this tab was open. Reload to get it.' : 'Reloading usually helps. If it keeps happening, please report it.'}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={() => window.location.reload()} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
-              Reload
-            </button>
-            {!chunk && <ReportLink preset={{ error: message.slice(0, 300) }} />}
-          </div>
-        </div>
-      </section>
-    )
+    return <PageError error={error} />
   }
+}
+
+/** A page that failed: a deploy replaced its code (reload once), or a real error. */
+export function PageError({ error }: { error: unknown }) {
+  const chunk = isChunkError(error)
+  useEffect(() => {
+    if (chunk) reloadForNewVersion()
+  }, [chunk])
+  const message = String((error as Error)?.message ?? error)
+  return (
+    <section className="px-6 py-14 md:px-14 md:py-20" role="alert">
+      <div className="mx-auto max-w-shell">
+        <h1 className="font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium tracking-[-0.03em]">
+          {chunk ? 'Shipyard was just updated.' : 'This page hit an error.'}
+        </h1>
+        <p className="mt-3 max-w-[60ch] text-muted">
+          {chunk ? 'A new version went live while this tab was open. Reload to get it.' : 'Reloading usually helps. If it keeps happening, please report it.'}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="button" onClick={() => window.location.reload()} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
+            Reload
+          </button>
+          {!chunk && <ReportLink preset={{ error: message.slice(0, 300) }} />}
+        </div>
+      </div>
+    </section>
+  )
 }

@@ -149,7 +149,7 @@ const push: Clip = {
             {t > 2700 && <p className="text-white/50">&nbsp;&nbsp; 9b0a1c3..4f1c2e9 main → main</p>}
           </div>
         </Window>
-        <Window url="shipyard-h0413.ms.computer/#/track/you/my-site" style={{ left: 420, top: 16, width: 516, height: 504 }}>
+        <Window url="shipyard-h0413.ms.computer/track/you/my-site" style={{ left: 420, top: 16, width: 516, height: 504 }}>
           <div className="p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">Deploy tracker</p>
             <p className="font-display mt-1 text-[24px] font-medium tracking-[-0.02em]">

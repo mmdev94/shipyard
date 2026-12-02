@@ -4,7 +4,7 @@ import { timeFromBrowser } from '../../lib/watch/browser'
 import { percentile } from '../../lib/watch/model'
 import { href } from '../../lib/watch/route'
 
-// "Why ms.computer": four proofs at the top of #/proof. Every number comes
+// "Why ms.computer": four proofs at the top of /proof. Every number comes
 // from a signed file in the probe's data branch, and each tile links to the
 // raw evidence behind it.
 

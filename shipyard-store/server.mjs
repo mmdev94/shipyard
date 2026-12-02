@@ -24,7 +24,7 @@ const MB = 1024 * 1024
 export function readConfig(path = join(process.cwd(), 'store.config.json')) {
   const raw = JSON.parse(readFileSync(path, 'utf8'))
   const collections = Object.fromEntries(Object.entries(raw.collections ?? {}).map(([c, m]) => [c, typeof m === 'string' ? { mode: m } : m]))
-  return { app: raw.app, collections, admins: raw.admins ?? [] }
+  return { app: raw.app, collections, admins: raw.admins ?? [], singlePage: raw.singlePage === true }
 }
 
 export function createStore(config) {

@@ -289,6 +289,26 @@ test('a static site is served like ms.computer does, with the store beside it', 
   assert.deepEqual(await get('/..%2f..%2fetc/passwd'), [404, 'nope'])
 })
 
+test('a single-page app: its own paths are the app, files and other requests are not', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-'))
+  writeFileSync(join(dir, 'index.html'), 'app')
+  writeFileSync(join(dir, '404.html'), 'nope')
+  writeFileSync(join(dir, 'og.png'), 'png')
+  const server = createServer(staticSite(dir, { singlePage: true }))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  open.servers.push(server)
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const get = async (p: string, accept = 'text/html,application/xhtml+xml,*/*;q=0.8') => {
+    const r = await fetch(url + p, { headers: { accept } })
+    return [r.status, await r.text()]
+  }
+  assert.deepEqual(await get('/site/dead-drop-x1234'), [200, 'app'])
+  assert.deepEqual(await get('/check/vercel/next.js'), [200, 'app'])
+  assert.deepEqual(await get('/og.png'), [200, 'png'])
+  assert.deepEqual(await get('/assets/gone.js', '*/*'), [404, 'nope'])
+  assert.deepEqual(await get('/.env'), [404, 'nope'])
+})
+
 test('text is sent compressed, once made; the content is the same', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'site-'))
   const text = 'export const x = 1\n'.repeat(2000)

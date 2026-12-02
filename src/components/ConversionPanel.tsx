@@ -13,7 +13,7 @@ export function ConversionPanel() {
             Your next push could be live on ms.computer.
           </h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href="#/" onClick={() => setTimeout(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)} className="rounded-none border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-[#7d4ff0]">
+            <a href="/" onClick={() => setTimeout(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)} className="rounded-none border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-[#7d4ff0]">
               Check your repo →
             </a>
             <a href="https://ms.computer" target="_blank" rel="noopener" className="rounded-none border border-white/20 px-6 py-3.5 font-semibold text-white transition-colors hover:border-white/40">
@@ -30,9 +30,9 @@ export function ConversionPanel() {
           <div className="flex gap-6 text-sm text-muted">
             <a className="transition-colors hover:text-accent" href="https://ms.computer" target="_blank" rel="noopener">ms.computer</a>
             <a className="transition-colors hover:text-accent" href={`https://github.com/${__REPO__}`} target="_blank" rel="noopener">Source</a>
-            <a className="transition-colors hover:text-accent" href="#/roadmap">Roadmap</a>
+            <a className="transition-colors hover:text-accent" href="/roadmap">Roadmap</a>
             <button type="button" className="transition-colors hover:text-accent" onClick={() => openReport()}>Report a problem</button>
-            <a className="transition-colors hover:text-accent" href="#/rules">Rules</a>
+            <a className="transition-colors hover:text-accent" href="/rules">Rules</a>
             <a className="transition-colors hover:text-accent" href="https://discord.gg/52fa9qHFfJ" target="_blank" rel="noopener">Discord</a>
             <a className="transition-colors hover:text-accent" href="https://x.com/ms_computer" target="_blank" rel="noopener">X</a>
           </div>

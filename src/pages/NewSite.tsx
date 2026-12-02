@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '../lib/github/client.ts'
 import { createFromTemplate, createSteps } from '../lib/github/create.ts'
 import type { Step } from '../lib/github/deploy.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 import { fillTemplate, SITE_NAME, TEMPLATES, type Template } from '../lib/templates.ts'
 import { generateWorkflow, normalizeAppName } from '../lib/workflow.ts'
 import { ConnectGitHub } from '../components/Connect'
@@ -88,7 +88,7 @@ export function NewSite({ initial }: { initial?: string }) {
       setSteps,
     )
     setState(res.ok ? 'ok' : 'error')
-    if (res.ok) setTimeout(() => (window.location.hash = href.track(session.viewer.login, name)), 1500)
+    if (res.ok) setTimeout(() => navigateTo(href.track(session.viewer.login, name)), 1500)
   }
 
   return (

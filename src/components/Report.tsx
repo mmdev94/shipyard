@@ -58,7 +58,7 @@ export function ReportDialog() {
     () =>
       open
         ? collectContext({
-            hash: window.location.hash,
+            hash: window.location.pathname + window.location.hash,
             commit: __COMMIT__,
             builtAt: __BUILT_AT__,
             ua: navigator.userAgent,

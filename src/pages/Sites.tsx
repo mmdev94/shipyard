@@ -2,7 +2,7 @@ import { BackLink } from '../components/BackLink'
 import { useCallback, useEffect, useState } from 'react'
 import { explain, useSession } from '../lib/github/client.ts'
 import { canUpdateInPlace, dispatch, hasActions, setPreviews, loadSites, needsUpdate, updateWorkflow, type Site } from '../lib/github/sites.ts'
-import { href, parseRoute } from '../lib/route'
+import { currentRoute, href, navigateTo } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { ConnectGitHub } from '../components/Connect'
 
@@ -38,7 +38,7 @@ function SiteCard({ site, token }: { site: Site; token: string }) {
     try {
       await fn()
       // unless they've moved on to another page meanwhile
-      if (parseRoute(window.location.hash).page === 'sites') window.location.hash = href.track(site.owner, site.repo)
+      if (currentRoute().page === 'sites') navigateTo(href.track(site.owner, site.repo))
       else setBusy(null)
     } catch (e) {
       setMsg({ ok: false, text: explain(e, 'do that (it needs the Actions and Contents permissions)') })

@@ -16,7 +16,7 @@ const CARD = 2500 // title / end card length
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
 
   // 1. link-preview image
-  await page.goto(base + '#/og')
+  await page.goto(new URL('/og', base).href)
   await page.waitForTimeout(1500) // fonts
   await page.locator('#stage').screenshot({ path: path.join(out, 'og.png') })
   console.log('og.png')
@@ -24,7 +24,7 @@ const CARD = 2500 // title / end card length
   // 2. clip frames
   await page.setViewportSize({ width: 960, height: 600 })
   for (const id of CLIPS) {
-    await page.goto(base + `#/clip/${id}`)
+    await page.goto(new URL(`/clip/${id}`, base).href)
     await page.waitForFunction(() => window.__clip)
     await page.waitForTimeout(800)
     const duration = id === 'title' || id === 'end' ? CARD : await page.evaluate(() => window.__clip.duration)

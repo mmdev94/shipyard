@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
+import { useRouterState } from '@tanstack/react-router'
 import { placeOf } from './directory.ts'
 import { isRef, isSite } from './talk.ts'
 
-// Hash routes need no server rewrites:
-//   #/                      home (checker)
-//   #/check/owner/repo      home with that repo checked
-//   #/track/owner/repo      live deploy status
-//   #/rules                 what runs on ms.computer
-//   #/new[/template]        start a new site from a template
-//   #/sites                 dashboard of your deployed repos (needs a token)
-//   #/showcase              ms.computer sites listed with the ms-computer topic
-//   #/site/name-x1234[/m/ref]  a site's own page: the site, its chat and reactions
-//   #/move                  move a site from GitHub Pages, Netlify or Vercel
-//   #/storage               data for ms.computer apps: how Shipyard Store works
-//   #/proof[/site/x|/how]   why ms.computer, measured: speed, uptime, side by side (from Watchtower)
-//   #/deploy/owner/repo     "Deploy to Ms. Computer" button: copy a repo and deploy it
+// Clean paths, routed by TanStack Router (src/router.tsx). Old "#/…" links
+// are turned into these before the router starts (fromHash).
+//   /                       home (checker)
+//   /check/owner/repo       home with that repo checked
+//   /track/owner/repo       live deploy status
+//   /rules                  what runs on ms.computer
+//   /new[/template]         start a new site from a template
+//   /sites                  dashboard of your deployed repos (needs a token)
+//   /showcase               ms.computer sites listed with the ms-computer topic
+//   /site/name-x1234[/m/ref]  a site's own page: the site, its chat and reactions
+//   /move                   move a site from GitHub Pages, Netlify or Vercel
+//   /storage                data for ms.computer apps: how Shipyard Store works
+//   /proof[/site/x|/how]    why ms.computer, measured: speed, uptime, side by side (from Watchtower)
+//   /deploy/owner/repo      "Deploy to Ms. Computer" button: copy a repo and deploy it
+// A section of a page is the URL's own fragment: /proof/how#gaps.
 export type Route =
   | { page: 'home'; repo?: string }
   | { page: 'track'; owner: string; repo: string }
@@ -36,9 +39,9 @@ export type Route =
 
 const SEG = /^[A-Za-z0-9_.-]+$/
 
-export function parseRoute(hash: string): Route {
-  // "?section" after a page scrolls to that section; it isn't part of the route
-  const parts = hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent)
+/** The page for a path ("/site/x"); also takes an old "#/site/x?section" link. */
+export function parseRoute(path: string): Route {
+  const parts = path.replace(/^#/, '').split(/[?#]/)[0].split('/').filter(Boolean).map(safeDecode)
   if (parts[0] === 'rules') return { page: 'rules' }
   if (parts[0] === 'new') return { page: 'new', template: parts[1] }
   if (parts[0] === 'sites') return { page: 'sites' }
@@ -65,25 +68,71 @@ export function parseRoute(hash: string): Route {
   return { page: 'home' }
 }
 
+function safeDecode(s: string) {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+
+/**
+ * An old hash link ("#/proof/how?gaps") as a clean path ("/proof/how#gaps"),
+ * or null if the hash isn't one. Links like these are already out there: in
+ * Discord posts, READMEs ("Deploy to Ms. Computer") and deploy summaries.
+ */
+export function fromHash(hash: string): string | null {
+  if (!hash.startsWith('#/')) return null
+  const [path, section] = hash.slice(1).split('?')
+  return `${path || '/'}${section ? `#${section}` : ''}`
+}
+
 // The pages the visitor walked through, so "back" can return to where they
 // came from (My sites, a check, a template) instead of always the home page.
-// Registered at load, before React's listener, so it's current on render.
-const trail: string[] = [normalize(window.location.hash)]
-function normalize(hash: string) {
-  return hash.startsWith('#/') ? hash : '#/'
-}
-window.addEventListener('hashchange', () => {
-  const next = normalize(window.location.hash)
-  if (next === trail[trail.length - 1]) return
-  if (next === trail[trail.length - 2]) trail.pop() // browser back
-  else trail.push(next)
+const trail: string[] = []
+function walked(path: string, action: string) {
+  if (path === trail[trail.length - 1]) return
+  if (action === 'BACK' || (action !== 'PUSH' && path === trail[trail.length - 2])) trail.pop()
+  else if (action === 'REPLACE') trail[trail.length - 1] = path
+  else trail.push(path)
   if (trail.length > 50) trail.shift()
-})
+}
+
+// The router, once it's made: links and code outside React navigate through it.
+type Nav = {
+  navigate: (o: { href: string; replace?: boolean }) => Promise<void>
+  history: { subscribe: (f: (a: { location: { pathname: string }; action: { type: string } }) => void) => () => void }
+}
+let nav: Nav | null = null
+export function attachRouter(r: Nav) {
+  nav = r
+  trail.splice(0, trail.length, window.location.pathname)
+  r.history.subscribe(({ location, action }) => walked(location.pathname, action.type))
+}
+
+/** Goes to an in-app path ("/track/a/b"). */
+export function navigateTo(path: string, opts: { replace?: boolean } = {}) {
+  if (nav) void nav.navigate({ href: path, replace: opts.replace })
+  else window.location.assign(path)
+}
+
+// First parts of every path the app answers; anything else (files, /_store/…) isn't a page.
+const PAGES = new Set(['', 'check', 'track', 'deploy', 'rules', 'new', 'sites', 'showcase', 'site', 'roadmap', 'move', 'storage', 'moderate', 'proof', 'clip', 'og'])
+
+/** Whether a same-site path is one of the app's pages (and not a file like /og.png). */
+export function isAppPath(path: string): boolean {
+  return PAGES.has(path.split('/')[1] ?? '')
+}
+
+/** The page the visitor is on now (for code outside React). */
+export function currentRoute(): Route {
+  return parseRoute(window.location.pathname)
+}
 
 /** The in-app page before this one, if the visitor came from one. */
-export function previousPage(): { hash: string; route: Route } | null {
-  const hash = trail[trail.length - 2]
-  return hash ? { hash, route: parseRoute(hash) } : null
+export function previousPage(): { path: string; route: Route } | null {
+  const path = trail[trail.length - 2]
+  return path ? { path, route: parseRoute(path) } : null
 }
 
 export function backLabel(r: Route): string {
@@ -125,29 +174,24 @@ export function backLabel(r: Route): string {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.hash))
-  useEffect(() => {
-    const on = () => setRoute(parseRoute(window.location.hash))
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-  return route
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  return useMemo(() => parseRoute(path), [path])
 }
 
 export const href = {
-  home: '#/',
+  home: '/',
   check: (owner: string, repo: string, branch?: string) =>
-    `#/check/${owner}/${repo}${branch ? `/tree/${branch.split('/').map(encodeURIComponent).join('/')}` : ''}`,
-  track: (owner: string, repo: string) => `#/track/${owner}/${repo}`,
-  deploy: (owner: string, repo: string) => `#/deploy/${owner}/${repo}`,
-  rules: '#/rules',
-  newSite: (template?: string) => `#/new${template ? `/${template}` : ''}`,
-  sites: '#/sites',
-  showcase: '#/showcase',
-  site: (site: string, message?: string) => `#/site/${site}${message ? `/m/${message}` : ''}`,
-  roadmap: '#/roadmap',
-  move: '#/move',
-  store: '#/storage',
-  moderate: '#/moderate',
-  proof: '#/proof',
+    `/check/${owner}/${repo}${branch ? `/tree/${branch.split('/').map(encodeURIComponent).join('/')}` : ''}`,
+  track: (owner: string, repo: string) => `/track/${owner}/${repo}`,
+  deploy: (owner: string, repo: string) => `/deploy/${owner}/${repo}`,
+  rules: '/rules',
+  newSite: (template?: string) => `/new${template ? `/${template}` : ''}`,
+  sites: '/sites',
+  showcase: '/showcase',
+  site: (site: string, message?: string) => `/site/${site}${message ? `/m/${message}` : ''}`,
+  roadmap: '/roadmap',
+  move: '/move',
+  store: '/storage',
+  moderate: '/moderate',
+  proof: '/proof',
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSession } from '../lib/github/client.ts'
 import { initialSteps, oneClickDeploy, type Step } from '../lib/github/deploy.ts'
 import { ReportLink } from './Report'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 
 const ICON: Record<Step['state'], string> = { todo: '', doing: '', done: '✓', skip: '–', error: '✕' }
 
@@ -39,7 +39,7 @@ export function OneClick({ owner, repo, branch, yaml, disabled }: { owner: strin
     setSteps(initialSteps())
     const res = await oneClickDeploy({ owner, repo, branch, yaml, token: session.token }, setSteps)
     setState(res.ok ? 'ok' : 'error')
-    if (res.ok) setTimeout(() => (window.location.hash = href.track(owner, repo)), 1200)
+    if (res.ok) setTimeout(() => navigateTo(href.track(owner, repo)), 1200)
   }
 
   return (

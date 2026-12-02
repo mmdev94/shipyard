@@ -96,3 +96,4 @@
   /* the brand ticker is content, not decoration — keep it scrolling */
   .marquee { animation: marquee 9s linear infinite !important; }
 }
+@keyframes route-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }

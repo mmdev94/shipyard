@@ -3,30 +3,18 @@ import { Logo } from './Logo'
 import { SessionChip } from './Connect'
 import { useSession } from '../lib/github/client.ts'
 import { setActivityOpen } from '../lib/github/activity.ts'
-import { parseRoute } from '../lib/route'
 
 const LINKS = [
-  { label: 'How it works', href: '#/', section: 'story' },
-  { label: 'Templates', href: '#/new' },
-  { label: 'Showcase', href: '#/showcase' },
-  { label: 'Storage', href: '#/storage' },
-  { label: 'Proof', href: '#/proof' },
-  { label: 'My sites', href: '#/sites' },
-  { label: 'Roadmap', href: '#/roadmap' },
-  { label: 'Rules', href: '#/rules' },
-  { label: 'FAQ', href: '#/', section: 'faq' },
+  { label: 'How it works', href: '/#story' },
+  { label: 'Templates', href: '/new' },
+  { label: 'Showcase', href: '/showcase' },
+  { label: 'Storage', href: '/storage' },
+  { label: 'Proof', href: '/proof' },
+  { label: 'My sites', href: '/sites' },
+  { label: 'Roadmap', href: '/roadmap' },
+  { label: 'Rules', href: '/rules' },
+  { label: 'FAQ', href: '/#faq' },
 ]
-
-// Hash routes own the URL fragment, so in-page links scroll instead of navigating.
-function go(e: React.MouseEvent, l: (typeof LINKS)[number]) {
-  if (!l.section) return
-  e.preventDefault()
-  const scroll = () => document.getElementById(l.section!)?.scrollIntoView({ behavior: 'smooth' })
-  if (parseRoute(window.location.hash).page !== 'home') {
-    window.location.hash = '#/'
-    setTimeout(scroll, 80)
-  } else scroll()
-}
 
 /** Room left between the logo, the links and the buttons on the right. */
 const MIN_GAP = 28
@@ -86,7 +74,7 @@ export function Nav() {
       }`}
     >
       <div ref={row} className="relative mx-auto flex max-w-frame items-center justify-between gap-4 whitespace-nowrap px-4 py-3.5 sm:px-6 md:px-8">
-        <a href="#/" aria-label="Shipyard home" data-nav-logo className="shrink-0"><Logo tag /></a>
+        <a href="/" aria-label="Shipyard home" data-nav-logo className="shrink-0"><Logo tag /></a>
         {/* always laid out — when it doesn't fit, invisibly in a clipped box — so its width can be measured */}
         <div className={fits ? 'contents' : 'pointer-events-none invisible absolute inset-0 overflow-hidden'} aria-hidden={!fits}>
         <nav
@@ -94,7 +82,7 @@ export function Nav() {
           className="flex w-max items-center gap-6 lg:gap-7"
         >
           {LINKS.map((l) => (
-            <a key={l.label} href={l.href} onClick={(e) => go(e, l)} tabIndex={fits ? undefined : -1} className="text-[15px] font-medium text-ink2 transition-colors hover:text-accent">
+            <a key={l.label} href={l.href} tabIndex={fits ? undefined : -1} className="text-[15px] font-medium text-ink2 transition-colors hover:text-accent">
               {l.label}
             </a>
           ))}
@@ -103,7 +91,7 @@ export function Nav() {
         <span data-nav-right className="flex shrink-0 items-center gap-3 md:gap-4">
         <SessionChip />
         <a
-          href="#/"
+          href="/"
           onClick={() => setTimeout(() => document.getElementById('repo')?.focus(), 60)}
           className="hidden rounded-none border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#7d4ff0] sm:inline-block md:px-5"
         >
@@ -128,16 +116,13 @@ export function Nav() {
               <a
                 key={l.label}
                 href={l.href}
-                onClick={(e) => {
-                  setOpen(false)
-                  go(e, l)
-                }}
+                onClick={() => setOpen(false)}
                 className="px-2 py-2.5 text-[15px] font-medium text-ink2 hover:text-accent"
               >
                 {l.label}
               </a>
             ))}
-            <a href="#/" onClick={() => { setOpen(false); setTimeout(() => document.getElementById('repo')?.focus(), 60) }} className="px-2 py-2.5 text-[15px] font-semibold text-accent sm:hidden">
+            <a href="/" onClick={() => { setOpen(false); setTimeout(() => document.getElementById('repo')?.focus(), 60) }} className="px-2 py-2.5 text-[15px] font-semibold text-accent sm:hidden">
               Check a repo →
             </a>
           </div>

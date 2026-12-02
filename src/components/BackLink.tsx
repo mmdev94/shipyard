@@ -10,7 +10,7 @@ export function BackLink() {
     window.history.back()
   }
   return (
-    <a href={prev?.hash ?? href.home} onClick={onClick} className="text-sm text-muted hover:text-accent">
+    <a href={prev?.path ?? href.home} onClick={onClick} className="text-sm text-muted hover:text-accent">
       ← {prev ? backLabel(prev.route) : 'Shipyard'}
     </a>
   )

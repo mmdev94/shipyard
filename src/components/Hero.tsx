@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { parseRepoInput } from '../lib/checker/index.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 import { Reveal } from './Reveal'
 
 // Real public repos that show each verdict — handy for a first look.
@@ -26,8 +26,8 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
     setError('')
     const next = href.check(ref.owner, ref.repo, ref.branch)
     // same repo again: the address doesn't change, so ask the checker directly
-    if (next === window.location.hash) window.dispatchEvent(new Event('shipyard:recheck'))
-    else window.location.hash = next
+    if (next === window.location.pathname) window.dispatchEvent(new Event('shipyard:recheck'))
+    else navigateTo(next)
   }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -94,13 +94,13 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
           </div>
           <p className="mt-7 text-[15px] text-muted">
             No project yet?{' '}
-            <a href="#/new" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
+            <a href="/new" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
               Start from a template — live in about 3 minutes →
             </a>
           </p>
           <p className="mt-2 text-[15px] text-muted">
             On GitHub Pages, Netlify or Vercel?{' '}
-            <a href="#/move" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
+            <a href="/move" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
               Move it in one pull request →
             </a>
           </p>

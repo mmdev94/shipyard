@@ -44,13 +44,13 @@ export function Guide() {
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
           <a
-            href="#/"
+            href="/"
             onClick={() => setTimeout(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)}
             className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]"
           >
             Check my repo →
           </a>
-          <a href="#/new" className="border border-line bg-white px-5 py-3 font-semibold hover:border-ink/30">
+          <a href="/new" className="border border-line bg-white px-5 py-3 font-semibold hover:border-ink/30">
             I don’t have one — start from a template
           </a>
         </div>

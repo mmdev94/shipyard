@@ -5,7 +5,7 @@ import { DeployList } from '../components/DeployList'
 import { useRows, useStore, type Store } from '../lib/deploys.ts'
 import { directory, type Place } from '../lib/directory.ts'
 import { useSession } from '../lib/github/client.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { displayName, loadShowcase, TOPIC, type Listing } from '../lib/showcase'
 import { label, personOf, siteFrom, summary, type Message, type Person, type Reaction } from '../lib/talk.ts'
@@ -130,7 +130,7 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
     if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
     if (!has(site)) await store.put('sites', site, 1).catch(() => {})
     keepDraft(site, idea)
-    location.hash = href.site(site).slice(1)
+    navigateTo(href.site(site))
   }
   return (
     <form onSubmit={go} className="border border-line bg-white p-4 sm:p-5">

@@ -24,7 +24,7 @@ export function Gallery() {
             </p>
           </div>
           <a
-            href="#/showcase"
+            href="/showcase"
             className="shrink-0 rounded-full bg-dark px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2a2c34]"
           >
             Open the showcase →

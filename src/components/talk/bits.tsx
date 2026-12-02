@@ -112,8 +112,8 @@ export function Popover({ onClose, className = '', children }: { onClose: () => 
 }
 
 /** Copies, or hands the link to the phone's share sheet. */
-export async function share(title: string, hash: string): Promise<'shared' | 'copied' | 'failed'> {
-  const url = `${location.origin}${location.pathname}${hash}`
+export async function share(title: string, path: string): Promise<'shared' | 'copied' | 'failed'> {
+  const url = `${location.origin}${path}`
   const phone = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches
   try {
     if (phone) {

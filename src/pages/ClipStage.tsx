@@ -1,8 +1,8 @@
 // Bare pages for exporting media from the same components the site plays:
-//   #/clip/<id>  one guide clip at 960×600; the recorder calls
+//   /clip/<id>  one guide clip at 960×600; the recorder calls
 //                window.__clip.set(ms) for each frame
-//   #/clip/title, #/clip/end   title and end cards for the ad
-//   #/og         the 1200×630 link-preview image
+//   /clip/title, /clip/end   title and end cards for the ad
+//   /og         the 1200×630 link-preview image
 import { useEffect, useState } from 'react'
 import { CLIPS } from '../components/clips/clips'
 import { Check, H, W } from '../components/clips/kit'

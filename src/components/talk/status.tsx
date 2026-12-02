@@ -46,7 +46,7 @@ export function HealthPanel({ st, hours, site, generated }: { st: SiteStatus; ho
           {l.word}
           {s.last && <span className="text-[13.5px] font-normal text-muted">{st.health === 'down' && s.last.status ? `answered ${s.last.status} · ` : ''}checked {ago(s.last.at, generated ? Date.parse(generated) : undefined)}</span>}
         </p>
-        <a href={`#/proof/site/${site}`} className="text-[14px] font-semibold text-accent hover:underline">Every check →</a>
+        <a href={`/proof/site/${site}`} className="text-[14px] font-semibold text-accent hover:underline">Every check →</a>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[14px] sm:grid-cols-4">
         {[

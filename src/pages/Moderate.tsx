@@ -227,7 +227,7 @@ function Queue({ mod }: { mod: Moderator }) {
   )
 }
 
-/** #/moderate — not linked anywhere; for the site's team. */
+/** /moderate — not linked anywhere; for the site's team. */
 export function Moderate() {
   const mod = useModerator()
   return (
