@@ -1,14 +1,12 @@
+import './oldLinks'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
 import './index.css'
-import { fromHash } from './lib/route'
+// a plain import, so the browser fetches the router and the frame with the page
+// (an `await import()` here made them wait for this file first)
+import { router, routeLinks } from './router'
 
-// an old "#/site/x" link (Discord posts, README buttons, deploy summaries): the same page at its clean address
-const old = fromHash(window.location.hash)
-if (old) window.history.replaceState(window.history.state, '', old)
-
-const { router, routeLinks } = await import('./router')
 routeLinks()
 
 createRoot(document.getElementById('root')!).render(
