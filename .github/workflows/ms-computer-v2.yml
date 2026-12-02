@@ -300,8 +300,7 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         env:
           GH_TOKEN: ${{ github.token }}
-          # one-off: the live deployment from a run that was cancelled before it could record it
-          REPLACE_DEPLOYMENT: ${{ inputs.replace_deployment || 'dep_706f201e7148c6ff2b2625e01dbe8553' }}
+          REPLACE_DEPLOYMENT: ${{ inputs.replace_deployment }}
         run: |
           set +e -uo pipefail
           annotate() {
