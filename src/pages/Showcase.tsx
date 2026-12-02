@@ -1,12 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { DeployList } from '../components/DeployList'
-import { SITES } from '../components/Gallery'
+import { useRows, useStore, type Store } from '../lib/deploys.ts'
+import { directory, type Place } from '../lib/directory.ts'
 import { useSession } from '../lib/github/client.ts'
 import { href } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { displayName, loadShowcase, TOPIC, type Listing } from '../lib/showcase'
+import { label, personOf, siteFrom, summary, type Message, type Person, type Reaction } from '../lib/talk.ts'
+import { useRead, useTalk } from '../lib/useTalk.ts'
+import { keepDraft } from '../lib/draft.ts'
+import { statusIndex, statusOfSite, type SiteStatus } from '../lib/siteStatus.ts'
+import { useSummary } from '../lib/watch/data'
+import { HealthLine } from '../components/talk/status'
 
 function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -63,48 +70,101 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   )
 }
 
-function ListingCard({ l }: { l: Listing }) {
-  const name = displayName(l.repo)
+function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
+  const l = p.listing
+  const s = summary(messages, hidden)
+  const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
   return (
-    <article className="group flex flex-col overflow-hidden border border-line bg-white transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
-      {l.url ? (
-        <a href={l.url} target="_blank" rel="noopener" aria-label={`Open ${name}`}>
-          <LivePreview url={l.url} title={name} />
-        </a>
-      ) : (
-        <div className="grid aspect-[16/10] place-items-center border-b border-line bg-bg2 px-6 text-center text-sm text-muted">
-          {l.unchecked
-            ? 'Couldn’t ask GitHub for its address: GitHub’s hourly limit for its API is used up (GitHub’s rule, not ms.computer’s). Try again later, or connect GitHub.'
-            : 'No ms.computer address found yet — set it as the repo’s Website.'}
-        </div>
-      )}
+    <article className="group relative flex flex-col overflow-hidden border border-line bg-white transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
+      {p.img ? <img src={p.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" /> : <LivePreview url={p.url} title={p.title} />}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[1.2rem] font-medium capitalize leading-snug">
-            {l.url ? (
-              <a href={l.url} target="_blank" rel="noopener" className="hover:text-accent">{name}</a>
-            ) : (
-              name
-            )}
+          <h3 className="font-display text-[1.25rem] font-semibold leading-snug tracking-[-0.02em]">
+            {/* the whole card is the link; the links inside sit above it */}
+            <a href={href.site(p.site)} className="after:absolute after:inset-0 after:content-[''] group-hover:text-accent">{p.title}</a>
           </h3>
-          {l.viaShipyard && (
-            <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-accent2">
-              auto-deploys
-            </span>
+          {l?.viaShipyard && (
+            <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[11px] font-bold tracking-normal text-accent2">auto-deploys</span>
           )}
         </div>
-        {l.description && <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-muted">{l.description}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 text-[12.5px] text-muted">
-          <img src={l.avatar} alt="" className="h-5 w-5 rounded-full border border-line" loading="lazy" />
-          <a href={l.repoUrl} target="_blank" rel="noopener" className="font-mono hover:text-accent">{l.owner}/{l.repo}</a>
-          {l.stars > 0 && <span>★ {l.stars}</span>}
-          <span>updated {ago(l.pushedAt)}</span>
-          {l.viaShipyard && (
-            <a href={href.track(l.owner, l.repo)} className="ml-auto font-semibold text-accent hover:underline">deploys →</a>
-          )}
+        <div className="mt-1.5"><HealthLine st={st} /></div>
+        {p.desc && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted">{p.desc}</p>}
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+          {p.author && <span>by {p.author}</span>}
+          {p.added && <span>{p.addedByMe ? (st.seenUp ? 'shared by you' : 'shared by you · listed once it’s seen live') : 'shared by a visitor'}</span>}
+          {l && <span>updated {ago(l.pushedAt)}</span>}
+          {l && <a href={l.repoUrl} target="_blank" rel="noopener" className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">code ↗</a>}
+          {l?.viaShipyard && <a href={href.track(l.owner, l.repo)} className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">deploys</a>}
+          <a href={p.url} target="_blank" rel="noopener" className="relative z-10 ml-auto inline-flex min-h-[28px] items-center font-semibold text-accent hover:underline">open ↗</a>
+        </p>
+        <div className="mt-auto pt-4">
+          <div className="border-t border-line pt-3">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+              {reactions.map((r) => (
+                <span key={r.emoji} className="tabular-nums text-ink2">{r.emoji} {r.by.length}</span>
+              ))}
+              <span className="font-semibold text-ink">{s.messages ? `${s.messages} message${s.messages === 1 ? '' : 's'}` : 'Start the chat'}</span>
+              {unread > 0 && <span className="rounded-full bg-accent px-2 py-px text-[12px] font-semibold text-white">{unread} new</span>}
+            </p>
+            {s.last && (
+              <p className="mt-1 truncate text-[13.5px] text-muted">
+                <strong className="font-semibold text-ink2">{label(personOf(people, s.last.by))}</strong> {s.last.text.replace(/\s+/g, ' ')}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </article>
+  )
+}
+
+/** Anyone can add an ms.computer site, with an idea for its chat. It's listed for everyone once the probe has seen it live. */
+function AddSite({ store, known: has }: { store: Store; known: (site: string) => boolean }) {
+  const [text, setText] = useState('')
+  const [idea, setIdea] = useState('')
+  const [error, setError] = useState('')
+  const [open, setOpen] = useState(false)
+  const go = async (e: FormEvent) => {
+    e.preventDefault()
+    const site = siteFrom(text)
+    if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
+    if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+    keepDraft(site, idea)
+    location.hash = href.site(site).slice(1)
+  }
+  return (
+    <form onSubmit={go} className="border border-line bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError('')
+          }}
+          onFocus={() => setOpen(true)}
+          placeholder="Share a site: my-site-a1234.ms.computer"
+          aria-label="An ms.computer address to share"
+          autoCapitalize="off"
+          spellCheck={false}
+          className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+        />
+        <button type="submit" disabled={!text.trim()} className="min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
+      </div>
+      {open && (
+        <textarea
+          value={idea}
+          onChange={(e) => setIdea(e.target.value)}
+          rows={2}
+          maxLength={2000}
+          placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
+          aria-label="Your idea for the site’s chat"
+          className="mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
+        />
+      )}
+      <p className={`mt-2 text-[13.5px] ${error ? 'text-[#b3302a]' : 'text-muted'}`} role={error ? 'alert' : undefined}>
+        {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
+      </p>
+    </form>
   )
 }
 
@@ -113,10 +173,10 @@ function GetListed() {
   const repos = session ? `https://github.com/${session.viewer.login}?tab=repositories` : 'https://github.com'
   return (
     <div className="border border-accent/40 bg-white p-6 md:p-7">
-      <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Get your site listed</h2>
+      <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Add your repo and deploys</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
-        No sign-up and no form — the list is GitHub’s own search for one topic. Any ms.computer site counts, deployed with
-        Shipyard or not.
+        Tag your repo on GitHub and its card shows your code, your latest push and your deploys. Any ms.computer site
+        counts, deployed with Shipyard or not.
       </p>
       <ol className="mt-5 space-y-4 text-[15px] text-ink2">
         <li className="flex gap-3">
@@ -151,10 +211,20 @@ function GetListed() {
   )
 }
 
+type Sort = 'talk' | 'new' | 'name'
+
 export function Showcase() {
   const [listings, setListings] = useState<Listing[] | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<Sort>('talk')
+  const store = useStore()
+  const { rooms, people, reactions, hidden } = useTalk(store)
+  const added = useRows(store, 'sites')
+  const read = useRead()
+  const { data: watch } = useSummary()
+  const index = useMemo(() => statusIndex(watch?.summary), [watch])
+  const st = (site: string) => statusOfSite(index, watch?.summary.generated, site)
 
   useEffect(() => {
     let alive = true
@@ -166,89 +236,73 @@ export function Showcase() {
     }
   }, [])
 
+  // a site someone shared shows for everyone once the probe has seen it live; before that, only to them
+  const places = useMemo(() => directory(listings ?? [], added, (r) => displayName(r).replace(/^./, (c) => c.toUpperCase())).filter((p) => !p.added || p.addedByMe || statusOfSite(index, watch?.summary.generated, p.site).seenUp), [listings, added, index, watch])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!listings || !q) return listings
-    return listings.filter((l) => `${l.owner} ${l.repo} ${l.description ?? ''} ${l.language ?? ''}`.toLowerCase().includes(q))
-  }, [listings, query])
-  const live = listings?.filter((l) => l.url).length ?? 0
-  const picks = SITES.filter((s) => s.img)
+    const list = places.filter((p) => !q || `${p.title} ${p.site} ${p.author ?? ''} ${p.desc ?? ''} ${p.tag ?? ''} ${p.listing?.repo ?? ''} ${p.listing?.language ?? ''}`.toLowerCase().includes(q))
+    const last = (p: Place) => summary(rooms.get(p.site), hidden).last?.at ?? 0
+    const pushed = (p: Place) => (p.listing ? Date.parse(p.listing.pushedAt) || 0 : 0)
+    return list.sort((a, b) =>
+      sort === 'name' ? a.title.localeCompare(b.title) : sort === 'new' ? pushed(b) - pushed(a) || a.title.localeCompare(b.title) : last(b) - last(a) || Number(Boolean(a.added)) - Number(Boolean(b.added)) || pushed(b) - pushed(a),
+    )
+  }, [places, query, sort, rooms, hidden])
+  const homeless = (listings ?? []).filter((l) => !l.url)
+  const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)
 
   return (
     <section className="px-6 py-14 md:px-14 md:py-20">
       <div className="mx-auto max-w-shell">
         <BackLink />
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
-          <div>
-            <span className="eyebrow">Showcase</span>
-            <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
-              What people are shipping on ms.computer.
-            </h1>
-            <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
-              Every repo tagged <code className="font-mono text-[0.85em] text-ink2">{TOPIC}</code> on GitHub, with its live site
-              running in the card — read from GitHub in your browser, newest first.
-            </p>
-            {listings && (
-              <p className="font-mono mt-4 text-sm text-muted">
-                {listings.length} listed · {live} live
-              </p>
-            )}
-          </div>
-          <GetListed />
+        <div className="mt-6 max-w-[760px]">
+          <span className="eyebrow">Showcase</span>
+          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+            See what’s live. Tell them what you think.
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
+            Every ms.computer site here has its own page: try the site, react, and talk with whoever’s there. No account. The chat
+            is kept on ms.computer itself, with no database.
+          </p>
+          <p className="font-mono mt-4 text-sm text-muted">
+            {places.length} sites{messages > 0 && ` · ${messages} message${messages === 1 ? '' : 's'} from ${new Set([...rooms.values()].flat().map((m) => m.by)).size} people`}
+          </p>
         </div>
 
-        <div className="mt-12">
+        <div className="mt-9 flex flex-col gap-3 md:flex-row md:items-start">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a site or a maker"
+            aria-label="Find a site or a maker"
+            className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+          />
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="border border-line bg-white px-3 py-3 text-[15px] outline-none focus:border-accent">
+            <option value="talk">Latest talk first</option>
+            <option value="new">Latest push first</option>
+            <option value="name">By name</option>
+          </select>
+        </div>
+        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
+        {error && (
+          <p className="mt-5 border border-[#f1c2bd] bg-[#fff6f5] p-4 text-[14.5px] text-[#b3302a]">
+            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-[#b3302a]" />
+          </p>
+        )}
+        <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((p) => (
+            <SiteCard key={p.site} p={p} st={st(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
+          ))}
+        </div>
+        {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}
+        {homeless.length > 0 && (
+          <p className="mt-6 text-[14px] text-muted">
+            Tagged, but with no ms.computer address found: {homeless.map((l, i) => <span key={l.repoUrl}>{i ? ', ' : ''}<a href={l.repoUrl} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-accent">{l.owner}/{l.repo}</a></span>)}. Set it as the repo’s Website{homeless.some((l) => l.unchecked) ? ', or try again when GitHub’s hourly limit resets' : ''}.
+          </p>
+        )}
+
+        <div className="mt-16 grid gap-8 border-t border-line pt-12 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
           <DeployList />
-        </div>
-
-        <div className="mt-12">
-          {listings && listings.length > 0 && (
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by name, owner or language…"
-              aria-label="Filter the showcase"
-              className="mb-6 w-full max-w-md border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
-            />
-          )}
-          {error && (
-            <p className="border border-[#f1c2bd] bg-[#fff6f5] p-5 text-[#b3302a]">
-              {error} <ReportLink preset={{ error }} className="text-[#b3302a]" />
-            </p>
-          )}
-          {!error && listings === null && <p className="text-muted">Asking GitHub for repos tagged {TOPIC}…</p>}
-          {listings?.length === 0 && (
-            <div className="border border-dashed border-accent/50 bg-accentSoft/40 p-8 text-center">
-              <p className="font-display text-xl font-medium text-ink">Nothing tagged yet — yours could be first.</p>
-              <p className="mt-2 text-muted">Add the topic {TOPIC} to your repo, and it appears here in a few minutes.</p>
-            </div>
-          )}
-          {shown && shown.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {shown.map((l) => (
-                <ListingCard key={`${l.owner}/${l.repo}`} l={l} />
-              ))}
-            </div>
-          )}
-          {shown && listings && listings.length > 0 && shown.length === 0 && <p className="text-muted">Nothing matches “{query}”.</p>}
-        </div>
-
-        <div className="mt-20 border-t border-line pt-12">
-          <span className="eyebrow">Picked by hand</span>
-          <h2 className="font-display mt-4 text-[clamp(1.7rem,3.4vw,2.4rem)] font-medium tracking-[-0.03em]">More from around the network</h2>
-          <p className="mt-2 max-w-[60ch] text-muted">Sites we found on ms.computer before the showcase existed. Their makers can tag their repos to join the list above.</p>
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {picks.map((s) => (
-              <a key={s.url} href={s.url} target="_blank" rel="noopener" className="group overflow-hidden border border-line bg-white hover:border-ink/25">
-                <img src={s.img} alt={`${s.title} preview`} loading="lazy" className="aspect-[4/3] w-full border-b border-line object-cover object-top" />
-                <div className="p-4">
-                  <p className="font-semibold group-hover:text-accent">{s.title}</p>
-                  <p className="mt-1 line-clamp-2 text-[13px] text-muted">{s.desc}</p>
-                  <p className="font-mono mt-2 text-[11px] text-muted">by {s.author} · {s.tag}</p>
-                </div>
-              </a>
-            ))}
-          </div>
+          <GetListed />
         </div>
       </div>
     </section>

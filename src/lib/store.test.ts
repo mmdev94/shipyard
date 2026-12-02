@@ -37,11 +37,11 @@ test('the pull request: library, settings and a workflow that carries the data',
   assert.equal(readWorkflowConfig(y)!.config.store, true)
   const deploy = y.slice(0, y.indexOf('\n  take-down:'))
   assert.match(deploy, /snapshot\.mjs" take "\$URL" store-snapshot\.json/)
-  assert.ok(deploy.lastIndexOf('take_late || exit 1') < deploy.indexOf('mscomputer teardown "$DEP"'))
+  assert.ok(deploy.lastIndexOf('take_late || exit 1') < deploy.indexOf('teardown_app "Taking the old version down failed" "$DEP"'))
   assert.equal(deploy.split('take_late || exit 1').length, 3) // before deploying, and again before tearing down
   assert.match(deploy, /snapshot\.mjs" give "\$URL"/)
   const down = y.slice(y.indexOf('\n  take-down:'))
-  assert.ok(down.indexOf('snapshot.mjs" take') < down.indexOf('mscomputer teardown'))
+  assert.ok(down.indexOf('snapshot.mjs" take') < down.indexOf('teardown_app "Taking the site down failed"'))
   assert.doesNotMatch(y, /build --static/)
   assert.match(storeSnippet('a', { 'my-notes': 'own' }), /'my-notes': 'own'/)
 })

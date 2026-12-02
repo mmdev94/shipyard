@@ -25,7 +25,7 @@ export { readWorkflowConfig, SAFE_FROM, SAFE_TO } from './workflowConfig.ts'
 import { SAFE_FROM, SAFE_TO, CONFIG_KEYS, type WorkflowConfig, type PackageManager } from './workflowConfig.ts'
 
 /** Bumped whenever generated workflows change, so the dashboard can offer an update. */
-export const WORKFLOW_VERSION = 13
+export const WORKFLOW_VERSION = 14
 
 /** Resolves `.` and `..` segments, e.g. `frontend/../backend/app` → `backend/app`. */
 export function normalizePath(p: string): string {
@@ -195,10 +195,13 @@ const RUN_HELPER = `          set +e -uo pipefail
             if [ "$rc" -ne 0 ] && [ "$title" != "-" ]; then annotate "$title" "$rc" "$RUNNER_TEMP/last.log"; fi
             return "$rc"
           }
+          # ms.computer's deploy service didn't answer: it says to try again
+          unreachable() { grep -q DEPLOY_API_UNAVAILABLE "$RUNNER_TEMP/last.log"; }
           # deploy_app — mscomputer deploy, waiting while an earlier deploy of this
-          # app is still settling on Ms. Computer (APPLICATION_DEPLOYMENT_ACTIVE)
+          # app is still settling on Ms. Computer (APPLICATION_DEPLOYMENT_ACTIVE),
+          # and a few times when its deploy service can't be reached
           deploy_app() {
-            local n=0 rc
+            local n=0 down=0 rc
             while :; do
               run - mscomputer deploy --name "$APP_NAME"; rc=$?
               if [ "$rc" -ne 0 ] && grep -q APPLICATION_DEPLOYMENT_ACTIVE "$RUNNER_TEMP/last.log" && [ "$n" -lt 10 ]; then
@@ -207,7 +210,28 @@ const RUN_HELPER = `          set +e -uo pipefail
                 sleep 30
                 continue
               fi
+              if [ "$rc" -ne 0 ] && unreachable && [ "$down" -lt 4 ]; then
+                down=$((down + 1))
+                echo "Ms. Computer's deploy service didn't answer — trying again in $((down * 20))s ($down/4)."
+                sleep $((down * 20))
+                continue
+              fi
               return "$rc"
+            done
+          }
+          # teardown_app TITLE DEPLOYMENT — the same patience for taking a version down
+          teardown_app() {
+            local down=0
+            while :; do
+              run - mscomputer teardown "$2" && return 0
+              if unreachable && [ "$down" -lt 4 ]; then
+                down=$((down + 1))
+                echo "Ms. Computer's deploy service didn't answer — trying again in $((down * 20))s ($down/4)."
+                sleep $((down * 20))
+                continue
+              fi
+              annotate "$1" 1 "$RUNNER_TEMP/last.log"
+              return 1
             done
           }`
 
@@ -226,7 +250,7 @@ function deployStep(cfg: WorkflowConfig): string {
                 exit 1
               fi
               echo "Replacing live deployment $DEP"
-${cfg.store ? '              take_late || exit 1\n' : ''}              run "Taking the old version down failed" mscomputer teardown "$DEP" || exit 1
+${cfg.store ? '              take_late || exit 1\n' : ''}              teardown_app "Taking the old version down failed" "$DEP" || exit 1
               deploy_app || { annotate "Deploy failed after teardown" 1 "$RUNNER_TEMP/last.log"; exit 1; }
             else
               annotate "Deploy failed" "$RC" "$RUNNER_TEMP/last.log"
@@ -522,7 +546,7 @@ ${RUN_HELPER}
             echo "::error title=No live deployment on record::Shipyard has no record of a deployment to stop for this repo."
             exit 1
           fi
-          run "Taking the site down failed" mscomputer teardown "$DEP" || exit 1
+          teardown_app "Taking the site down failed" "$DEP" || exit 1
           gh api "repos/$GITHUB_REPOSITORY/deployments/$GH_DEP/statuses" -f state=inactive \\
             -f description="Taken down" > /dev/null || true
           echo "::notice title=Site taken down::$DEP is stopped. The address stays reserved — push or run the workflow to bring it back."
@@ -746,7 +770,7 @@ ${RUN_HELPER}
           if [ "$RC" -ne 0 ]; then
             if grep -q APPLICATION_ALREADY_LIVE "$RUNNER_TEMP/last.log" && [[ "\${PREV_DEP:-}" =~ ^dep_[0-9a-f]+$ ]]; then
               echo "Replacing the previous preview ($PREV_DEP)."
-              run "Taking the old preview down failed" mscomputer teardown "$PREV_DEP" || exit 1
+              teardown_app "Taking the old preview down failed" "$PREV_DEP" || exit 1
               deploy_app || { annotate "Preview deploy failed after teardown" 1 "$RUNNER_TEMP/last.log"; exit 1; }
             else
               annotate "Preview deploy failed" "$RC" "$RUNNER_TEMP/last.log"

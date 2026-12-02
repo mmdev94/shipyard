@@ -1,0 +1,75 @@
+# The keeper: about every 15 minutes (when GitHub's scheduler gets to it) it
+# reads what Shipyard's three replicas hold, checks every signature, gives back
+# what one of them lost, and keeps a copy as an artifact. A deploy starts from
+# the newest copy if it finds the app down. It can't write as anyone: it has
+# nobody's key.
+name: Keep the data
+run-name: Back up and repair the stored data
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  # also when the keeper itself changes (the v2 preview has no schedule)
+  push:
+    branches: [main, v2]
+    paths:
+      - .github/workflows/keep.yml
+      - shipyard-store/snapshot.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: keep-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUFFIX: ${{ github.ref_name == 'v2' && '-v2' || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Read, repair and save
+        id: keep
+        run: |
+          set -uo pipefail
+          SAVED="$RUNNER_TEMP/saved"
+          mkdir -p "$SAVED"
+          STATUSES=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=ms-computer$SUFFIX&per_page=20" \
+            --jq '[.[] | select(.payload.ms_computer_deployment? != null and .payload.store == true)] | first | .statuses_url // empty') \
+            || { echo "::warning::GitHub didn't answer; the next run tries again."; exit 0; }
+          if [ -z "$STATUSES" ]; then echo "The version that's live keeps no data."; exit 0; fi
+          URL=$(gh api "$STATUSES?per_page=30" --jq '[.[] | .environment_url | select(. != null and . != "")] | first // empty') \
+            || { echo "::warning::GitHub didn't answer; the next run tries again."; exit 0; }
+          [ -n "$URL" ] || { echo "::warning::The last deploy on record has no address."; exit 0; }
+          ART=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=shipyard-store-data$SUFFIX&per_page=20" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .id // empty' || true)
+          if [ -n "$ART" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART/zip" > "$RUNNER_TEMP/saved.zip" && unzip -qo "$RUNNER_TEMP/saved.zip" -d "$SAVED" || echo "::warning::The last copy couldn't be downloaded."
+          fi
+          RC=0
+          node shipyard-store/snapshot.mjs keep "$URL" "$RUNNER_TEMP/store-data.json" --config store.config.json --backup "$SAVED/store-data.json" 2>&1 | tee "$RUNNER_TEMP/keep.log" || RC=${PIPESTATUS[0]}
+          { echo "### $URL"; cat "$RUNNER_TEMP/keep.log"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$RC" in
+            0) echo "save=true" >> "$GITHUB_OUTPUT" ;;
+            # down (or being replaced): the copy is kept as it was
+            3) echo "::warning title=The app isn't running::$(tail -n 1 "$RUNNER_TEMP/keep.log")"; echo "save=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error title=Couldn't keep the data::$(tail -n 1 "$RUNNER_TEMP/keep.log")"; exit 1 ;;
+          esac
+      - name: Keep a copy
+        if: ${{ steps.keep.outputs.save == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: shipyard-store-data${{ env.SUFFIX }}
+          path: ${{ runner.temp }}/store-data.json
+          if-no-files-found: ignore
+          retention-days: 7

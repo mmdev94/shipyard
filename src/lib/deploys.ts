@@ -8,8 +8,10 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { openStore } from '../../shipyard-store/client.mjs'
 import { GitHubError } from './checker/index.ts'
 import { STORE_APP } from './storeCheck.ts'
+import { COLLECTIONS } from './talk.ts'
 
-export const STORE = { app: STORE_APP, collections: { deploys: 'own' } } as const
+/** exportable: people can take their ID to another device (the chat's ID code). */
+export const STORE = { app: STORE_APP, collections: { deploys: 'own', ...COLLECTIONS }, exportable: true, passing: ['here'] }
 
 export interface Item {
   key: string
@@ -18,6 +20,8 @@ export interface Item {
   by: string
   mine: boolean
   id: string
+  /** how many replicas confirmed it; only for what this page wrote */
+  saved?: number
 }
 export interface Store {
   me: string
@@ -26,6 +30,10 @@ export interface Store {
   remove(c: string, k: string): Promise<{ id: string; saved: Promise<{ replicas: number; queued?: boolean }> }>
   subscribe(c: string, fn: (items: Item[]) => void): () => void
   status(): { online: boolean; replicas: string[]; pending: number; error: string | null }
+  onStatus(fn: (s: { online: boolean; replicas: string[]; pending: number; error: string | null }) => void): () => void
+  moderate(c: string, owner: string, k: string): Promise<{ id: string; saved: Promise<{ replicas: number; queued?: boolean }> }>
+  exportKey(): Promise<string>
+  importKey(code: string): Promise<string>
   close(): void
 }
 
@@ -173,17 +181,20 @@ export function remember(l: Pick<Listed, 'owner' | 'repo' | 'id'>, v: Verdict) {
 }
 
 const NONE: Item[] = []
-const lists = new WeakMap<Store, Item[]>()
-export function useListed(store: Store | null | undefined): Item[] {
+const lists = new WeakMap<Store, Map<string, Item[]>>()
+/** A collection, kept up to date. */
+export function useRows(store: Store | null | undefined, collection: string): Item[] {
   const subscribe = useCallback(
     (changed: () => void) =>
       store
-        ? store.subscribe('deploys', (items) => {
-            lists.set(store, items)
+        ? store.subscribe(collection, (items) => {
+            if (!lists.has(store)) lists.set(store, new Map())
+            lists.get(store)!.set(collection, items)
             changed()
           })
         : () => {},
-    [store],
+    [store, collection],
   )
-  return useSyncExternalStore(subscribe, () => (store && lists.get(store)) || NONE)
+  return useSyncExternalStore(subscribe, () => (store && lists.get(store)?.get(collection)) || NONE)
 }
+export const useListed = (store: Store | null | undefined) => useRows(store, 'deploys')

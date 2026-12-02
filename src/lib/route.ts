@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { placeOf } from './directory.ts'
+import { isRef, isSite } from './talk.ts'
 
 // Hash routes need no server rewrites:
 //   #/                      home (checker)
@@ -8,6 +10,7 @@ import { useEffect, useState } from 'react'
 //   #/new[/template]        start a new site from a template
 //   #/sites                 dashboard of your deployed repos (needs a token)
 //   #/showcase              ms.computer sites listed with the ms-computer topic
+//   #/site/name-x1234[/m/ref]  a site's own page: the site, its chat and reactions
 //   #/move                  move a site from GitHub Pages, Netlify or Vercel
 //   #/storage               data for ms.computer apps: how Shipyard Store works
 //   #/proof[/site/x|/how]   why ms.computer, measured: speed, uptime, side by side (from Watchtower)
@@ -20,9 +23,11 @@ export type Route =
   | { page: 'new'; template?: string }
   | { page: 'sites' }
   | { page: 'showcase' }
+  | { page: 'site'; site: string; message?: string }
   | { page: 'roadmap' }
   | { page: 'move' }
   | { page: 'store' }
+  | { page: 'moderate' }
   | { page: 'proof' }
   | { page: 'proof-site'; slug: string }
   | { page: 'proof-how' }
@@ -38,9 +43,11 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'new') return { page: 'new', template: parts[1] }
   if (parts[0] === 'sites') return { page: 'sites' }
   if (parts[0] === 'showcase') return { page: 'showcase' }
+  if (parts[0] === 'site' && isSite(parts[1] ?? '')) return { page: 'site', site: parts[1], message: parts[2] === 'm' && isRef(parts[3] ?? '') ? parts[3] : undefined }
   if (parts[0] === 'roadmap') return { page: 'roadmap' }
   if (parts[0] === 'move') return { page: 'move' }
   if (parts[0] === 'storage') return { page: 'store' }
+  if (parts[0] === 'moderate') return { page: 'moderate' }
   if (parts[0] === 'proof') {
     if (parts[1] === 'site' && /^[a-z0-9-]+$/.test(parts[2] ?? '')) return { page: 'proof-site', slug: parts[2] }
     if (parts[1] === 'how') return { page: 'proof-how' }
@@ -85,10 +92,14 @@ export function backLabel(r: Route): string {
       return 'My sites'
     case 'showcase':
       return 'Showcase'
+    case 'site':
+      return placeOf(r.site).title
     case 'roadmap':
       return 'Roadmap'
     case 'move':
       return 'Move my site'
+    case 'moderate':
+      return 'Moderation'
     case 'store':
       return 'Storage'
     case 'proof':
@@ -133,8 +144,10 @@ export const href = {
   newSite: (template?: string) => `#/new${template ? `/${template}` : ''}`,
   sites: '#/sites',
   showcase: '#/showcase',
+  site: (site: string, message?: string) => `#/site/${site}${message ? `/m/${message}` : ''}`,
   roadmap: '#/roadmap',
   move: '#/move',
   store: '#/storage',
+  moderate: '#/moderate',
   proof: '#/proof',
 }

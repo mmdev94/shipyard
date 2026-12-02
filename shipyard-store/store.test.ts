@@ -605,3 +605,181 @@ test('other paths are left to the app, and the browser files are served', async 
   assert.match(js.headers.get('content-type')!, /javascript/)
   assert.equal((await fetch(r.url + '/_store/server.mjs')).status, 404)
 })
+
+test('an exportable key moves to another browser, which is then the same author; others never leave', async () => {
+  const reps = await cluster()
+  const one = await client(reps, { exportable: true })
+  await (await one.put('notes', 'hello', 'from one')).saved
+  const code = await one.exportKey()
+  const backend = memoryBackend()
+  const two = await client(reps, { exportable: true, backend })
+  assert.notEqual(two.me, one.me)
+  await assert.rejects(two.importKey(code.slice(0, -3)), /complete ID code/)
+  await assert.rejects(two.importKey(code.slice(0, -43) + 'A'.repeat(43)), /mistake/)
+  assert.equal(await two.importKey(` ${code}\n`), one.me)
+  const again = await client(reps, { exportable: true, backend })
+  assert.equal(again.me, one.me)
+  await again.sync()
+  await (await again.put('notes', 'hello', 'edited by two')).saved
+  await syncAll([one])
+  assert.equal(one.get('notes', 'hello'), 'edited by two')
+  assert.equal(await again.exportKey(), code)
+  const stays = await client(reps)
+  await assert.rejects(stays.exportKey(), /stay in this browser/)
+})
+
+test('a bad connection: one stuck request doesn’t hold up a write, a later write, or reading', async () => {
+  const reps = await cluster()
+  let n = 0
+  // every third push hangs for nine seconds
+  const bad = (path: string, init?: any) => (init?.method === 'POST' && n++ % 3 === 0 ? new Promise((r) => setTimeout(r, 9000)).then(() => route(reps)(path, init)) : route(reps)(path, init))
+  const a = await client(reps, { fetch: bad, live: true })
+  const b = await client(reps, { live: true })
+  await until(() => a.status().online && b.status().online)
+  const t = Date.now()
+  const one = await a.put('notes', 'one', 1)
+  const two = await a.put('notes', 'two', 2)
+  await until(() => texts(b).length === 2, 6000)
+  assert.deepEqual([await one.saved, await two.saved], [{ replicas: 3 }, { replicas: 3 }])
+  assert.ok(Date.now() - t < 8500, `took ${Date.now() - t} ms`)
+})
+
+test('reading goes on while healing is stuck', async () => {
+  const reps = await cluster()
+  const stuck = (path: string, init?: any) => (/compare/.test(path) ? new Promise<never>(() => {}) : route(reps)(path, init))
+  const a = await client(reps)
+  await (await a.put('notes', 'first', 'x')).saved
+  const b = await client(reps, { fetch: stuck, live: true })
+  await until(() => texts(b).length === 1)
+  await (await a.put('notes', 'second', 'y')).saved
+  await until(() => texts(b).length === 2, 2500)
+})
+
+const TAKE = { app: 'demo', modes: MODES, pause: 5, log: () => {} }
+test('the keeper: what a replica lost is given back, everything is saved, and a lost app’s copy stays', async () => {
+  const reps = await cluster()
+  const a = await client(reps)
+  for (let i = 0; i < 5; i++) await (await a.put('notes', `k${i}`, i)).saved
+  reps.splice(0, 1, await replica()) // one restarts empty, nobody is visiting
+  const snap = await takeSnapshot('http://x', { ...TAKE, fetch: route(reps) as any })
+  assert.equal(snap.entries.length, 5)
+  assert.equal(snap.missing.length, 5)
+  assert.ok(!('missing' in JSON.parse(JSON.stringify(snap))), 'it isn’t written to the file')
+  await giveSnapshot('http://x', { entries: snap.missing }, { fetch: route(reps) as any, pause: 5, log: () => {} })
+  assert.deepEqual(reps.map((r) => held(r).length), [5, 5, 5])
+  assert.equal((await takeSnapshot('http://x', { ...TAKE, fetch: route(reps) as any })).missing.length, 0)
+  // all three restart at once: the saved copy brings everything back
+  reps.splice(0, 3, ...(await cluster()))
+  const after = await takeSnapshot('http://x', { ...TAKE, backup: snap, fetch: route(reps) as any })
+  assert.deepEqual([after.entries.length, after.missing.length], [5, 5])
+  await giveSnapshot('http://x', { entries: after.missing }, { fetch: route(reps) as any, pause: 5, log: () => {} })
+  assert.deepEqual(reps.map((r) => held(r).length), [5, 5, 5])
+})
+
+test('a replica that gets a write later, through healing, is counted too', async () => {
+  const reps = await cluster()
+  let cut = true
+  const part = (path: string, init?: any) => fetch((cut ? reps.slice(0, 2) : reps)[Math.floor(Math.random() * (cut ? 2 : 3))].url + path, init)
+  const a = await client(reps, { fetch: part })
+  await (await a.put('notes', 'k', 1)).saved
+  assert.equal(a.list('notes')[0].saved, 2)
+  cut = false
+  for (let i = 0; i < 12 && a.list('notes')[0].saved < 3; i++) await a.sync()
+  assert.equal(a.list('notes')[0].saved, 3)
+})
+
+test('a reader isn’t sent the same thing by each replica, and still misses nothing', async () => {
+  const reps = await cluster(3, { holdMs: 3000 })
+  const a = await client(reps)
+  let answers = 0
+  const counted = async (path: string, init?: any) => {
+    const r: any = await route(reps)(path, init)
+    if (/wait/.test(path)) {
+      const j = await r.clone().json()
+      if (j.entries.length) answers++
+    }
+    return r
+  }
+  const b = await client(reps, { fetch: counted, live: true })
+  await until(() => b.status().online)
+  await new Promise((r) => setTimeout(r, 300))
+  answers = 0
+  for (let i = 0; i < 6; i++) {
+    await (await a.put('notes', `k${i}`, i)).saved
+    await until(() => texts(b).length === i + 1, 2000)
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  assert.ok(answers <= 9, `${answers} answers for 6 writes`)
+  // an edit isn't taken for what it replaces
+  await (await a.put('notes', 'k0', 'edited')).saved
+  await until(() => texts(b).includes('edited'), 2000)
+})
+
+test('a page in the background reads live; a page that comes back reads at once, on a fresh connection', async () => {
+  const reps = await cluster()
+  const g = globalThis as any
+  const win = new EventTarget()
+  const doc: any = new EventTarget()
+  doc.hidden = true
+  const was = { document: g.document, add: g.addEventListener, rem: g.removeEventListener }
+  Object.assign(g, { document: doc, addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win) })
+  try {
+    const a = await client(reps)
+    const b = await client(reps, { live: true })
+    await until(() => b.status().online)
+    await (await a.put('notes', 'covered', 'seen')).saved
+    await until(() => texts(b).includes('seen'), 1500) // it used to take up to 30 s
+    // the connection dies silently, as after a laptop's sleep
+    let dead = true
+    const c = await client(reps, { live: true, fetch: (path: string, init?: any) => (dead && /wait/.test(path) ? new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))) : route(reps)(path, init)) })
+    await until(() => c.status().online)
+    await (await a.put('notes', 'later', 'back')).saved
+    const now = Date.now
+    Date.now = () => now() + 13_000
+    dead = false
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    Date.now = now
+    await until(() => texts(c).includes('back'), 1500)
+    assert.equal(c.status().error, null)
+    c.close()
+    b.close()
+  } finally {
+    g.document = was.document
+    g.addEventListener = was.add
+    g.removeEventListener = was.rem
+    if (was.document === undefined) delete g.document
+  }
+})
+
+test('what matters for a moment only (passing) never holds up the rest, and still arrives', async () => {
+  const reps = await cluster(3, { collections: { notes: { mode: 'own' }, here: { mode: 'own' } } })
+  const cols = { collections: { notes: 'own', here: 'own' }, passing: ['here'] }
+  const slow = async (path: string, init?: any) => {
+    const r = await route(reps)(path, init)
+    await new Promise((x) => setTimeout(x, 150)) // the way back
+    return r
+  }
+  const talkers = await Promise.all([1, 2, 3].map(() => client(reps, cols)))
+  const a = await client(reps, cols)
+  const b = await client(reps, { ...cols, live: true, fetch: slow })
+  await until(() => b.status().online)
+  await new Promise((r) => setTimeout(r, 900))
+  let busy = true
+  const chatter = Promise.all(talkers.map(async (t, i) => { for (let n = 0; busy; n++) { await t.put('here', 'now', n); await new Promise((r) => setTimeout(r, 60 + i * 20)) } }))
+  const lat: number[] = []
+  for (let i = 0; i < 8; i++) {
+    const t = Date.now()
+    await a.put('notes', `k${i}`, i)
+    await until(() => texts(b).length === i + 1, 3000)
+    lat.push(Date.now() - t)
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  busy = false
+  await chatter
+  assert.ok([...lat].sort((x, y) => x - y)[4] < 300, `took ${lat.join(' ')} ms`)
+  await until(() => b.list('here').length === 3)
+  // and it survives like anything else: a newcomer gets it
+  const c = await client(reps, { ...cols, live: true })
+  await until(() => c.list('here').length === 3 && texts(c).length === 8)
+})

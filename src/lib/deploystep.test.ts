@@ -25,11 +25,13 @@ function run(answers: string[], y = yaml) {
   writeFileSync(join(dir, 'answers'), answers.join('\n') + '\n')
   writeFileSync(join(bin, 'mscomputer'), `#!/usr/bin/env bash
 echo "$*" >> "$FAKE/calls"
-case "$1" in
-  teardown) echo "Ms. Computer teardown: terminated"; exit 0 ;;
-esac
 a=$(head -1 "$FAKE/answers"); sed -i 1d "$FAKE/answers"
+case "$1 $a" in
+  "teardown api") echo "Code: DEPLOY_API_UNAVAILABLE"; exit 2 ;;
+  teardown*) echo "Ms. Computer teardown: terminated"; exit 0 ;;
+esac
 case "$a" in
+  api) echo "Code: DEPLOY_API_UNAVAILABLE"; echo "Retryable: yes"; exit 2 ;;
   active) echo "Code: APPLICATION_DEPLOYMENT_ACTIVE"; echo "Another deployment of this application is still in progress."; exit 2 ;;
   live) echo "Code: APPLICATION_ALREADY_LIVE"; exit 2 ;;
   ok) echo "Deployment dep_0123456789abcdef accepted for blog-a1234.ms.computer"; echo "URL: https://blog-a1234.ms.computer"; exit 0 ;;
@@ -57,9 +59,19 @@ test('waits and retries while an earlier deploy is still settling', () => {
 })
 
 test('also after replacing a live static site', () => {
-  const { r, calls } = run(['live', 'active', 'ok'])
+  const { r, calls } = run(['live', 'td', 'active', 'ok'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.deepEqual(calls, ['deploy --name blog', 'teardown dep_feedfacecafe0001', 'deploy --name blog', 'slept 30', 'deploy --name blog'])
+})
+
+test('ms.computer’s deploy service unreachable: tries again, for deploying and for taking the old version down', () => {
+  const { r, calls } = run(['api', 'live', 'api', 'td', 'api', 'ok'])
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.deepEqual(calls, ['deploy --name blog', 'slept 20', 'deploy --name blog', 'teardown dep_feedfacecafe0001', 'slept 20', 'teardown dep_feedfacecafe0001', 'deploy --name blog', 'slept 20', 'deploy --name blog'])
+  assert.match(r.stdout, /deploy service didn’t answer|deploy service didn't answer/)
+  const gone = run(Array(6).fill('api'))
+  assert.notEqual(gone.r.status, 0)
+  assert.equal(gone.calls.filter((c) => c.startsWith('slept')).length, 4)
 })
 
 test('gives up after 10 waits with a readable error', () => {
@@ -92,7 +104,7 @@ exit 1
 
 test('a Python or Go app already live is replaced too (ms.computer won’t swap dynamic apps in place either)', () => {
   const dyn = generateWorkflow({ appName: 'blog', mode: 'dynamic', branch: 'main', packageManager: 'none', nodeVersion: '22', buildCommand: '', outputDir: '.', workingDir: '.' })
-  const { r, calls, out } = run(['live', 'ok'], dyn)
+  const { r, calls, out } = run(['live', 'td', 'ok'], dyn)
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.deepEqual(calls, ['deploy --name blog', 'teardown dep_feedfacecafe0001', 'deploy --name blog'])
   assert.match(r.stdout, /doesn't swap a live app in place/)
