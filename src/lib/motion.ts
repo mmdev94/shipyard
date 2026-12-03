@@ -45,11 +45,16 @@ const kindOf = (el: Element): Kind => KINDS.find(([sel]) => el.matches(sel))?.[1
 function prep(el: HTMLElement, k: Kind) {
   el.setAttribute('data-prep', '')
   if (k === 'bars' || k === 'wave') return
-  // CSS transitions on the same properties would fight the tweens
-  if (k === 'pop') return void gsap.set(el, { scale: 0, opacity: 0, transition: 'none' })
-  // a title gets its mask only when it plays: a clipped box is a zero-height
-  // line to the IntersectionObserver, which could then miss it
-  gsap.set(el, { opacity: 0, y: k === 'title' ? 26 : k === 'text' ? 12 : 28, transition: 'none' })
+  // Plain inline styles, not gsap.set: GSAP reads each element's computed
+  // transform first, which forced a style recalculation per element (over
+  // 100 ms on a slow phone for a page like /proof). GSAP parses these when
+  // the element plays. No CSS transition either, it would fight the tween.
+  // A title gets its mask only when it plays: a clipped box is a zero-height
+  // line to the IntersectionObserver, which could then miss it.
+  const s = el.style
+  s.transition = 'none'
+  s.opacity = '0'
+  s.transform = k === 'pop' ? 'scale(0)' : `translateY(${k === 'title' ? 26 : k === 'text' ? 12 : 28}px)`
 }
 
 /** Shows a prepped element at once, as it is (reduced motion switched on). */
@@ -143,11 +148,16 @@ export function countText(el: HTMLElement, delay = 0, duration = 1.2) {
   }
 }
 
+// everything the engine has taken in (prepped or noted), page by page
+const seen = new WeakSet<Element>()
+
+/** Whether the engine has finished with an element: taken in, risen, and left alone since. */
+export const risen = (el: HTMLElement) => seen.has(el) && !el.hasAttribute('data-prep') && !el.style.opacity
+
 let started = false
 export function startReveals() {
   if (started || typeof window === 'undefined' || reduced() || !('IntersectionObserver' in window)) return
   started = true
-  const seen = new WeakSet<Element>()
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -160,16 +170,21 @@ export function startReveals() {
       const each = stagger(shown.length)
       shown.forEach((el, i) => play(el, kindOf(el), i * each))
     },
-    { rootMargin: '0px 0px -6% 0px' },
+    // as soon as any of it is on screen: a margin here left a card at the
+    // bottom edge blank until the visitor scrolled
+    { rootMargin: '0px' },
   )
 
   const scan = () => {
-    if (reduced()) return
     const fresh = [...document.querySelectorAll<HTMLElement>(`[data-motion] :is(${ALL})`)].filter(
       (el) => !seen.has(el) && !el.closest('[data-no-reveal], dialog, [role="dialog"]'),
     )
+    // with reduced motion they're only noted, so turning it off again later
+    // doesn't hide what the visitor is already reading
+    const still = reduced()
     for (const el of fresh) {
       seen.add(el)
+      if (still) continue
       prep(el, kindOf(el))
       io.observe(el)
     }
@@ -195,6 +210,7 @@ export function startReveals() {
 // ── dialogs and drawers arrive instead of appearing ─────────────────────────
 
 function enter(el: HTMLElement) {
+  if (reduced()) return
   const kind = el.dataset.enter ?? (el.tagName === 'DIALOG' ? 'modal' : '')
   if (kind === 'modal') return void gsap.fromTo(el, { opacity: 0, scale: 0.96, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: 0.4, ease: 'power3.out', clearProps: 'opacity,transform' })
   const shade = el.firstElementChild as HTMLElement | null
@@ -238,7 +254,8 @@ function startTilt() {
   const outs = new WeakMap<HTMLElement, gsap.core.Tween>()
   const leave = () => {
     if (!card) return
-    outs.set(card, gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' }))
+    if (reduced()) gsap.set(card, { clearProps: 'transform' })
+    else outs.set(card, gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' }))
     card.style.removeProperty('--mx')
     card = null
   }
@@ -297,10 +314,10 @@ export function magnetic(el: HTMLElement, strength = 0.18, max = 6) {
     x(gsap.utils.clamp(-max, max, (e.clientX - (r.left + r.width / 2)) * strength))
     y(gsap.utils.clamp(-max, max, (e.clientY - (r.top + r.height / 2)) * strength))
   }
-  const leave = () => gsap.to(el, { x: 0, y: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' })
+  const leave = () => (reduced() ? gsap.set(el, { x: 0, y: 0, scale: 1 }) : gsap.to(el, { x: 0, y: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' }))
   // a little squish when pressed
-  const down = () => gsap.to(el, { scale: 0.96, duration: 0.12, ease: 'power2.out' })
-  const up = () => gsap.to(el, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' })
+  const down = () => void (reduced() || gsap.to(el, { scale: 0.96, duration: 0.12, ease: 'power2.out' }))
+  const up = () => void (reduced() || gsap.to(el, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' }))
   el.classList.add('magnet')
   el.addEventListener('pointermove', move)
   el.addEventListener('pointerleave', leave)

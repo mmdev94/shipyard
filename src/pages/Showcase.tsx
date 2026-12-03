@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Flip } from 'gsap/Flip'
-import { gsap, reduced } from '../lib/motion'
+import { gsap, reduced, risen } from '../lib/motion'
 
 gsap.registerPlugin(Flip)
 import { BackLink } from '../components/BackLink'
@@ -362,8 +362,16 @@ function GetListed() {
 
 type Sort = 'talk' | 'new' | 'name'
 
+// The tagged repos, kept for a while between visits: coming back to the page
+// (Back from a site) then shows the cards in their final order at once, so
+// the scroll lands where it was, and GitHub's 60-an-hour limit isn't spent
+// on every visit.
+const KEEP_MS = 10 * 60_000
+let kept: { at: number; listings: Listing[] } | null = null
+const keptListings = () => (kept && Date.now() - kept.at < KEEP_MS ? kept.listings : null)
+
 export function Showcase() {
-  const [listings, setListings] = useState<Listing[] | null>(null)
+  const [listings, setListings] = useState<Listing[] | null>(keptListings)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>('talk')
@@ -378,9 +386,13 @@ export function Showcase() {
   const pictureOf = (site: string) => placeOf(site).img ?? index.get(site)?.image ?? pictures.get(site) ?? null
 
   useEffect(() => {
+    if (keptListings()) return
     let alive = true
     loadShowcase()
-      .then((l) => alive && setListings(l))
+      .then((l) => {
+        kept = { at: Date.now(), listings: l }
+        if (alive) setListings(l)
+      })
       .catch((e) => alive && setError((e as Error).message))
     return () => {
       alive = false
@@ -406,18 +418,22 @@ export function Showcase() {
   const was = useRef({ order, state: null as Flip.FlipState | null })
   if (was.current.order !== order && grid.current && !reduced()) {
     // only cards that have finished rising into view: one still waiting (or
-    // mid-rise) carries the reveal's inline opacity and transform, which Flip
-    // would record and put back when it ends, leaving the card invisible.
-    // Those just take their new place, and rise when they come into view.
-    const settled = [...grid.current.querySelectorAll<HTMLElement>(':scope > article')].filter((a) => !a.style.opacity && !a.hasAttribute('data-prep'))
+    // mid-rise, or so new the reveal engine hasn't taken it in yet) would have
+    // the reveal's inline opacity and transform recorded by Flip and put back
+    // when it ends, leaving it invisible. Those just take their new place, and
+    // rise when they come into view.
+    const settled = [...grid.current.querySelectorAll<HTMLElement>(':scope > article')].filter(risen)
     was.current.state = settled.length ? Flip.getState(settled) : null
+    // getState ends a glide still running, which takes "flipping" off; keep
+    // the CSS transform transition off until the new glide has measured them
+    for (const a of settled) a.classList.add('flipping')
   }
   useLayoutEffect(() => {
     const state = was.current.state
     was.current = { order, state: null }
     if (!state) return
     // "flipping" turns off the cards' CSS transform transition, which would fight the glide
-    Flip.from(state, { duration: 0.65, ease: 'expo.inOut', stagger: 0.015, absolute: false, simple: true, prune: true, toggleClass: 'flipping' })
+    Flip.from(state, { duration: 0.65, ease: 'expo.inOut', stagger: { amount: 0.15 }, absolute: false, simple: true, prune: true, toggleClass: 'flipping' })
   }, [order])
   const homeless = (listings ?? []).filter((l) => !l.url)
   const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)

@@ -29,7 +29,8 @@ export function Collapse({ open, children, className = '' }: { open: boolean; ch
     }
     if (open) {
       // mid-close: carry on from the current height instead of snapping shut first
-      const from = gsap.isTweening(el) ? { height: el.offsetHeight, opacity: Number(gsap.getProperty(el, 'opacity')) } : { height: 0, opacity: 0 }
+      // (getTweensOf, not isTweening: a close queued in this same frame hasn't ticked yet)
+      const from = gsap.getTweensOf(el).length ? { height: el.offsetHeight, opacity: Number(gsap.getProperty(el, 'opacity')) } : { height: 0, opacity: 0 }
       gsap.fromTo(el, from, { height: 'auto', opacity: 1, duration: 0.45, ease: 'power3.out', overwrite: true, clearProps: 'height,opacity' })
     } else {
       gsap.to(el, { height: 0, opacity: 0, duration: 0.3, ease: 'power3.in', overwrite: true, onComplete: () => void (!isOpen.current && setShown(false)) })

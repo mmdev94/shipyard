@@ -219,18 +219,20 @@ export function Nav() {
   const pill = useRef<HTMLSpanElement>(null)
   useGlide(nav, pill, page)
   const mobile = useMobileMenu(open)
-  // the phone menu lies over the page: a tap outside it, or Escape, closes it
+  // the phone menu lies over the page: a tap outside it lands on a clear layer
+  // under it (below), which closes it; Escape closes it too, giving the focus
+  // back to the menu button if it was inside the menu
   const header = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) return
-    const away = (e: Event) => header.current && !header.current.contains(e.target as Node) && setOpen(false)
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', key)
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (mobile.sheet.current?.contains(document.activeElement)) document.querySelector<HTMLElement>('[aria-controls="mobile-menu"]')?.focus()
+      setOpen(false)
     }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   return (
@@ -279,6 +281,11 @@ export function Nav() {
           </button>
         </span>
       </div>
+      {/* while the menu is up (opening and closing too), taps beside it land
+          here and only close it, instead of pressing what's on the page below
+          (or going into an embedded site). Absolute, not fixed: the header's
+          backdrop blur makes it the containing block for fixed children. */}
+      {mobile.shown && <div aria-hidden className="absolute inset-x-0 top-full h-[100dvh] lg:hidden" onClick={() => setOpen(false)} />}
       {mobile.shown && (
         <nav
           ref={mobile.sheet}
