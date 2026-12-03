@@ -23,7 +23,7 @@ export interface Row {
   saved?: number
 }
 
-export const COLLECTIONS = { people: 'own', posts: 'own', reacts: 'own', here: 'own', sites: 'own' } as const
+export const COLLECTIONS = { people: 'own', posts: 'own', reacts: 'own', here: 'own', sites: 'own', pictures: 'own' } as const
 export const MAX_TEXT = 2000
 export const SITE_REACTIONS: [string, string][] = [
   ['🔥', 'Love it'],

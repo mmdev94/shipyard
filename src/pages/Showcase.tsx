@@ -3,7 +3,8 @@ import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { DeployList } from '../components/DeployList'
 import { useRows, useStore, type Store } from '../lib/deploys.ts'
-import { directory, type Place } from '../lib/directory.ts'
+import { directory, placeOf, type Place } from '../lib/directory.ts'
+import { findPicture, shrinkPicture, usePictures } from '../lib/sitePicture.ts'
 import { useSession } from '../lib/github/client.ts'
 import { href, navigateTo } from '../lib/route'
 import { ReportLink } from '../components/Report'
@@ -70,13 +71,53 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   )
 }
 
-function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
+/** A plain card face, for a site with no picture that can't be shown in a frame. */
+function Placeholder({ p }: { p: Place }) {
+  return (
+    <div className="relative isolate grid aspect-[16/10] place-items-center overflow-hidden border-b border-line bg-bg2">
+      <div className="aurora opacity-70" aria-hidden />
+      <div className="relative text-center">
+        <span className="font-display mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface text-[1.6rem] font-semibold text-accent shadow-card">
+          {p.title.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <span className="font-mono mt-3 block text-[12px] text-muted">{p.site}.ms.computer</span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The card's picture: Shipyard's screenshot, else the site's own preview
+ * picture (read by the probe), else one given when it was shared, else the live
+ * site in a frame when it allows that, else a plain face.
+ */
+function Cover({ p, st, given }: { p: Place; st: SiteStatus; given?: string }) {
+  const [broken, setBroken] = useState<string[]>([])
+  const pics = [p.img && { src: p.img, top: true }, st.s?.image && { src: st.s.image, top: false }, given && { src: given, top: true }].filter(
+    (x): x is { src: string; top: boolean } => Boolean(x) && !broken.includes((x as { src: string }).src),
+  )
+  const pic = pics[0]
+  if (pic)
+    return (
+      <img
+        src={pic.src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken((b) => [...b, pic.src])}
+        className={`aspect-[16/10] w-full border-b border-line bg-bg2 object-cover ${pic.top ? 'object-top' : 'object-center'}`}
+      />
+    )
+  return st.s?.frames === false ? <Placeholder p={p} /> : <LivePreview url={p.url} title={p.title} />
+}
+
+function SiteCard({ p, st, given, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; given?: string; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
   const l = p.listing
   const s = summary(messages, hidden)
   const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
   return (
     <article className="lift group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
-      {p.img ? <img src={p.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" /> : <LivePreview url={p.url} title={p.title} />}
+      <Cover p={p} st={st} given={given} />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-[1.25rem] font-semibold leading-snug tracking-[-0.02em]">
@@ -118,20 +159,70 @@ function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p:
   )
 }
 
-/** Anyone can add an ms.computer site, with an idea for its chat. It's listed for everyone once the probe has seen it live. */
-function AddSite({ store, known: has }: { store: Store; known: (site: string) => boolean }) {
+type Find = { site: string; state: 'looking' } | { site: string; state: 'found'; src: string } | { site: string; state: 'none' }
+
+/**
+ * Anyone can add an ms.computer site, with an idea for its chat. It's listed
+ * for everyone once the probe has seen it live. Its picture is found on the
+ * site when there is one; if not, they're asked for a screenshot.
+ */
+function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site: string) => boolean; pictureOf: (site: string) => string | null }) {
   const [text, setText] = useState('')
   const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
+  const [find, setFind] = useState<Find | null>(null)
+  const [upload, setUpload] = useState<{ site: string; data: string } | null>(null)
+  const [shrinking, setShrinking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const site = siteFrom(text)
+  const already = site ? pictureOf(site) : null
+
+  // once a whole address is typed, look for its picture
+  useEffect(() => {
+    if (!site || already) return void setFind(null)
+    let alive = true
+    const t = setTimeout(() => {
+      setFind({ site, state: 'looking' })
+      findPicture(site).then((src) => alive && setFind(src ? { site, state: 'found', src } : { site, state: 'none' }))
+    }, 450)
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [site, already])
+
+  const pick = async (f: File | undefined) => {
+    if (!f || !site) return
+    setError('')
+    setShrinking(true)
+    try {
+      setUpload({ site, data: await shrinkPicture(f) })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setShrinking(false)
+    }
+  }
+
+  const mine = upload && upload.site === site ? upload.data : null
+  const found = find && find.site === site && find.state === 'found' ? find.src : null
   const go = async (e: FormEvent) => {
     e.preventDefault()
-    const site = siteFrom(text)
     if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
-    if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+    setBusy(true)
+    try {
+      if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+      if (!already && (mine || found)) await store.put('pictures', site, mine ? { d: mine } : { u: found }).catch(() => {})
+    } finally {
+      setBusy(false)
+    }
     keepDraft(site, idea)
     navigateTo(href.site(site))
   }
+
+  const thumb = 'aspect-[16/10] w-[132px] shrink-0 overflow-hidden rounded-lg border border-line bg-bg2'
   return (
     <form onSubmit={go} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -146,9 +237,11 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
           aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}
-          className="rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="rounded-lg min-w-0 flex-1 border border-line bg-bg px-4 py-3 text-[15px] outline-none transition-colors focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim()} className="rounded-lg min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
+        <button type="submit" disabled={!text.trim() || busy || shrinking} className="btn-primary min-h-[48px] shrink-0 px-5 text-[15px] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+          {busy ? 'Sharing…' : 'Share it'}
+        </button>
       </div>
       {open && (
         <textarea
@@ -158,9 +251,60 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
           maxLength={2000}
           placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
           aria-label="Your idea for the site’s chat"
-          className="rounded-lg mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="rounded-lg mt-2 w-full resize-y border border-line bg-bg px-4 py-3 text-[15px] outline-none transition-colors focus:border-accent"
         />
       )}
+      {site && (
+        <div className="mt-3 flex items-center gap-4 rounded-lg border border-line bg-bg2/60 p-3" aria-live="polite">
+          {already ? (
+            <>
+              <img src={already} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-top`} />
+              <p className="text-[14px] text-ink2">This site already has a preview picture.</p>
+            </>
+          ) : mine ? (
+            <>
+              <img src={mine} alt="Your screenshot" className={`${thumb} object-cover object-top`} />
+              <p className="text-[14px] text-ink2">
+                <span className="font-medium text-ink">Your screenshot</span> will be the site’s picture.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="font-medium text-accent underline underline-offset-2">Change</button>{' · '}
+                <button type="button" onClick={() => setUpload(null)} className="font-medium text-muted underline underline-offset-2 hover:text-ink">Remove</button>
+              </p>
+            </>
+          ) : find?.site === site && find.state === 'found' ? (
+            <>
+              <img src={find.src} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-center`} />
+              <p className="text-[14px] text-ink2">
+                <span className="font-medium text-ink">Found the site’s preview picture.</span> It goes on the card.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="font-medium text-accent underline underline-offset-2">Use my own instead</button>
+              </p>
+            </>
+          ) : find?.site === site && find.state === 'none' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => file.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  void pick(e.dataTransfer.files[0])
+                }}
+                className={`${thumb} grid place-items-center border-dashed text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent`}
+              >
+                {shrinking ? 'Shrinking…' : '+ Add picture'}
+              </button>
+              <p className="text-[14px] text-ink2">
+                <span className="font-medium text-ink">No preview picture on this site.</span> Add a screenshot so its card isn’t blank (optional; drop it here or click). It’s made small and kept with the site.
+              </p>
+            </>
+          ) : (
+            <>
+              <span className={`${thumb} animate-pulse`} />
+              <p className="text-[14px] text-muted">Looking for the site’s preview picture…</p>
+            </>
+          )}
+        </div>
+      )}
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
       <p className={`mt-2 text-[13.5px] ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
         {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
       </p>
@@ -225,6 +369,8 @@ export function Showcase() {
   const { data: watch } = useSummary()
   const index = useMemo(() => statusIndex(watch?.summary), [watch])
   const st = (site: string) => statusOfSite(index, watch?.summary.generated, site)
+  const pictures = usePictures(store, hidden)
+  const pictureOf = (site: string) => placeOf(site).img ?? index.get(site)?.image ?? pictures.get(site) ?? null
 
   useEffect(() => {
     let alive = true
@@ -282,7 +428,7 @@ export function Showcase() {
             <option value="name">By name</option>
           </select>
         </div>
-        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
+        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} pictureOf={pictureOf} /></div>}
         {error && (
           <p className="rounded-xl mt-5 border border-dangerLine bg-dangerSoft p-4 text-[14.5px] text-danger">
             Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
@@ -290,7 +436,7 @@ export function Showcase() {
         )}
         <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => (
-            <SiteCard key={p.site} p={p} st={st(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
+            <SiteCard key={p.site} p={p} st={st(p.site)} given={pictures.get(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}

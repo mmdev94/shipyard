@@ -49,6 +49,7 @@ function Queue({ mod }: { mod: Moderator }) {
   const store = useStore()
   const { rooms, people, reactions } = useTalk(store)
   const added = useRows(store, 'sites')
+  const pictures = useRows(store, 'pictures')
   const reacts = useRows(store, 'reacts')
   const names = useRows(store, 'people')
   const { data } = useSummary()
@@ -86,13 +87,14 @@ function Queue({ mod }: { mod: Moderator }) {
     }
   }
   const clearSite = async (s: string) => {
-    if (!confirm(`Remove every message and reaction on ${placeOf(s).title}'s page${added.some((r) => r.key === s) ? ', and the page itself' : ''}? This can’t be undone.`)) return
+    if (!confirm(`Remove every message, reaction and shared picture on ${placeOf(s).title}'s page${added.some((r) => r.key === s) ? ', and the page itself' : ''}? This can’t be undone.`)) return
     setBusy(s)
     try {
       const mine = all.filter((m) => m.site === s)
       for (const m of mine) await take('posts', m.by, m.key)
       for (const r of reacts) if ((r.key === s || r.key.startsWith(`${s}:`)) && r.value !== null) await take('reacts', r.by, r.key)
       for (const r of added) if (r.key === s && r.value !== null) await take('sites', r.by, r.key)
+      for (const r of pictures) if (r.key === s && r.value !== null) await take('pictures', r.by, r.key)
       setDone((d) => [...d, ...mine.map((m) => m.ref)])
     } finally {
       setBusy('')
