@@ -7,9 +7,13 @@ import './index.css'
 // (an `await import()` here made them wait for this file first)
 import { router, routeLinks } from './router'
 import { startSmoothScroll } from './lib/smooth'
+import { startMagnets, startReveals } from './lib/motion'
 
 routeLinks()
 startSmoothScroll()
+// things rise into place as they appear; primary buttons lean toward the pointer
+startReveals()
+startMagnets()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

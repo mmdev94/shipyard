@@ -10,7 +10,7 @@ function ClipCard({ clip, n }: { clip: Clip; n?: number }) {
       <Stage height={536}>{clip.render(t, true)}</Stage>
       <figcaption className="flex items-start gap-3 border-t border-line px-5 py-4">
         {n !== undefined ? (
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-[13px] font-semibold text-white">{n}</span>
+          <span data-pop className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-[13px] font-semibold text-white">{n}</span>
         ) : (
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-accent font-mono text-[13px] font-semibold text-accent">?</span>
         )}

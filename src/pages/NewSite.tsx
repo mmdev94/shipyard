@@ -114,6 +114,7 @@ export function NewSite({ initial }: { initial?: string }) {
               key={t.id}
               type="button"
               onClick={() => setTplId(t.id)}
+              data-reveal
               aria-pressed={t.id === tplId}
               className={`rounded-lg group overflow-hidden border text-left transition-all ${t.id === tplId ? 'border-accent shadow-[0_0_0_3px_rgba(143,99,255,0.18)]' : 'border-line hover:border-ink/30'}`}
             >

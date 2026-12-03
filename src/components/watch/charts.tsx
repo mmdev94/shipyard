@@ -51,6 +51,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
     <div className="relative">
       <div
         ref={ref}
+        data-reveal="bars"
         className="flex cursor-crosshair touch-none items-stretch"
         style={{ height, gap }}
         onPointerMove={pick}
@@ -139,14 +140,13 @@ export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
         </div>
         <span className="text-right">up</span>
       </div>
-      <div className="grid gap-1.5">
-        {days.map((d, r) => {
+      <div data-reveal="wave" className="grid gap-1.5">
+        {days.map((d) => {
           const v = d.n ? d.up / d.n : null
           return (
             <div
               key={d.key}
-              className="grid animate-[fsRise_.45s_cubic-bezier(.2,.7,.2,1)_both] grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
-              style={{ animationDelay: `${r * 45}ms` }}
+              className="grid grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
             >
               <span className="leading-tight">
                 <span className="block text-[13px] font-medium text-ink">{d.label}</span>
@@ -156,6 +156,7 @@ export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
                 {d.cells.map((c, k) => (
                   <span
                     key={k}
+                    data-cell
                     onPointerEnter={() => c && setCur(c)}
                     onPointerDown={() => c && setCur(c)}
                     className={`min-w-0 flex-1 rounded-[3px] transition-transform duration-150 ${
@@ -262,7 +263,7 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
             <path key={k} d={d} fill="#8f63ff" opacity="0.1" />
           ))}
           {segs.map((d, k) => (
-            <path key={k} d={d} fill="none" stroke="#8f63ff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <path key={k} data-draw d={d} fill="none" stroke="#8f63ff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           ))}
           {lastK >= 0 && i == null && (
             <>

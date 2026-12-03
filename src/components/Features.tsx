@@ -56,10 +56,10 @@ export function Features() {
         </Reveal>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((t) => (
-            <a key={t.title} href={t.link[1]} className="lift group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-accent/20 bg-accentSoft text-accentText transition-colors group-hover:bg-accent group-hover:text-white">
+            <a key={t.title} href={t.link[1]} data-tilt className="lift group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
+              <span data-pop className="grid h-10 w-10 place-items-center rounded-xl border border-accent/20 bg-accentSoft text-accentText transition-colors group-hover:bg-accent group-hover:text-white">
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d={t.icon} />
+                  <path data-draw d={t.icon} />
                 </svg>
               </span>
               <h3 className="mt-4 text-[1.05rem] font-semibold text-ink">{t.title}</h3>

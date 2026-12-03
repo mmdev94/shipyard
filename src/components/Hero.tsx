@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import { gsap, reduced, useGSAP } from '../lib/motion'
 import { parseRepoInput } from '../lib/checker/index.ts'
 import { href, navigateTo } from '../lib/route'
 
@@ -28,30 +29,53 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
     if (next === window.location.pathname) window.dispatchEvent(new Event('shipyard:recheck'))
     else navigateTo(next)
   }
+  // the headline rises word by word from behind its line, the second line
+  // follows with its colours sweeping through, then the rest settles in
+  const box = useRef<HTMLElement>(null)
+  useGSAP(
+    () => {
+      if (reduced()) return
+      const q = gsap.utils.selector(box)
+      gsap
+        .timeline({ defaults: { ease: 'expo.out' } })
+        .from(q('[data-word]'), { yPercent: 110, duration: 0.9, stagger: 0.07 }, 0.05)
+        .from(q('[data-line]'), { y: 28, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, clearProps: 'clipPath' }, 0.3)
+        .fromTo(q('[data-line]'), { backgroundPosition: '100% 0%' }, { backgroundPosition: '0% 0%', duration: 1.8, ease: 'power2.inOut' }, 0.35)
+        .from(q('[data-intro]'), { y: 16, opacity: 0, duration: 0.7, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.2)
+    },
+    { scope: box },
+  )
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     go(value)
   }
 
   return (
-    <section id="top" className="relative isolate px-5 pb-12 pt-16 md:pb-16 md:pt-24">
+    <section ref={box} data-no-reveal id="top" className="relative isolate px-5 pb-12 pt-16 md:pb-16 md:pt-24">
       <div aria-hidden className="aurora" />
       <div aria-hidden className="grid-fade" />
       <div className="mx-auto w-full max-w-[780px] text-center">
-        <a href="/storage" className="rise inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-[13px] text-muted shadow-card backdrop-blur transition-colors hover:text-ink">
+        <a href="/storage" data-intro className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-[13px] text-muted shadow-card backdrop-blur transition-colors hover:text-ink">
           <span className="rounded-full bg-accentSoft px-2 py-0.5 text-[12px] font-medium text-accentText">New</span>
           Storage for ms.computer apps
           <span aria-hidden>→</span>
         </a>
-        <h1 className="rise font-display mt-6 text-[clamp(2.4rem,7.2vw,4.6rem)] font-semibold leading-[1.02] text-ink [animation-delay:60ms]">
-          Deploy on every push.
-          <span className="text-gradient block pb-1">Keep your data.</span>
+        <h1 className="font-display mt-6 text-[clamp(2.4rem,7.2vw,4.6rem)] font-semibold leading-[1.02] text-ink">
+          {'Deploy on every push.'.split(' ').map((w, i) => (
+            <Fragment key={i}>
+              <span className="inline-block overflow-hidden pb-[0.06em] align-top">
+                <span data-word className="inline-block">{w}</span>
+              </span>{' '}
+            </Fragment>
+          ))}
+          <span data-line className="text-gradient block pb-1">Keep your data.</span>
         </h1>
-        <p className="rise mx-auto mt-5 [animation-delay:120ms] max-w-[54ch] text-[clamp(1rem,1.7vw,1.15rem)] leading-relaxed text-muted">
+        <p data-intro className="mx-auto mt-5 max-w-[54ch] text-[clamp(1rem,1.7vw,1.15rem)] leading-relaxed text-muted">
           Paste a GitHub repo. Shipyard checks it against every ms.computer rule, puts it live on each push, and keeps your app’s data across updates.
         </p>
 
-        <form onSubmit={onSubmit} className="rise mx-auto mt-9 max-w-[640px] [animation-delay:180ms]">
+        <form onSubmit={onSubmit} data-intro className="mx-auto mt-9 max-w-[640px]">
           <label htmlFor="repo" className="sr-only">GitHub repository</label>
           <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface/90 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-16px_rgb(var(--accent)/0.35)] backdrop-blur transition-all focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/15">
             <span className="hidden pl-3 font-mono text-[14px] text-muted sm:block">github.com/</span>
@@ -74,7 +98,7 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
           </div>
         </form>
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        <div className="rise mt-4 flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted [animation-delay:240ms]">
+        <div data-intro className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted">
           <span>Try</span>
           {EXAMPLES.map((ex) => (
             <button
@@ -90,7 +114,7 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
             </button>
           ))}
         </div>
-        <p className="rise mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] [animation-delay:300ms]">
+        <p data-intro className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px]">
           <a href="/new" className="font-medium text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
             No repo yet? Start from a template
           </a>

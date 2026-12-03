@@ -30,7 +30,7 @@ export function ActivityDrawer() {
   const writes = log.filter((e) => isWrite(e.method))
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Token activity">
+    <div data-enter="drawer" className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Token activity">
       <button type="button" aria-label="Close" onClick={() => setActivityOpen(false)} className="absolute inset-0 bg-ink/30" />
       <aside className="relative flex h-full w-full max-w-[520px] flex-col border-l border-line bg-surface shadow-2xl">
         <div className="border-b border-line p-5">

@@ -1,8 +1,7 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { Collapse } from './Collapse'
 import { useState } from 'react'
 import { Reveal } from './Reveal'
 
-const ease = [0.16, 1, 0.3, 1] as const
 
 const QA = [
   { q: 'What happens to my token?', a: 'If you use one-click deploy, the token you paste stays in this tab’s memory — never in cookies, storage or the URL — and is gone when you refresh. It’s sent only to GitHub’s API. The page’s Content-Security-Policy blocks network calls to every host except GitHub and ms.computer sites (for the speed test and the list of deploys); you can read the policy in the page source and the code on GitHub. For the first deploy it’s also saved, encrypted in your browser, as a repo secret so the run can store your app’s key — and the run deletes that secret itself right after, whether or not you’re still watching. “What Shipyard did with your token” lists every GitHub call made with it, in plain words. Shipyard’s only server keeps the public list of deploys, and never gets your token.' },
@@ -26,18 +25,14 @@ const QA = [
 function Item({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="border-b border-line">
+    <div data-reveal className="border-b border-line">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-6 py-6 text-left">
         <span className="font-display text-[clamp(1.1rem,2vw,1.4rem)] font-semibold text-ink">{q}</span>
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-lg text-accent transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease }} className="overflow-hidden">
-            <p className="pb-6 text-[1.02rem] leading-relaxed text-muted">{a}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Collapse open={open}>
+        <p className="pb-6 text-[1.02rem] leading-relaxed text-muted">{a}</p>
+      </Collapse>
     </div>
   )
 }

@@ -25,7 +25,7 @@ export function Gallery() {
           {SHOWN.map((s) => (
             <a key={s.url} href={href.site(s.name)} className="lift group overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
               <div className="aspect-[16/10] overflow-hidden border-b border-line bg-bg2">
-                <img src={s.img} alt="" loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
+                <img src={s.img} alt="" loading="lazy" data-settle className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between gap-3">

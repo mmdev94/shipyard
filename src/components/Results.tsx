@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Finding, Report, Severity } from '../lib/checker/index.ts'
 import { normalizeAppName, type WorkflowConfig } from '../lib/workflow.ts'
@@ -35,7 +34,7 @@ function FindingRow({ f, report, fix }: { f: Finding; report: Report; fix?: Fix 
   const s = SEV[f.severity]
   const hasMore = Boolean(f.detail || f.fix || f.rule || f.evidence?.length)
   return (
-    <div className={`rounded-lg border ${s.ring}`}>
+    <div data-reveal className={`rounded-lg border ${s.ring}`}>
       <button
         type="button"
         onClick={() => hasMore && setOpen((o) => !o)}
@@ -139,18 +138,12 @@ export function Results({
   const counts = Object.fromEntries(ORDER.map((s) => [s, report.findings.filter((f) => f.severity === s).length])) as Record<Severity, number>
 
   return (
-    <motion.section
-      id="results"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className="border-t border-line"
-    >
+    <section id="results" className="border-t border-line">
       {/* verdict */}
       <div className={`bg-gradient-to-b ${v.bar} to-transparent px-6 py-12 md:px-14 md:py-16`}>
         <div className="mx-auto max-w-shell">
           <div className="flex flex-wrap items-center gap-3">
-            <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-white ${v.tone}`}>{v.badge}</span>
+            <span data-reveal="pop" className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-white ${v.tone}`}>{v.badge}</span>
             <a href={report.repo.url} target="_blank" rel="noopener" className="font-mono text-sm text-ink2 hover:text-accent">
               {report.repo.owner}/{report.repo.repo}
               <span className="text-muted">
@@ -177,7 +170,7 @@ export function Results({
               ))}
             </div>
           )}
-          <div className="font-mono mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted">
+          <div data-reveal="text" data-count className="font-mono mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted">
             <span>
               {report.scanned.files} of {report.scanned.totalFiles} files read
               {report.scanned.truncated ? ' (repo too big to list fully)' : ''}
@@ -297,6 +290,6 @@ export function Results({
       </div>
 
       <DeployPanel report={report} cfg={cfg} />
-    </motion.section>
+    </section>
   )
 }

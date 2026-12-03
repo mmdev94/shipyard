@@ -1,3 +1,4 @@
+import { gsap, reduced } from '../../lib/motion'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { placeOf } from '../../lib/directory.ts'
 import { href } from '../../lib/route'
@@ -48,22 +49,38 @@ export function Text({ text, me }: { text: string; me: string | null }) {
   )
 }
 
+/** One reaction: its emoji pops when its count changes. */
+function Chip({ r, names, onToggle, size }: { r: Reaction; names: (by: string) => string; onToggle: (emoji: string) => void; size: 'sm' | 'lg' }) {
+  const face = useRef<HTMLSpanElement>(null)
+  const count = r.by.length
+  const was = useRef(count)
+  useEffect(() => {
+    if (was.current === count) return
+    const up = count > was.current
+    was.current = count
+    if (!face.current || reduced()) return
+    gsap.fromTo(face.current, { scale: up ? 1.6 : 0.7, rotation: up ? -12 : 0 }, { scale: 1, rotation: 0, duration: 0.7, ease: 'elastic.out(1, 0.4)' })
+  }, [count])
+  return (
+    <button
+      type="button"
+      aria-pressed={r.mine}
+      aria-label={`${r.emoji}, ${count}${r.mine ? ', including you' : ''}`}
+      title={`${r.by.slice(0, 8).map(names).join(', ')}${count > 8 ? ` and ${count - 8} more` : ''}`}
+      onClick={() => onToggle(r.emoji)}
+      className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 'min-h-[40px] px-3 text-[15px]' : 'min-h-[28px] px-2 text-[13px]'} ${r.mine ? 'border-accent bg-accentSoft text-accent2' : 'border-line bg-surface text-ink2 hover:border-ink/30'}`}
+    >
+      <span ref={face} aria-hidden className="inline-block">{r.emoji}</span>
+      <span className="font-semibold tabular-nums">{count}</span>
+    </button>
+  )
+}
+
 export function ReactionChips({ list, names, onToggle, size = 'sm' }: { list: Reaction[]; names: (by: string) => string; onToggle: (emoji: string) => void; size?: 'sm' | 'lg' }) {
   return (
     <>
       {list.map((r) => (
-        <button
-          key={r.emoji}
-          type="button"
-          aria-pressed={r.mine}
-          aria-label={`${r.emoji}, ${r.by.length}${r.mine ? ', including you' : ''}`}
-          title={`${r.by.slice(0, 8).map(names).join(', ')}${r.by.length > 8 ? ` and ${r.by.length - 8} more` : ''}`}
-          onClick={() => onToggle(r.emoji)}
-          className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 'min-h-[40px] px-3 text-[15px]' : 'min-h-[28px] px-2 text-[13px]'} ${r.mine ? 'border-accent bg-accentSoft text-accent2' : 'border-line bg-surface text-ink2 hover:border-ink/30'}`}
-        >
-          <span aria-hidden>{r.emoji}</span>
-          <span className="font-semibold tabular-nums">{r.by.length}</span>
-        </button>
+        <Chip key={r.emoji} r={r} names={names} onToggle={onToggle} size={size} />
       ))}
     </>
   )

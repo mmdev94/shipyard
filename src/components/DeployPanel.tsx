@@ -13,8 +13,9 @@ export { CopyButton } from './CopyButton'
 
 function Step({ n, title, children, done }: { n?: number; title: string; children: ReactNode; done?: boolean }) {
   return (
-    <li className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-4 md:grid-cols-[52px_minmax(0,1fr)]">
+    <li data-reveal className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-4 md:grid-cols-[52px_minmax(0,1fr)]">
       <span
+        data-pop
         className={`rounded-lg font-mono grid h-10 w-10 place-items-center border text-sm font-semibold md:h-12 md:w-12 ${
           done ? 'border-ok bg-ok text-white' : 'border-accent bg-accentSoft text-accent'
         }`}

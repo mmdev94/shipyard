@@ -66,7 +66,7 @@ export function SitePage({ slug }: { slug: string }) {
 
       <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
         <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">7 days, hour by hour</h2>
-        <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
+        <div data-reveal className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
           <HourBars hours={summary.hours} h={s.h} height={40} />
         </div>
       </section>
@@ -74,11 +74,11 @@ export function SitePage({ slug }: { slug: string }) {
       <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
         <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Response time</h2>
         <p className="mt-1 text-muted">Median time to first byte of each hour’s good answers, from GitHub’s servers.</p>
-        <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
+        <div data-reveal className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
           <LineChart hours={summary.hours} values={s.h.map((h) => h?.[2] ?? null)} label={`${s.name}: median time to first byte per hour, last 7 days`} />
         </div>
         {last?.up && last.ttfb != null && (
-          <div className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
+          <div data-reveal className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
             <p className="text-[14px] font-semibold text-ink">Where the time went in the last check ({secs(last.ttfb)})</p>
             <p className="mb-3 text-[13px] text-muted">The first three depend on the distance between GitHub and Cloudflare{last.colo ? ` (${last.colo})` : ''}; the last is ms.computer and its miners at work.</p>
             <Phases dns={last.dns} connect={last.connect} tls={last.tls} ttfb={last.ttfb} />

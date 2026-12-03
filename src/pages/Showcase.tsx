@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Flip } from 'gsap/Flip'
+import { gsap, reduced } from '../lib/motion'
+
+gsap.registerPlugin(Flip)
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { DeployList } from '../components/DeployList'
@@ -15,6 +19,7 @@ import { keepDraft } from '../lib/draft.ts'
 import { statusIndex, statusOfSite, type SiteStatus } from '../lib/siteStatus.ts'
 import { useSummary } from '../lib/watch/data'
 import { HealthLine } from '../components/talk/status'
+import { Collapse } from '../components/Collapse'
 
 function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -254,7 +259,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
           className="rounded-lg mt-2 w-full resize-y border border-line bg-bg px-4 py-3 text-[15px] outline-none transition-colors focus:border-accent"
         />
       )}
-      {site && (
+      <Collapse open={Boolean(site)}>
         <div className="mt-3 flex items-center gap-4 rounded-lg border border-line bg-bg2/60 p-3" aria-live="polite">
           {already ? (
             <>
@@ -303,7 +308,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
             </>
           )}
         </div>
-      )}
+      </Collapse>
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
       <p className={`mt-2 text-[13.5px] ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
         {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
@@ -393,6 +398,21 @@ export function Showcase() {
       sort === 'name' ? a.title.localeCompare(b.title) : sort === 'new' ? pushed(b) - pushed(a) || a.title.localeCompare(b.title) : last(b) - last(a) || Number(Boolean(a.added)) - Number(Boolean(b.added)) || pushed(b) - pushed(a),
     )
   }, [places, query, sort, rooms, hidden])
+  // when the order changes (a search, a new sort, data arriving), cards glide
+  // to their new places instead of jumping: note where they were before React
+  // moves them, then animate from there
+  const grid = useRef<HTMLDivElement>(null)
+  const order = shown.map((p) => p.site).join(' ')
+  const was = useRef({ order, state: null as Flip.FlipState | null })
+  if (was.current.order !== order && grid.current && !reduced()) {
+    was.current.state = Flip.getState(grid.current.querySelectorAll(':scope > article'))
+  }
+  useLayoutEffect(() => {
+    const state = was.current.state
+    was.current = { order, state: null }
+    if (!state) return
+    Flip.from(state, { duration: 0.65, ease: 'expo.inOut', stagger: 0.015, absolute: false, simple: true, prune: true })
+  }, [order])
   const homeless = (listings ?? []).filter((l) => !l.url)
   const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)
 
@@ -434,7 +454,7 @@ export function Showcase() {
             Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
           </p>
         )}
-        <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div ref={grid} className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => (
             <SiteCard key={p.site} p={p} st={st(p.site)} given={pictures.get(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
           ))}

@@ -143,8 +143,8 @@ export const router = createRouter({
   defaultErrorComponent: ({ error }) => <PageError error={error} />,
   // the frame scrolls to sections itself, once a page's content is in
   defaultHashScrollIntoView: false,
-  // a quick cross-fade between pages, where the browser can (index.css)
-  defaultViewTransition: true,
+  // no browser cross-fade: a new page's title and blocks rise in (lib/motion)
+  defaultViewTransition: false,
 })
 
 declare module '@tanstack/react-router' {

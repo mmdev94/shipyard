@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { gsap, reduced } from '../lib/motion'
 import { Logo } from './Logo'
 import { SessionChip } from './Connect'
 import { useSession } from '../lib/github/client.ts'
@@ -26,24 +26,88 @@ const DOCS: { label: string; note: string; href: string; pages: Page[] }[] = [
 ]
 
 const linkClass = (on: boolean) =>
-  `relative rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
+  `relative overflow-hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
 
-/** The highlight behind the current page's link; it slides from one link to the next. */
-function Pill() {
-  return (
-    <motion.span
-      layoutId="nav-pill"
-      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-      className="absolute inset-0 -z-10 rounded-full border border-line bg-surface shadow-card"
-    />
-  )
+/**
+ * A soft circle that grows from where the pointer comes in, and shrinks toward
+ * where it leaves. Put <Hover /> inside the link and these on the link.
+ */
+const hoverAt = (e: RPointerEvent<HTMLElement>, enter: boolean) => {
+  if (e.pointerType === 'touch' || reduced()) return
+  const el = e.currentTarget
+  const dot = el.querySelector<HTMLElement>('[data-hover]')
+  if (!dot) return
+  const r = el.getBoundingClientRect()
+  gsap.set(dot, { left: e.clientX - r.left, top: e.clientY - r.top })
+  const cover = (Math.hypot(r.width, r.height) * 2) / 8
+  gsap.to(dot, enter ? { scale: cover, duration: 0.5, ease: 'power3.out' } : { scale: 0, duration: 0.4, ease: 'power3.in' })
+}
+const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
+function Hover() {
+  return <span data-hover aria-hidden className="pointer-events-none absolute -z-10 -ml-1 -mt-1 h-2 w-2 scale-0 rounded-full bg-ink/[0.07]" />
+}
+
+/**
+ * The highlight behind the current page's link. Moving to another page, it
+ * stretches toward the new link, then snaps onto it.
+ */
+function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObject<HTMLElement | null>, page: Page) {
+  const at = useRef<{ x: number; w: number } | null>(null)
+  const place = (animate: boolean) => {
+    const box = nav.current
+    const p = pill.current
+    if (!box || !p) return
+    const on = box.querySelector<HTMLElement>('[data-on="true"]')
+    if (!on) {
+      at.current = null
+      gsap.to(p, { opacity: 0, scale: 0.92, duration: 0.25 })
+      return
+    }
+    const next = { x: on.offsetLeft, w: on.offsetWidth }
+    const from = at.current
+    at.current = next
+    gsap.killTweensOf(p)
+    if (!animate || !from || reduced()) {
+      gsap.set(p, { x: next.x, width: next.w, opacity: 1, scale: 1 })
+      return
+    }
+    const left = Math.min(from.x, next.x)
+    const right = Math.max(from.x + from.w, next.x + next.w)
+    gsap
+      .timeline()
+      .set(p, { opacity: 1, scale: 1 })
+      .to(p, { x: left, width: right - left, duration: 0.22, ease: 'power2.in' })
+      .to(p, { x: next.x, width: next.w, duration: 0.55, ease: 'expo.out' })
+  }
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    place(!first.current)
+    first.current = false
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page])
+  useEffect(() => {
+    const box = nav.current
+    if (!box) return
+    // fonts arriving or the window resizing move the links
+    const ro = new ResizeObserver(() => place(false))
+    ro.observe(box)
+    return () => ro.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 }
 
 function DocsMenu({ page }: { page: Page }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const on = DOCS.some((d) => d.pages.includes(page))
+  const menu = useRef<HTMLDivElement>(null)
   useEffect(() => setOpen(false), [page])
+  // drops in, its entries following one after another
+  useLayoutEffect(() => {
+    if (!open || !menu.current || reduced()) return
+    gsap.fromTo(menu.current, { opacity: 0, y: -8, scale: 0.97, xPercent: -50 }, { opacity: 1, y: 0, scale: 1, xPercent: -50, duration: 0.3, ease: 'power3.out' })
+    gsap.fromTo(menu.current.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.035, delay: 0.05, ease: 'power3.out' })
+  }, [open])
   useEffect(() => {
     if (!open) return
     const away = (e: Event) => box.current && !box.current.contains(e.target as Node) && setOpen(false)
@@ -57,15 +121,15 @@ function DocsMenu({ page }: { page: Page }) {
   }, [open])
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className={`${linkClass(on || open)} inline-flex items-center gap-1`}>
-        {on && <Pill />}
+      <button type="button" data-on={on} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} {...hoverProps} className={`${linkClass(on || open)} inline-flex items-center gap-1`}>
+        <Hover />
         Docs
         <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden>
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
       {open && (
-        <div className="absolute left-1/2 top-full z-50 mt-3 w-[330px] -translate-x-1/2 animate-[pop-in_.16s_ease-out] rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        <div ref={menu} style={{ transform: 'translateX(-50%)' }} className="absolute left-1/2 top-full z-50 mt-3 w-[330px] origin-top rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {DOCS.map((d) => (
             <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
               <span className="block text-[14px] font-medium text-ink">{d.label}</span>
@@ -78,24 +142,74 @@ function DocsMenu({ page }: { page: Page }) {
   )
 }
 
+/**
+ * The phone menu opens as a circle growing from the menu button, its entries
+ * rising one after another, and closes back into it. The ☰ turns into an ✕.
+ */
+function useMobileMenu(open: boolean) {
+  const [shown, setShown] = useState(open)
+  const sheet = useRef<HTMLElement>(null)
+  const icon = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    if (open) setShown(true)
+  }, [open])
+  // the icon
+  useLayoutEffect(() => {
+    const lines = icon.current?.querySelectorAll('path')
+    if (!lines || lines.length < 3) return
+    const d = reduced() ? 0 : 0.35
+    gsap.to(lines[0], { y: open ? 4 : 0, rotation: open ? 45 : 0, svgOrigin: '10 6', duration: d, ease: 'power3.inOut' })
+    gsap.to(lines[1], { opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1, svgOrigin: '10 10', duration: d * 0.7 })
+    gsap.to(lines[2], { y: open ? -4 : 0, rotation: open ? -45 : 0, svgOrigin: '10 14', duration: d, ease: 'power3.inOut' })
+  }, [open])
+  // the sheet
+  useLayoutEffect(() => {
+    const el = sheet.current
+    if (!el) return
+    const btn = document.querySelector<HTMLElement>('[aria-controls="mobile-menu"]')
+    const r = el.getBoundingClientRect()
+    const b = btn?.getBoundingClientRect()
+    const x = b ? b.left + b.width / 2 - r.left : r.width - 24
+    const y = b ? b.top + b.height / 2 - r.top : -24
+    const closed = `circle(0px at ${x}px ${y}px)`
+    const full = `circle(${Math.hypot(r.width, r.height) * 1.1}px at ${x}px ${y}px)`
+    if (reduced()) {
+      if (!open) setShown(false)
+      return
+    }
+    if (open) {
+      gsap.fromTo(el, { clipPath: closed }, { clipPath: full, duration: 0.6, ease: 'power3.inOut', clearProps: 'clipPath' })
+      gsap.fromTo(el.querySelectorAll('a, p, button'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.03, delay: 0.12, ease: 'power3.out' })
+    } else {
+      gsap.fromTo(el, { clipPath: full }, { clipPath: closed, duration: 0.4, ease: 'power3.inOut', onComplete: () => setShown(false) })
+    }
+  }, [open, shown])
+  return { shown, sheet, icon }
+}
+
 export function Nav() {
   const session = useSession()
   const { page } = useRoute()
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [page])
+  const nav = useRef<HTMLElement>(null)
+  const pill = useRef<HTMLSpanElement>(null)
+  useGlide(nav, pill, page)
+  const mobile = useMobileMenu(open)
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-16 max-w-frame items-center gap-4 whitespace-nowrap px-4 sm:px-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <a href="/" aria-label="Shipyard home" className="shrink-0 justify-self-start">
-          <Logo />
+          <Logo pulse={page} />
         </a>
-        <nav aria-label="Main" className="isolate hidden items-center gap-0.5 rounded-full border border-line bg-bg2/70 p-1 lg:flex">
+        <nav ref={nav} aria-label="Main" className="relative isolate hidden items-center gap-0.5 rounded-full border border-line bg-bg2/70 p-1 lg:flex">
+          <span ref={pill} aria-hidden className="pointer-events-none absolute bottom-1 left-0 top-1 -z-20 rounded-full border border-line bg-surface opacity-0 shadow-card" />
           {MAIN.map((l) => {
             const on = l.pages.includes(page)
             return (
-              <a key={l.href} href={l.href} aria-current={on ? 'page' : undefined} className={linkClass(on)}>
-                {on && <Pill />}
+              <a key={l.href} href={l.href} data-on={on} aria-current={on ? 'page' : undefined} {...hoverProps} className={linkClass(on)}>
+                <Hover />
                 {l.label}
               </a>
             )
@@ -121,18 +235,16 @@ export function Nav() {
             aria-label={open ? 'Close the menu' : 'Open the menu'}
             className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink2 hover:bg-bg2 lg:hidden"
           >
-            <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden>
-              {open ? (
-                <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              ) : (
-                <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              )}
+            <svg ref={mobile.icon} viewBox="0 0 20 20" className="h-4 w-4 overflow-visible" aria-hidden>
+              <path d="M3 6h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M3 10h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M3 14h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
             </svg>
           </button>
         </span>
       </div>
-      {open && (
-        <nav id="mobile-menu" aria-label="Menu" className="max-h-[calc(100dvh-64px)] animate-[pop-in_.16s_ease-out] overflow-y-auto border-t border-line bg-bg px-4 pb-5 pt-3 sm:px-6 lg:hidden">
+      {mobile.shown && (
+        <nav ref={mobile.sheet} id="mobile-menu" aria-label="Menu" className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-line bg-bg px-4 pb-5 pt-3 sm:px-6 lg:hidden">
           <div className="mx-auto grid max-w-shell gap-1">
             {MAIN.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className={`rounded-lg px-3 py-2.5 text-[16px] font-medium ${l.pages.includes(page) ? 'bg-bg2 text-ink' : 'text-ink2'}`}>

@@ -76,8 +76,15 @@ function loads(src: string, timeout = 8000): Promise<boolean> {
 export async function findPicture(site: string, known?: string | null): Promise<string | null> {
   if (known && (await loads(known))) return known
   const base = siteUrl(site).replace(/\/$/, '')
-  const found = await Promise.all(GUESSES.map((g) => loads(base + g).then((ok) => (ok ? base + g : null))))
-  return found.find(Boolean) ?? null
+  // the first one that loads wins; none at all only once every guess has answered
+  return new Promise((resolve) => {
+    let left = GUESSES.length
+    for (const g of GUESSES)
+      void loads(base + g).then((ok) => {
+        if (ok) resolve(base + g)
+        else if (--left === 0) resolve(null)
+      })
+  })
 }
 
 /** A screenshot, made small enough to keep: WebP, 16:10, shrunk until it fits. */

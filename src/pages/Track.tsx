@@ -247,7 +247,7 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
                   </div>
                   <ol className="divide-y divide-line/70">
                     {state.steps.map((s) => (
-                      <li key={s.number} className="flex items-center gap-3 px-5 py-3">
+                      <li key={s.number} data-reveal className="flex items-center gap-3 px-5 py-3">
                         <StepIcon s={s} />
                         <span className={`flex-1 text-[15px] ${s.status === 'completed' && s.conclusion === 'skipped' ? 'text-muted' : 'text-ink'}`}>{s.name}</span>
                         <span className="font-mono text-[12px] text-muted">{s.conclusion === 'skipped' ? 'skipped' : duration(s.started_at, s.completed_at)}</span>

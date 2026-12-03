@@ -267,7 +267,7 @@ function Home({ repo }: { repo?: string }) {
 
   return (
     <>
-      <div className={FRAME}>
+      <div className={FRAME} data-motion>
         <Hero initial={repo} busy={check.state === 'running'} />
         {check.state === 'running' && (
           <div className="border-t border-line px-6 py-10 text-center md:px-14" aria-live="polite">
@@ -311,7 +311,7 @@ function Home({ repo }: { repo?: string }) {
       </div>
 
       {check.state === 'idle' && (
-        <div className={FRAME}>
+        <div className={FRAME} data-motion>
           <Features />
           <Guide />
           <Gallery />
@@ -340,7 +340,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       {route.page === 'home' && !children ? (
         <Home repo={route.repo} />
       ) : (
-        <div className={STACK}>
+        <div className={STACK} data-motion>
           <ChunkBoundary key={route.page}>
             <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
           </ChunkBoundary>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { Collapse } from '../components/Collapse'
 import { GetAlerts } from '../components/watch/alerts'
 import { HourBars, LineChart, WeekGrid } from '../components/watch/charts'
 import { BrowserTest, VerifyData } from '../components/watch/proof'
@@ -137,7 +137,7 @@ function Row({ s, generated, hours }: { s: SiteSummary; generated: string; hours
   const status = statusOf(s, generated)
   const [open, setOpen] = useState(false)
   return (
-    <li>
+    <li data-reveal>
       <div
         role="button"
         tabIndex={0}
@@ -176,20 +176,9 @@ function Row({ s, generated, hours }: { s: SiteSummary; generated: string; hours
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            key="week"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.38, ease: [0.2, 0.7, 0.2, 1] }}
-            className="overflow-hidden"
-          >
-            <Week s={s} hours={hours} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Collapse open={open}>
+        <Week s={s} hours={hours} />
+      </Collapse>
     </li>
   )
 }
@@ -252,7 +241,7 @@ function Trend({ data }: { data: Loaded }) {
       <p className="mt-2 max-w-[62ch] text-muted">
         Typical time to first byte across all sites, hour by hour for 7 days{measured < 24 ? ` — measuring started ${measured === 1 ? 'an hour' : `${measured} hours`} ago, so the line is short for now` : ''}.
       </p>
-      <div className="rounded-xl mt-6 border border-line bg-surface p-4 md:p-6">
+      <div data-reveal className="rounded-xl mt-6 border border-line bg-surface p-4 md:p-6">
         <LineChart hours={summary.hours} values={values} label="Median time to first byte across all sites, per hour, last 7 days" />
       </div>
     </section>
