@@ -59,7 +59,7 @@ export function Logo({ light = false, tag = false, pulse }: { light?: boolean; t
   useEffect(() => {
     if (first.current || pulse === undefined || reduced()) return void (first.current = false)
     const { bottom } = halves()
-    if (bottom) gsap.fromTo(bottom, { x: 0 }, { keyframes: [{ x: 4, duration: 0.18, ease: 'power2.out' }, { x: 0, duration: 0.8, ease: 'elastic.out(1, 0.35)' }], overwrite: true })
+    if (bottom) gsap.fromTo(bottom, { x: 0 }, { keyframes: [{ x: 4, duration: 0.18, ease: 'power2.out' }, { x: 0, duration: 0.8, ease: 'elastic.out(1, 0.35)' }], overwrite: 'auto' })
   }, [pulse])
   return (
     <span ref={box} className="flex items-center gap-2.5" onPointerEnter={() => part(true)} onPointerLeave={() => part(false)}>

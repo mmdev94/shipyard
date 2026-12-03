@@ -405,13 +405,19 @@ export function Showcase() {
   const order = shown.map((p) => p.site).join(' ')
   const was = useRef({ order, state: null as Flip.FlipState | null })
   if (was.current.order !== order && grid.current && !reduced()) {
-    was.current.state = Flip.getState(grid.current.querySelectorAll(':scope > article'))
+    // only cards that have finished rising into view: one still waiting (or
+    // mid-rise) carries the reveal's inline opacity and transform, which Flip
+    // would record and put back when it ends, leaving the card invisible.
+    // Those just take their new place, and rise when they come into view.
+    const settled = [...grid.current.querySelectorAll<HTMLElement>(':scope > article')].filter((a) => !a.style.opacity && !a.hasAttribute('data-prep'))
+    was.current.state = settled.length ? Flip.getState(settled) : null
   }
   useLayoutEffect(() => {
     const state = was.current.state
     was.current = { order, state: null }
     if (!state) return
-    Flip.from(state, { duration: 0.65, ease: 'expo.inOut', stagger: 0.015, absolute: false, simple: true, prune: true })
+    // "flipping" turns off the cards' CSS transform transition, which would fight the glide
+    Flip.from(state, { duration: 0.65, ease: 'expo.inOut', stagger: 0.015, absolute: false, simple: true, prune: true, toggleClass: 'flipping' })
   }, [order])
   const homeless = (listings ?? []).filter((l) => !l.url)
   const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)

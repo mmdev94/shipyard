@@ -40,7 +40,8 @@ const hoverAt = (e: RPointerEvent<HTMLElement>, enter: boolean) => {
   const r = el.getBoundingClientRect()
   gsap.set(dot, { left: e.clientX - r.left, top: e.clientY - r.top })
   const cover = (Math.hypot(r.width, r.height) * 2) / 8
-  gsap.to(dot, enter ? { scale: cover, duration: 0.5, ease: 'power3.out' } : { scale: 0, duration: 0.4, ease: 'power3.in' })
+  // overwrite: a quick pass's leave must win over its enter, or the circle stays grown
+  gsap.to(dot, enter ? { scale: cover, duration: 0.5, ease: 'power3.out', overwrite: true } : { scale: 0, duration: 0.4, ease: 'power3.in', overwrite: true })
 }
 const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
 function Hover() {
@@ -63,7 +64,11 @@ function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObjec
       gsap.to(p, { opacity: 0, scale: 0.92, duration: 0.25 })
       return
     }
-    const next = { x: on.offsetLeft, w: on.offsetWidth }
+    // measured on screen against the nav: the Docs button sits inside its menu's
+    // own positioned wrapper, so its offsetLeft would be 0
+    const nb = box.getBoundingClientRect()
+    const ob = on.getBoundingClientRect()
+    const next = { x: ob.left - nb.left - box.clientLeft, w: ob.width }
     const from = at.current
     at.current = next
     gsap.killTweensOf(p)
@@ -150,22 +155,37 @@ function useMobileMenu(open: boolean) {
   const [shown, setShown] = useState(open)
   const sheet = useRef<HTMLElement>(null)
   const icon = useRef<SVGSVGElement>(null)
+  const isOpen = useRef(open)
+  isOpen.current = open
   useEffect(() => {
     if (open) setShown(true)
   }, [open])
-  // the icon
+  // the icon: each line turns around its own middle. The origins are set once;
+  // passing them on every toggle makes GSAP re-map them through the lines'
+  // current rotation, and the icon drifts a little further each time.
+  const origins = useRef(false)
   useLayoutEffect(() => {
     const lines = icon.current?.querySelectorAll('path')
     if (!lines || lines.length < 3) return
+    if (!origins.current) {
+      origins.current = true
+      gsap.set(lines[0], { svgOrigin: '10 6' })
+      gsap.set(lines[1], { svgOrigin: '10 10' })
+      gsap.set(lines[2], { svgOrigin: '10 14' })
+    }
     const d = reduced() ? 0 : 0.35
-    gsap.to(lines[0], { y: open ? 4 : 0, rotation: open ? 45 : 0, svgOrigin: '10 6', duration: d, ease: 'power3.inOut' })
-    gsap.to(lines[1], { opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1, svgOrigin: '10 10', duration: d * 0.7 })
-    gsap.to(lines[2], { y: open ? -4 : 0, rotation: open ? -45 : 0, svgOrigin: '10 14', duration: d, ease: 'power3.inOut' })
+    gsap.to(lines[0], { y: open ? 4 : 0, rotation: open ? 45 : 0, duration: d, ease: 'power3.inOut', overwrite: true })
+    gsap.to(lines[1], { opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1, duration: d * 0.7, overwrite: true })
+    gsap.to(lines[2], { y: open ? -4 : 0, rotation: open ? -45 : 0, duration: d, ease: 'power3.inOut', overwrite: true })
   }, [open])
   // the sheet
   useLayoutEffect(() => {
     const el = sheet.current
     if (!el) return
+    // a toggle mid-animation takes over: no stale close may unmount the menu later
+    const entries = el.querySelectorAll('a, p, button')
+    gsap.killTweensOf(el)
+    gsap.killTweensOf(entries)
     const btn = document.querySelector<HTMLElement>('[aria-controls="mobile-menu"]')
     const r = el.getBoundingClientRect()
     const b = btn?.getBoundingClientRect()
@@ -174,14 +194,17 @@ function useMobileMenu(open: boolean) {
     const closed = `circle(0px at ${x}px ${y}px)`
     const full = `circle(${Math.hypot(r.width, r.height) * 1.1}px at ${x}px ${y}px)`
     if (reduced()) {
+      gsap.set([el, ...entries], { clearProps: 'clipPath,opacity,transform' })
       if (!open) setShown(false)
       return
     }
+    // from wherever the circle is now (mid-way when toggled again quickly)
+    const now = el.style.clipPath
     if (open) {
-      gsap.fromTo(el, { clipPath: closed }, { clipPath: full, duration: 0.6, ease: 'power3.inOut', clearProps: 'clipPath' })
-      gsap.fromTo(el.querySelectorAll('a, p, button'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.03, delay: 0.12, ease: 'power3.out' })
+      gsap.fromTo(el, { clipPath: now || closed }, { clipPath: full, duration: 0.5, ease: 'power2.out', clearProps: 'clipPath' })
+      gsap.fromTo(entries, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.025, delay: 0.06, ease: 'power3.out', clearProps: 'opacity,transform' })
     } else {
-      gsap.fromTo(el, { clipPath: full }, { clipPath: closed, duration: 0.4, ease: 'power3.inOut', onComplete: () => setShown(false) })
+      gsap.fromTo(el, { clipPath: now || full }, { clipPath: closed, duration: 0.35, ease: 'power3.in', onComplete: () => void (!isOpen.current && setShown(false)) })
     }
   }, [open, shown])
   return { shown, sheet, icon }
@@ -196,9 +219,22 @@ export function Nav() {
   const pill = useRef<HTMLSpanElement>(null)
   useGlide(nav, pill, page)
   const mobile = useMobileMenu(open)
+  // the phone menu lies over the page: a tap outside it, or Escape, closes it
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => header.current && !header.current.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
+    <header ref={header} className="sticky top-0 z-40 w-full border-b border-line/70 bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-16 max-w-frame items-center gap-4 whitespace-nowrap px-4 sm:px-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <a href="/" aria-label="Shipyard home" className="shrink-0 justify-self-start">
           <Logo pulse={page} />
@@ -244,7 +280,15 @@ export function Nav() {
         </span>
       </div>
       {mobile.shown && (
-        <nav ref={mobile.sheet} id="mobile-menu" aria-label="Menu" className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-line bg-bg px-4 pb-5 pt-3 sm:px-6 lg:hidden">
+        <nav
+          ref={mobile.sheet}
+          id="mobile-menu"
+          aria-label="Menu"
+          // while it closes, Tab mustn't land in it (it is about to go)
+          inert={!open}
+          // over the page, not pushing it down: the circle opens over what's there
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto border-b border-t border-line bg-bg px-4 pb-5 pt-3 shadow-pop sm:px-6 lg:hidden"
+        >
           <div className="mx-auto grid max-w-shell gap-1">
             {MAIN.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className={`rounded-lg px-3 py-2.5 text-[16px] font-medium ${l.pages.includes(page) ? 'bg-bg2 text-ink' : 'text-ink2'}`}>

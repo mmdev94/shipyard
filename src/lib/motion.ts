@@ -39,27 +39,47 @@ const KINDS: [string, Kind][] = [
 const ALL = KINDS.map(([sel]) => sel).join(', ')
 const kindOf = (el: Element): Kind => KINDS.find(([sel]) => el.matches(sel))?.[1] ?? 'item'
 
+// Prepped elements carry data-prep until they play. Bars and wave cells are
+// hidden by CSS keyed off it (index.css), not one inline style per bar, and
+// print shows everything still waiting (index.css @media print).
 function prep(el: HTMLElement, k: Kind) {
+  el.setAttribute('data-prep', '')
+  if (k === 'bars' || k === 'wave') return
   // CSS transitions on the same properties would fight the tweens
-  if (k === 'bars') return void gsap.set(el.children, { scaleY: 0, transformOrigin: '50% 100%' })
-  if (k === 'wave') return void gsap.set(el.querySelectorAll('[data-cell]'), { opacity: 0, scale: 0.4 })
   if (k === 'pop') return void gsap.set(el, { scale: 0, opacity: 0, transition: 'none' })
-  if (k === 'title') return void gsap.set(el, { opacity: 0, y: 26, clipPath: 'inset(0% 0% 100% 0%)', transition: 'none' })
-  gsap.set(el, { opacity: 0, y: k === 'text' ? 12 : 28, transition: 'none' })
+  // a title gets its mask only when it plays: a clipped box is a zero-height
+  // line to the IntersectionObserver, which could then miss it
+  gsap.set(el, { opacity: 0, y: k === 'title' ? 26 : k === 'text' ? 12 : 28, transition: 'none' })
+}
+
+/** Shows a prepped element at once, as it is (reduced motion switched on). */
+function show(el: HTMLElement) {
+  gsap.killTweensOf(el)
+  gsap.set(el, { clearProps: 'opacity,transform,clipPath,transition' })
+  const parts = el.matches('[data-reveal="bars"]') ? [...el.children] : [...el.querySelectorAll('[data-cell]')]
+  if (parts.length) gsap.set(parts, { clearProps: 'opacity,transform,transformOrigin' })
+  el.removeAttribute('data-prep')
 }
 
 function play(el: HTMLElement, k: Kind, delay: number) {
   const done = { clearProps: 'opacity,transform,clipPath,transition' }
   if (k === 'bars') {
-    const kids = el.children
-    return void gsap.to(kids, { scaleY: 1, duration: 0.55, ease: 'back.out(1.6)', delay, stagger: { amount: 0.45 }, clearProps: 'transform' })
+    // set the start inline first (fromTo renders it at once), then drop the CSS hide
+    gsap.fromTo(el.children, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'back.out(1.6)', delay, stagger: { amount: 0.45 }, clearProps: 'transform,transformOrigin' })
+    return void el.removeAttribute('data-prep')
   }
   if (k === 'wave') {
-    const cells = el.querySelectorAll('[data-cell]')
-    return void gsap.to(cells, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.8)', delay, stagger: { amount: 0.6, grid: 'auto', from: 'start' }, clearProps: 'opacity,transform' })
+    gsap.fromTo(el.querySelectorAll('[data-cell]'), { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.8)', delay, stagger: { amount: 0.6, grid: 'auto', from: 'start' }, clearProps: 'opacity,transform' })
+    return void el.removeAttribute('data-prep')
   }
+  el.removeAttribute('data-prep')
   if (k === 'pop') return void gsap.to(el, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2.2)', delay, ...done })
-  if (k === 'title') return void gsap.to(el, { opacity: 1, y: 0, clipPath: 'inset(0% 0% -15% 0%)', duration: 0.8, ease: 'expo.out', delay, overwrite: true, ...done })
+  if (k === 'title')
+    return void gsap.fromTo(
+      el,
+      { clipPath: 'inset(0% 0% 100% 0%)' },
+      { opacity: 1, y: 0, clipPath: 'inset(0% 0% -15% 0%)', duration: 0.8, ease: 'expo.out', delay, overwrite: true, ...done },
+    )
   gsap.to(el, { opacity: 1, y: 0, duration: k === 'text' ? 0.6 : 0.7, delay, overwrite: true, ...done })
   if (el.matches('[data-count]')) countText(el, delay + 0.1)
   if (k !== 'item') return
@@ -134,6 +154,8 @@ export function startReveals() {
       const shown = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement)
       if (!shown.length) return
       for (const el of shown) io.unobserve(el)
+      // reduced motion switched on since: just show them
+      if (reduced()) return void shown.forEach(show)
       // in reading order, all in one short wave
       const each = stagger(shown.length)
       shown.forEach((el, i) => play(el, kindOf(el), i * each))
@@ -142,6 +164,7 @@ export function startReveals() {
   )
 
   const scan = () => {
+    if (reduced()) return
     const fresh = [...document.querySelectorAll<HTMLElement>(`[data-motion] :is(${ALL})`)].filter(
       (el) => !seen.has(el) && !el.closest('[data-no-reveal], dialog, [role="dialog"]'),
     )
@@ -157,6 +180,14 @@ export function startReveals() {
     raf = requestAnimationFrame(scan)
   }).observe(document.body, { childList: true, subtree: true })
   scan()
+  // someone turns on reduced motion while the site is open: show everything still waiting
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+    if (!e.matches) return
+    for (const el of document.querySelectorAll<HTMLElement>('[data-prep]')) {
+      io.unobserve(el)
+      show(el)
+    }
+  })
   startTilt()
   startEnters()
 }
@@ -202,20 +233,26 @@ function startTilt() {
   let card: HTMLElement | null = null
   let rx: ((v: number) => void) | null = null
   let ry: ((v: number) => void) | null = null
+  // each card's settle-back, so coming back to it before it ends can stop it
+  // (its clearProps would otherwise wipe the new tilt's lift and perspective)
+  const outs = new WeakMap<HTMLElement, gsap.core.Tween>()
   const leave = () => {
     if (!card) return
-    gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' })
+    outs.set(card, gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' }))
     card.style.removeProperty('--mx')
     card = null
   }
   document.addEventListener(
     'pointermove',
     (e) => {
-      const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt]') ?? null
+      let el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt]') ?? null
+      // not while the reveal still owns the card (it sets opacity while it plays), nor with reduced motion
+      if (el && (el.style.opacity || el.hasAttribute('data-prep') || reduced())) el = null
       if (el !== card) {
         leave()
         if (!el) return
         card = el
+        outs.get(el)?.kill()
         gsap.set(el, { transformPerspective: 900 })
         gsap.to(el, { y: -3, duration: 0.3 })
         rx = gsap.quickTo(el, 'rotationX', { duration: 0.5, ease: 'power3.out' })
@@ -247,9 +284,15 @@ export function countUp(el: HTMLElement, to: number, format: (v: number) => stri
 /** A button that leans toward the pointer a little and springs back. */
 export function magnetic(el: HTMLElement, strength = 0.18, max = 6) {
   if (reduced() || window.matchMedia('(hover: none)').matches) return () => {}
-  const x = gsap.quickTo(el, 'x', { duration: 0.4, ease: 'power3.out' })
-  const y = gsap.quickTo(el, 'y', { duration: 0.4, ease: 'power3.out' })
+  // made on the first hover: a quickTo is a paused tween in GSAP's global
+  // timeline until it plays, so making it up front would keep every button
+  // (and the page around it) alive after it leaves the page
+  let x: ((v: number) => void) | undefined
+  let y: ((v: number) => void) | undefined
   const move = (e: PointerEvent) => {
+    if (reduced()) return
+    x ??= gsap.quickTo(el, 'x', { duration: 0.4, ease: 'power3.out' })
+    y ??= gsap.quickTo(el, 'y', { duration: 0.4, ease: 'power3.out' })
     const r = el.getBoundingClientRect()
     x(gsap.utils.clamp(-max, max, (e.clientX - (r.left + r.width / 2)) * strength))
     y(gsap.utils.clamp(-max, max, (e.clientY - (r.top + r.height / 2)) * strength))

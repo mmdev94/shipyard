@@ -257,6 +257,8 @@
   /* twice as wide as the text, mirrored: the hero sweeps it from the far half to the near one */
   /* a card that tilts toward the pointer (lib/motion): GSAP moves it, and a soft light follows */
   .lift[data-tilt] { transition: box-shadow 0.2s ease, border-color 0.2s ease; transform-style: preserve-3d; }
+  /* cards gliding to a new place (GSAP Flip on the Showcase) */
+  .lift.flipping { transition: none !important; }
   .lift[data-tilt]:hover { transform: none; }
   [data-tilt] { position: relative; }
   [data-tilt]::after {
@@ -308,6 +310,15 @@
 }
 
 dialog[open]::backdrop { animation: shade-in 0.3s ease-out; }
+/* waiting to rise into view (lib/motion): chart bars and week cells are hidden here, not per element */
+[data-reveal="bars"][data-prep] > * { transform: scaleY(0); transform-origin: 50% 100%; }
+[data-reveal="wave"][data-prep] [data-cell] { opacity: 0; transform: scale(0.4); }
+/* printing shows what the visitor hasn't scrolled to yet */
+@media print {
+  [data-prep],
+  [data-reveal="bars"][data-prep] > *,
+  [data-reveal="wave"][data-prep] [data-cell] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+}
 @keyframes shade-in { from { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
