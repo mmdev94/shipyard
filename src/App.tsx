@@ -16,18 +16,21 @@ import { ConversionPanel } from './components/ConversionPanel'
 import { ActivityDrawer } from './components/Activity'
 import { ConnectGitHub } from './components/Connect'
 import { ChannelBanner } from './components/ChannelBanner'
-import { ChunkBoundary, reloadForNewVersion } from './components/ChunkBoundary'
+import { ChunkBoundary } from './components/ChunkBoundary'
+import { importWithRetry } from './lib/loadCode'
 import { ReportButton, ReportDialog, ReportLink } from './components/Report'
 import { PanelSkeleton } from './components/Skeleton'
 
-// a preloaded chunk that's gone (a deploy replaced it): fetch the new version
+// A page's styles are fetched ahead as a hint; if that fails, carry on (the
+// page still works, and the next visit fetches them again). A failed import
+// is left to throw, so importWithRetry can try it again (lib/loadCode).
 if (typeof window !== 'undefined')
   window.addEventListener('vite:preloadError', (e) => {
-    if (reloadForNewVersion()) e.preventDefault()
+    if (/Unable to preload CSS/.test(String((e as Event & { payload?: Error }).payload?.message))) e.preventDefault()
   })
 
 // the results panel loads on demand: the home page doesn't need it until a check is done
-const Results = lazy(() => import('./components/Results').then((m) => ({ default: m.Results })))
+const Results = lazy(() => importWithRetry(() => import('./components/Results'), 'Results').then((c) => ({ default: c })))
 
 const FRAME = 'relative overflow-x-clip'
 const STACK = `${FRAME} [&>section:not(:last-child)]:border-b [&>section]:border-line`

@@ -51,10 +51,10 @@ export function PageError({ error }: { error: unknown }) {
     <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14" role="alert">
       <div className="mx-auto max-w-shell">
         <h1 className="page-title">
-          {chunk ? 'Shipyard was just updated.' : 'This page hit an error.'}
+          {chunk ? 'This page didn’t load.' : 'This page hit an error.'}
         </h1>
         <p className="mt-3 max-w-[60ch] text-muted">
-          {chunk ? 'A new version went live while this tab was open. Reload to get it.' : 'Reloading usually helps. If it keeps happening, please report it.'}
+          {chunk ? 'Its code couldn’t be fetched: a new version went live, or the connection dropped for a moment. Reload to try again.' : 'Reloading usually helps. If it keeps happening, please report it.'}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" onClick={() => window.location.reload()} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">

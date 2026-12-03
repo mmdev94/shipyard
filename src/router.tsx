@@ -1,4 +1,5 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
+import { lazyPage } from './lib/loadCode'
 import { attachRouter, isAppPath, scrollToSection } from './lib/route'
 import { scrollPageTo, stopGlide } from './lib/smooth'
 import { isRef, isSite } from './lib/talk'
@@ -8,11 +9,8 @@ import { PageError } from './components/ChunkBoundary'
 // Every page's code loads on demand. The router fetches it before it switches
 // pages (on hover, or on click), so the old page stays up until the new one is
 // ready, and a slow one shows a placeholder after 200 ms instead of a blank.
-function page<M extends Record<string, unknown>, K extends keyof M & string>(load: () => Promise<M>, name: K) {
-  const c = lazyRouteComponent(load, name)
-  const pre = c.preload
-  return Object.assign(c, { preload: (): Promise<void> => (pre?.() ?? Promise.resolve()) })
-}
+// A failed fetch is retried, and never remembered (lib/loadCode).
+const page = lazyPage
 
 const Track = page(() => import('./pages/Track'), 'Track')
 const DeployCopy = page(() => import('./pages/DeployCopy'), 'DeployCopy')
