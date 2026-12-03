@@ -105,7 +105,10 @@ let nav: Nav | null = null
 export function attachRouter(r: Nav) {
   nav = r
   trail.splice(0, trail.length, window.location.pathname)
-  r.history.subscribe(({ location, action }) => walked(location.pathname, action.type))
+  r.history.subscribe(({ location, action }) => {
+    scrolling?.()
+    walked(location.pathname, action.type)
+  })
 }
 
 /** Goes to an in-app path ("/track/a/b"). */
@@ -189,4 +192,42 @@ export const href = {
   store: '/storage',
   moderate: '/moderate',
   proof: '/proof',
+}
+
+/**
+ * Brings a section ("faq") into view under the sticky header, and keeps it
+ * there for a moment while the page above it is still filling in (a new page's
+ * data arriving pushes it down). Stops as soon as the visitor scrolls.
+ * Returns a function that cancels it.
+ */
+let scrolling: (() => void) | null = null
+export function scrollToSection(id: string, smooth: boolean): () => void {
+  scrolling?.()
+  let stop = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const quit = () => (stop = true)
+  const events = ['wheel', 'touchstart', 'keydown'] as const
+  events.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }))
+  const started = Date.now()
+  let seen = 0
+  const look = () => {
+    if (stop) return
+    const el = document.getElementById(id)
+    if (el) {
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 80
+      const off = el.getBoundingClientRect().top - margin
+      if (Math.abs(off) > 8) window.scrollTo({ top: window.scrollY + off, behavior: smooth && seen === 0 ? 'smooth' : 'auto' })
+      seen++
+    }
+    if (Date.now() - started < 2500) timer = setTimeout(look, !el ? 100 : smooth && seen === 1 ? 900 : 400)
+  }
+  const cancel = () => {
+    stop = true
+    clearTimeout(timer)
+    events.forEach((e) => window.removeEventListener(e, quit))
+    if (scrolling === cancel) scrolling = null
+  }
+  scrolling = cancel
+  look()
+  return cancel
 }

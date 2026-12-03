@@ -1,5 +1,5 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
-import { attachRouter, isAppPath } from './lib/route'
+import { attachRouter, isAppPath, scrollToSection } from './lib/route'
 import { isRef, isSite } from './lib/talk'
 import { NotFound, PageLoading, Shell } from './App'
 import { PageError } from './components/ChunkBoundary'
@@ -173,6 +173,13 @@ export function routeLinks() {
     const a = inApp(e)
     if (!a) return
     e.preventDefault()
+    const here = window.location
+    // the page you're on: a link to it (or to one of its sections) just scrolls
+    if (a.pathname === here.pathname && a.search === here.search && a.hash === here.hash) {
+      if (a.hash) scrollToSection(decodeURIComponent(a.hash.slice(1)), true)
+      else window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     void router.navigate({ href: a.pathname + a.search + a.hash })
   })
   let last = ''

@@ -4,7 +4,7 @@ import { diffFindings, type Recheck } from './lib/recheck.ts'
 import { fetchSnapshot, headCommit, needsConnect } from './lib/checker/github.ts'
 import { useSession } from './lib/github/client.ts'
 import { Outlet, useRouterState } from '@tanstack/react-router'
-import { href, useRoute } from './lib/route'
+import { href, scrollToSection, useRoute } from './lib/route'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { RecheckBar } from './components/Recheck'
@@ -235,19 +235,14 @@ function Progress() {
 
 /** "/proof/how#gaps": scroll to that section once the page has rendered (it may still be loading). */
 function useSectionScroll() {
-  const at = useRouterState({ select: (s) => `${s.location.pathname}${s.location.hash ? `#${s.location.hash}` : ''}` })
+  const at = useRouterState({ select: (s) => `${s.location.pathname}#${s.location.hash}` })
+  const was = useRef(window.location.pathname)
   useEffect(() => {
-    const id = at.split('#')[1]
+    const [path, id] = at.split('#')
+    const samePage = path === was.current
+    was.current = path
     if (!id) return
-    let tries = 0
-    let t: ReturnType<typeof setTimeout>
-    const look = () => {
-      const el = document.getElementById(decodeURIComponent(id))
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      else if (tries++ < 20) t = setTimeout(look, 100)
-    }
-    t = setTimeout(look, 60)
-    return () => clearTimeout(t)
+    return scrollToSection(decodeURIComponent(id), samePage)
   }, [at])
 }
 
