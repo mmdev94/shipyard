@@ -6,8 +6,10 @@ import './index.css'
 // a plain import, so the browser fetches the router and the frame with the page
 // (an `await import()` here made them wait for this file first)
 import { router, routeLinks } from './router'
+import { startSmoothScroll } from './lib/smooth'
 
 routeLinks()
+startSmoothScroll()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { placeOf } from './directory.ts'
 import { isRef, isSite } from './talk.ts'
+import { GLIDE_MS, scrollPageTo } from './smooth.ts'
 
 // Clean paths, routed by TanStack Router (src/router.tsx). Old "#/…" links
 // are turned into these before the router starts (fromHash).
@@ -216,10 +217,10 @@ export function scrollToSection(id: string, smooth: boolean): () => void {
     if (el) {
       const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 80
       const off = el.getBoundingClientRect().top - margin
-      if (Math.abs(off) > 8) window.scrollTo({ top: window.scrollY + off, behavior: smooth && seen === 0 ? 'smooth' : 'auto' })
+      if (Math.abs(off) > 8) scrollPageTo(window.scrollY + off, smooth && seen === 0)
       seen++
     }
-    if (Date.now() - started < 2500) timer = setTimeout(look, !el ? 100 : smooth && seen === 1 ? 900 : 400)
+    if (Date.now() - started < 2500 + (smooth ? GLIDE_MS : 0)) timer = setTimeout(look, !el ? 100 : smooth && seen === 1 ? GLIDE_MS + 100 : 400)
   }
   const cancel = () => {
     stop = true

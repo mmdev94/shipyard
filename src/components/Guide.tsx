@@ -1,6 +1,7 @@
 import { GUIDE, CLIPS } from './clips/clips'
 import { Stage, useClipTime, type Clip } from './clips/kit'
 import { Reveal } from './Reveal'
+import { scrollPageTo } from '../lib/smooth'
 
 function ClipCard({ clip, n }: { clip: Clip; n?: number }) {
   const { box, t } = useClipTime(clip.duration)
@@ -43,7 +44,7 @@ export function Guide() {
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href="/"
-            onClick={() => setTimeout(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)}
+            onClick={() => setTimeout(() => { scrollPageTo(0); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)}
             className="btn-primary px-4 py-2.5 text-[15px]"
           >
             Check my repo

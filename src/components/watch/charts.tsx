@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { hourLabel, secs } from '../../lib/watch/data'
+import { hourLabel, pct, secs } from '../../lib/watch/data'
 import type { Hour } from '../../lib/watch/model'
 
 // ── hour bars: one cell per hour, coloured by how many checks were good ──────
@@ -85,6 +85,113 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ── the week: one row per day, one cell per hour (local time) ───────────────
+
+type Day = { key: string; label: string; date: string; cells: ({ h: Hour; at: string } | undefined)[]; up: number; n: number }
+
+function daysOf(hours: string[], h: Hour[]): Day[] {
+  const days: Day[] = []
+  hours.forEach((at, i) => {
+    const d = new Date(at)
+    const key = d.toDateString()
+    let day = days[days.length - 1]
+    if (!day || day.key !== key) {
+      day = {
+        key,
+        label: d.toLocaleDateString(undefined, { weekday: 'short' }),
+        date: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        cells: Array.from({ length: 24 }, () => undefined),
+        up: 0,
+        n: 0,
+      }
+      days.push(day)
+    }
+    day.cells[d.getHours()] = { h: h[i] ?? null, at }
+    day.up += h[i]?.[1] ?? 0
+    day.n += h[i]?.[0] ?? 0
+  })
+  // the oldest day is often a sliver of an hour or two; the week reads better without it
+  return days.length > 7 ? days.slice(-7) : days
+}
+
+const dayTone = (v: number | null) => (v == null ? 'text-muted' : v >= 0.99 ? 'text-goodText' : v >= 0.95 ? 'text-warnText' : 'text-badText')
+
+/** Seven rows, newest at the bottom. Hover (or tap) an hour for its numbers. */
+export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
+  const days = daysOf(hours, h)
+  const [cur, setCur] = useState<{ at: string; h: Hour } | null>(null)
+  const ticks = [0, 6, 12, 18]
+  return (
+    <div onPointerLeave={() => setCur(null)}>
+      <div className="grid grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 pb-1.5 sm:gap-x-3 text-[11px] text-muted">
+        <span />
+        <div className="relative h-3.5">
+          {ticks.map((t) => (
+            <span key={t} className="tabular absolute -translate-x-0" style={{ left: `${(t / 24) * 100}%` }}>
+              {String(t).padStart(2, '0')}
+              <span className="hidden sm:inline">:00</span>
+            </span>
+          ))}
+        </div>
+        <span className="text-right">up</span>
+      </div>
+      <div className="grid gap-1.5">
+        {days.map((d, r) => {
+          const v = d.n ? d.up / d.n : null
+          return (
+            <div
+              key={d.key}
+              className="grid animate-[fsRise_.45s_cubic-bezier(.2,.7,.2,1)_both] grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
+              style={{ animationDelay: `${r * 45}ms` }}
+            >
+              <span className="leading-tight">
+                <span className="block text-[13px] font-medium text-ink">{d.label}</span>
+                <span className="block truncate text-[11px] text-muted">{d.date}</span>
+              </span>
+              <div className="flex h-6 gap-px sm:gap-[3px]">
+                {d.cells.map((c, k) => (
+                  <span
+                    key={k}
+                    onPointerEnter={() => c && setCur(c)}
+                    onPointerDown={() => c && setCur(c)}
+                    className={`min-w-0 flex-1 rounded-[3px] transition-transform duration-150 ${
+                      c ? `${CELL[cellOf(c.h)]} hover:scale-y-125` : 'border border-dashed border-line'
+                    } ${cur && c && cur.at === c.at ? 'ring-2 ring-ink/70 ring-offset-1 ring-offset-surface' : ''}`}
+                  />
+                ))}
+              </div>
+              <span className={`tabular text-right text-[13px] font-medium ${dayTone(v)}`}>{pct(v)}</span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="tabular mt-3 min-h-[20px] text-[12.5px] text-muted" aria-live="polite">
+        {cur ? (
+          <>
+            <span className="font-medium text-ink">{hourLabel(cur.at)}</span> · {CELL_WORDS[cellOf(cur.h)]}
+            {cur.h && (
+              <>
+                {' '}· {cur.h[1]} of {cur.h[0]} checks up · median {secs(cur.h[2])}
+                {cur.h[1] > 0 && <> · {cur.h[3]} by miners</>}
+              </>
+            )}
+          </>
+        ) : (
+          <span className="inline-flex flex-wrap gap-x-4 gap-y-1">
+            {(['good', 'some', 'bad', 'none'] as Cell[]).map((c) => (
+              <span key={c} className="inline-flex items-center gap-1.5">
+                <span className={`h-2.5 w-2.5 rounded-[2px] ${CELL[c]}`} />
+                {c === 'good' ? 'all up' : c === 'some' ? 'some checks failed' : c === 'bad' ? 'mostly down' : 'no check'}
+              </span>
+            ))}
+            <span>Your local time. Hover or tap an hour for its numbers.</span>
+          </span>
+        )}
+      </p>
     </div>
   )
 }

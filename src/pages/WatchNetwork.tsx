@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { GetAlerts } from '../components/watch/alerts'
-import { HourBars, LineChart } from '../components/watch/charts'
+import { HourBars, LineChart, WeekGrid } from '../components/watch/charts'
 import { BrowserTest, VerifyData } from '../components/watch/proof'
 import { Receipt, ServedBy, Stat, StatusPill, statusOf, type Status } from '../components/watch/ui'
 import { ago, duration, pct, PROBE_RUNS, secs, useSummary, when, type Loaded } from '../lib/watch/data'
-import { percentile, slug, type SiteSummary } from '../lib/watch/model'
+import { percentile, slug, type Hour, type SiteSummary } from '../lib/watch/model'
 import { href } from '../lib/watch/route'
 import { WhyMsComputer } from '../components/watch/why'
 import { Bone, CardsSkeleton, RowsSkeleton } from '../components/Skeleton'
@@ -88,30 +89,107 @@ function Hero({ data }: { data: Loaded }) {
   )
 }
 
+function Mini({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface px-3.5 py-3 sm:px-4">
+      <dt className="text-[12px] text-muted">{label}</dt>
+      <dd className={`tabular mt-1 text-[18px] sm:text-[20px] font-semibold tracking-[-0.02em] ${tone ?? 'text-ink'}`}>{value}</dd>
+    </div>
+  )
+}
+
+/** The site's week, opened from its row. */
+function Week({ s, hours }: { s: SiteSummary; hours: string[] }) {
+  const hs = s.h.filter((x): x is NonNullable<Hour> => x != null)
+  const ups = hs.reduce((a, x) => a + x[1], 0)
+  const median = percentile(hs.map((x) => x[2]).filter((v): v is number => v != null), 50)
+  const miners = ups ? hs.reduce((a, x) => a + x[3], 0) / ups : null
+  const longest = s.incidents.reduce<string | null>((m, i) => {
+    const d = (i.end ? Date.parse(i.end) : Date.now()) - Date.parse(i.start)
+    return m == null || d > Number(m.split('|')[0]) ? `${d}|${duration(i.start, i.end)}` : m
+  }, null)
+  return (
+    <div className="border-t border-line bg-bg2/50 px-4 pb-5 pt-5 md:px-5">
+      <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <dl className="grid grid-cols-2 content-start gap-3 sm:grid-cols-4 lg:grid-cols-1">
+          <Mini label="Uptime, 7 days" value={pct(s.up7)} tone={s.up7 == null ? undefined : s.up7 >= 0.99 ? 'text-goodText' : s.up7 >= 0.95 ? 'text-warnText' : 'text-badText'} />
+          <Mini label="Typical response" value={secs(median)} />
+          <Mini label="Answered by miners" value={pct(miners)} />
+          <Mini label={longest ? `Downtime · longest ${longest.split('|')[1]}` : 'Downtime'} value={s.incidents.length ? `${s.incidents.length} ${s.incidents.length === 1 ? 'time' : 'times'}` : 'None'} />
+        </dl>
+        <div className="min-w-0 rounded-xl border border-line bg-surface p-4 md:p-5">
+          <WeekGrid hours={hours} h={s.h} />
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
+        <a href={href.site(slug(s.url))} className="btn-secondary px-4 py-2 text-[14px]">
+          Full report and badge →
+        </a>
+        <a href={s.url} target="_blank" rel="noopener" className="font-medium text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
+          Open the site ↗
+        </a>
+      </div>
+    </div>
+  )
+}
+
 function Row({ s, generated, hours }: { s: SiteSummary; generated: string; hours: string[] }) {
   const status = statusOf(s, generated)
+  const [open, setOpen] = useState(false)
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-4 md:grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px] md:px-5">
-      <div className="min-w-0">
-        <a href={href.site(slug(s.url))} className="font-semibold text-ink hover:text-accent">{s.name}</a>
-        <p className="font-mono truncate text-[12px] text-muted">{new URL(s.url).hostname}</p>
+    <li>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-label={`${s.name}: ${open ? 'hide' : 'show'} the last 7 days`}
+        onClick={(e) => !(e.target as Element).closest('a') && setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault()
+            setOpen((o) => !o)
+          }
+        }}
+        className={`grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-4 outline-none transition-colors hover:bg-bg2/60 focus-visible:bg-bg2/60 md:grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px_20px] md:px-5 ${open ? 'bg-bg2/60' : ''}`}
+      >
+        <div className="min-w-0">
+          <a href={href.site(slug(s.url))} className="font-semibold text-ink hover:text-accent">{s.name}</a>
+          <p className="font-mono truncate text-[12px] text-muted">{new URL(s.url).hostname}</p>
+        </div>
+        <StatusPill status={status} className="justify-self-end md:justify-self-start" />
+        <div className="col-span-2 md:col-span-1">
+          <HourBars hours={hours} h={s.h} count={24} height={22} compact />
+        </div>
+        <p className="tabular text-[14px] text-ink2 md:text-right">
+          <span className="text-muted md:hidden">24 h uptime </span>
+          {pct(s.up24)}
+        </p>
+        <p className="tabular justify-self-end text-[14px] text-ink2 md:text-right">
+          <span className="text-muted md:hidden">median </span>
+          {secs(s.ttfb50)}
+        </p>
+        <p className="col-span-2 text-[13px] text-ink2 md:col-span-1 md:text-right">
+          <span className="text-muted md:hidden">Served by </span>
+          {status === 'down' ? <span className="text-badText">{s.last?.status ? `HTTP ${s.last.status}` : (s.last?.error ?? '—')}</span> : <ServedBy upstream={s.last?.upstream} up={Boolean(s.last?.up)} />}
+        </p>
+        <svg viewBox="0 0 16 16" className={`hidden h-4 w-4 justify-self-end text-muted transition-transform duration-300 md:block ${open ? 'rotate-180 text-ink' : ''}`} aria-hidden>
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </div>
-      <StatusPill status={status} className="justify-self-end md:justify-self-start" />
-      <div className="col-span-2 md:col-span-1">
-        <HourBars hours={hours} h={s.h} count={24} height={22} compact />
-      </div>
-      <p className="tabular text-[14px] text-ink2 md:text-right">
-        <span className="text-muted md:hidden">24 h uptime </span>
-        {pct(s.up24)}
-      </p>
-      <p className="tabular justify-self-end text-[14px] text-ink2 md:text-right">
-        <span className="text-muted md:hidden">median </span>
-        {secs(s.ttfb50)}
-      </p>
-      <p className="col-span-2 text-[13px] text-ink2 md:col-span-1 md:text-right">
-        <span className="text-muted md:hidden">Served by </span>
-        {status === 'down' ? <span className="text-badText">{s.last?.status ? `HTTP ${s.last.status}` : (s.last?.error ?? '—')}</span> : <ServedBy upstream={s.last?.upstream} up={Boolean(s.last?.up)} />}
-      </p>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="week"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.38, ease: [0.2, 0.7, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <Week s={s} hours={hours} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </li>
   )
 }
@@ -135,13 +213,14 @@ function Sites({ data }: { data: Loaded }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a site…" aria-label="Find a site" className="rounded-lg w-full max-w-xs border border-line bg-surface px-4 py-2.5 text-[15px] outline-none focus:border-accent" />
       </div>
       <div className="rounded-lg mt-6 border border-line bg-surface">
-        <div className="hidden grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px] gap-x-4 border-b border-line bg-bg2 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted md:grid">
+        <div className="hidden grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px_20px] gap-x-4 border-b border-line bg-bg2 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted md:grid">
           <span>Site</span>
           <span>Now</span>
-          <span>Last 24 h (hover an hour)</span>
+          <span>Last 24 h · click a row for 7 days</span>
           <span className="text-right">Uptime</span>
           <span className="text-right">Median</span>
           <span className="text-right">Served by</span>
+          <span />
         </div>
         <ul className="divide-y divide-line">
           {list.map((s) => (

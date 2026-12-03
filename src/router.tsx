@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { attachRouter, isAppPath, scrollToSection } from './lib/route'
+import { scrollPageTo, stopGlide } from './lib/smooth'
 import { isRef, isSite } from './lib/talk'
 import { NotFound, PageLoading, Shell } from './App'
 import { PageError } from './components/ChunkBoundary'
@@ -155,6 +156,8 @@ declare module '@tanstack/react-router' {
 }
 
 attachRouter(router)
+// a glide still going would fight the new page's scroll position
+router.subscribe('onBeforeNavigate', stopGlide)
 
 /**
  * Plain links (<a href="/showcase">) work like the router's own: a click
@@ -177,7 +180,7 @@ export function routeLinks() {
     // the page you're on: a link to it (or to one of its sections) just scrolls
     if (a.pathname === here.pathname && a.search === here.search && a.hash === here.hash) {
       if (a.hash) scrollToSection(decodeURIComponent(a.hash.slice(1)), true)
-      else window.scrollTo({ top: 0, behavior: 'smooth' })
+      else scrollPageTo(0)
       return
     }
     void router.navigate({ href: a.pathname + a.search + a.hash })

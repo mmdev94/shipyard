@@ -259,7 +259,7 @@ function Home({ repo }: { repo?: string }) {
 
   // bring the results into view once they're in
   useEffect(() => {
-    if (check.state === 'done') setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    if (check.state === 'done') setTimeout(() => scrollToSection('results', true), 120)
   }, [check.state])
 
   return (

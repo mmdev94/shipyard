@@ -91,7 +91,7 @@ function Uptime({ data }: { data: Loaded }) {
         </>
       }
     >
-      <a href="#sites" onClick={(e) => (e.preventDefault(), document.getElementById('sites')?.scrollIntoView({ behavior: 'smooth' }))} className={ev}>
+      <a href="#sites" className={ev}>
         Every site, hour by hour
       </a>
       {' · '}
