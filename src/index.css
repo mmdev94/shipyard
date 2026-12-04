@@ -153,8 +153,8 @@
   ::selection { background: rgb(var(--accent) / 0.22); }
   :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
   input, textarea, select { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
-  /* phones zoom into a field under 16px when it's focused */
-  @media (max-width: 639px) {
+  /* phones zoom into a field under 16px when it's focused, held sideways too */
+  @media (max-width: 639px), (pointer: coarse) {
     input, textarea, select { font-size: max(16px, 1em) !important; }
   }
 }
