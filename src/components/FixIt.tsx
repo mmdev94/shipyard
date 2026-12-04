@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Report } from '../lib/checker/types.ts'
-import { diffLines, type FileChange, type Fix } from '../lib/fixes.ts'
+import { diffLines, type FileChange, type Fix, type Read } from '../lib/fixes.ts'
 import { explain, useSession } from '../lib/github/client.ts'
 import { openFixPr } from '../lib/github/fixpr.ts'
 import { readRepoFile } from '../lib/checker/github.ts'
@@ -41,15 +41,28 @@ export function FixIt({
   report,
   showHeader = true,
   label = 'Fix it for me →',
+  variant = 'primary',
+  read,
   beforePr,
+  onOpen,
+  onDone,
+  onBusy,
   done,
 }: {
   fix: Fix
   report: Report
   showHeader?: boolean
   label?: string
+  /** how the closed button looks: a secondary way sits under a primary one */
+  variant?: 'primary' | 'secondary'
+  /** reads files for the preview; default: at the checked commit */
+  read?: Read
   /** runs with the token before the PR is opened (e.g. saving the setup secret a move needs) */
   beforePr?: (token: string) => Promise<void>
+  onOpen?: () => void
+  onDone?: (pr: { url: string; number: number }) => void
+  /** true while the pull request is being opened */
+  onBusy?: (busy: boolean) => void
   /** what to say once the PR is open */
   done?: ReactNode
 }) {
@@ -58,26 +71,50 @@ export function FixIt({
   const [preview, setPreview] = useState<FileChange[] | null>(null)
   const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'done'; url: string; number: number } | { kind: 'error'; text: string }>({ kind: 'idle' })
 
+  // built when it opens, and again when the fix changes while it's open (other options, a newer check)
   useEffect(() => {
-    if (!open || preview) return
-    fix.build(rawRead(report)).then(setPreview, () => setPreview([]))
-  }, [open, preview, fix, report])
+    if (!open) return
+    let live = true
+    setPreview(null)
+    fix.build(read ?? rawRead(report)).then(
+      (p) => live && setPreview(p),
+      () => live && setPreview([]),
+    )
+    return () => {
+      live = false
+    }
+  }, [open, fix, report, read])
 
   const go = async () => {
     if (!session) return
     setState({ kind: 'busy' })
+    onBusy?.(true)
     try {
       if (beforePr) await beforePr(session.token)
       const r = await openFixPr({ owner: report.repo.owner, repo: report.repo.repo, branch: report.repo.branch, token: session.token, fix })
       setState({ kind: 'done', url: r.url, number: r.number })
+      onDone?.(r)
     } catch (e) {
       setState({ kind: 'error', text: explain(e, 'open a pull request here (it needs Contents and Pull requests: write on this repo)') })
+    } finally {
+      onBusy?.(false)
     }
   }
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="t-button rounded-lg inline-flex items-center gap-2 border border-accent bg-accent px-3.5 py-2 text-white hover:bg-accentHover">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true)
+          onOpen?.()
+        }}
+        className={
+          variant === 'primary'
+            ? 't-button rounded-lg inline-flex items-center gap-2 border border-accent bg-accent px-3.5 py-2 text-white hover:bg-accentHover'
+            : 't-button rounded-lg inline-flex items-center gap-2 border border-line bg-surface px-3.5 py-2 text-ink transition-colors hover:border-ink/30'
+        }
+      >
         {label}
       </button>
     )
