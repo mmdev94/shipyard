@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
-import { gsap, reduced, useGSAP } from '../lib/motion'
+import { gsap, reduced, useGSAP, whenRevealsFree } from '../lib/motion'
 import { parseRepoInput } from '../lib/checker/index.ts'
 import { href, navigateTo } from '../lib/route'
 
@@ -30,19 +30,26 @@ export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: strin
     if (next === window.location.pathname) window.dispatchEvent(new Event('shipyard:recheck'))
     else navigateTo(next)
   }
-  // the headline rises word by word from behind its line, the second line
-  // follows with its colours sweeping through, then the rest settles in
+  // First the glow blooms: it grows out of the top centre into its resting
+  // place, and the grid fades in under it. Then the headline rises word by
+  // word from behind its line, the second line follows with its colours
+  // sweeping through, and the rest settles in. Everything starts hidden at
+  // once; it plays when the page curtain has lifted (straight away on a first
+  // visit).
   const box = useRef<HTMLElement>(null)
   useGSAP(
     () => {
       if (reduced()) return
       const q = gsap.utils.selector(box)
-      gsap
-        .timeline({ defaults: { ease: 'expo.out' } })
-        .from(q('[data-word]'), { yPercent: 110, duration: 0.9, stagger: 0.07 }, 0.05)
-        .from(q('[data-line]'), { y: 28, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, clearProps: 'clipPath' }, 0.3)
-        .fromTo(q('[data-line]'), { backgroundPosition: '100% 0%' }, { backgroundPosition: '0% 0%', duration: 1.8, ease: 'power2.inOut' }, 0.35)
-        .from(q('[data-intro]'), { y: 16, opacity: 0, duration: 0.7, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.2)
+      const tl = gsap
+        .timeline({ paused: true, defaults: { ease: 'expo.out' } })
+        .fromTo(q('.aurora'), { opacity: 0, scale: 0.3, transformOrigin: '50% 0%' }, { opacity: 1, scale: 1, duration: 1.6, ease: 'power3.out', clearProps: 'opacity,transform,transformOrigin' }, 0)
+        .fromTo(q('.grid-fade'), { opacity: 0 }, { opacity: 1, duration: 1.3, ease: 'power2.out', clearProps: 'opacity' }, 0.2)
+        .from(q('[data-word]'), { yPercent: 110, duration: 0.9, stagger: 0.07 }, 0.7)
+        .from(q('[data-line]'), { y: 28, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, clearProps: 'clipPath' }, 0.95)
+        .fromTo(q('[data-line]'), { backgroundPosition: '100% 0%' }, { backgroundPosition: '0% 0%', duration: 1.8, ease: 'power2.inOut' }, 1.0)
+        .from(q('[data-intro]'), { y: 16, opacity: 0, duration: 0.7, stagger: 0.07, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.85)
+      whenRevealsFree(() => tl.play())
     },
     { scope: box },
   )
