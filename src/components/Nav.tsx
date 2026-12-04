@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { gsap, reduced } from '../lib/motion'
 import { Logo } from './Logo'
-import { SessionChip } from './Connect'
+import { SessionChip, SessionRow } from './Connect'
 import { useSession } from '../lib/github/client.ts'
-import { setActivityOpen } from '../lib/github/activity.ts'
 import { useRoute, type Route } from '../lib/route'
 import { focusAfterNavigation } from '../lib/curtain'
 
@@ -324,24 +323,8 @@ export function Nav() {
               </a>
             ))}
           </div>
-          {session && (
-            <div className="mx-auto mt-3 flex max-w-shell items-center gap-3 border-t border-line px-3 pt-3 md:hidden">
-              <img src={session.viewer.avatar_url} alt="" className="h-7 w-7 shrink-0 rounded-full border border-line" />
-              <span className="min-w-0 flex-1 truncate text-sm text-muted">
-                Signed in as <strong className="text-ink2">{session.viewer.login}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false)
-                  setActivityOpen(true)
-                }}
-                className="t-label shrink-0 rounded-lg border border-line px-2.5 py-1.5 hover:text-ink"
-              >
-                Activity
-              </button>
-            </div>
-          )}
+          {/* connected: who, how long it's kept, and Replace token / Disconnect */}
+          {session && <SessionRow onClose={() => setOpen(false)} />}
         </nav>
       )}
     </header>

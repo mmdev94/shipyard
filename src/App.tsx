@@ -15,7 +15,7 @@ import { Gallery } from './components/Gallery'
 import { Faq } from './components/Faq'
 import { ConversionPanel } from './components/ConversionPanel'
 import { ActivityDrawer } from './components/Activity'
-import { ConnectGitHub } from './components/Connect'
+import { ConnectGitHub, SessionLayer } from './components/Connect'
 import { ChannelBanner } from './components/ChannelBanner'
 import { ChunkBoundary } from './components/ChunkBoundary'
 import { importWithRetry } from './lib/loadCode'
@@ -337,6 +337,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       <ChannelBanner />
       <Nav />
       <ActivityDrawer />
+      <SessionLayer />
       <ReportDialog />
       {/* on a site's page it would sit on the chat; the page has its own link */}
       {route.page !== 'site' && <ReportButton />}

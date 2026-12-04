@@ -4,29 +4,40 @@
 // 60-requests-an-hour limit, so polling an idle repo is close to free.
 import { GitHubError } from './checker/index.ts'
 import { isRateLimited, rateLimitMessage } from './checker/github.ts'
-import { currentToken } from './github/client.ts'
+import { currentToken, sessionReady, sessionRefused } from './github/client.ts'
 import { logActivity } from './github/activity.ts'
 
 const API = 'https://api.github.com'
 const WORKFLOW = 'ms-computer.yml'
 
 async function get<T>(path: string): Promise<T> {
-  let res: Response
+  // the tracker opened straight from a link waits for a token kept in this browser
+  await sessionReady()
+  let token = currentToken()
+  let res: Response | undefined
   try {
-    const token = currentToken()
-    res = await fetch(`${API}${path}`, {
-      cache: 'no-cache',
-      headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    })
+    for (let tries = 0; tries < 2 && !res; tries++) {
+      res = await fetch(`${API}${path}`, {
+        cache: 'no-cache',
+        headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      })
+      if (token) logActivity('GET', path, res.status)
+      // GitHub stopped accepting the token: forget it, and read anonymously instead
+      if (res.status === 401 && token) {
+        sessionRefused(token)
+        token = null
+        res = undefined
+      }
+    }
   } catch {
-    if (currentToken()) logActivity('GET', path, 0)
+    if (token) logActivity('GET', path, 0)
     throw new GitHubError("Couldn't reach GitHub.", 0)
   }
-  if (currentToken()) logActivity('GET', path, res.status)
+  if (!res) throw new GitHubError('GitHub answered 401', 401)
   if (res.ok) return res.json() as Promise<T>
   if (isRateLimited(res)) {
     const reset = Number(res.headers.get('x-ratelimit-reset'))
-    throw new GitHubError(rateLimitMessage(Boolean(currentToken())), res.status, reset ? new Date(reset * 1000) : undefined)
+    throw new GitHubError(rateLimitMessage(Boolean(token)), res.status, reset ? new Date(reset * 1000) : undefined)
   }
   throw new GitHubError(res.status === 404 ? 'not found' : `GitHub answered ${res.status}`, res.status)
 }
@@ -143,12 +154,14 @@ export function annotationLines(a: Annotation): string[] {
  * which allows browser reads; the token isn't sent along on that hop.
  */
 export async function loadJobLog(owner: string, repo: string, jobId: number): Promise<string> {
+  await sessionReady()
   const token = currentToken()
   if (!token) throw new GitHubError('Connect GitHub to read the full log.', 401)
   const res = await fetch(`${API}/repos/${owner}/${repo}/actions/jobs/${jobId}/logs`, {
     headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
   })
   logActivity('GET', `/repos/${owner}/${repo}/actions/jobs/${jobId}/logs`, res.status)
+  if (res.status === 401) sessionRefused(token)
   if (!res.ok) throw new GitHubError(`GitHub answered ${res.status} for the log.`, res.status)
   return (await res.text())
     .split('\n')
