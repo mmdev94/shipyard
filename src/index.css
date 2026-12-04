@@ -62,6 +62,8 @@
     --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
     /* the page-change curtain (lib/curtain) */
     --curtain: 117 76 255;
+    /* lightness of people's name colours in chat */
+    --name-l: 34%;
     color-scheme: light;
     --bg: 255 255 255;
     --bg2: 249 249 251;
@@ -95,6 +97,7 @@
       color-scheme: dark;
       /* a touch deeper than the dark accent: less glare over a dark page */
       --curtain: 108 77 245;
+      --name-l: 72%;
       --bg: 10 10 12;
       --bg2: 17 17 20;
       --surface: 20 20 24;
@@ -237,7 +240,7 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   .t-display { font-family: var(--font-sans); font-size: clamp(2.5rem, 1.386rem + 4.571vw, 5.5rem); font-weight: 400; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
   .t-h1, .page-title { font-family: var(--font-sans); font-size: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
   .t-h2 { font-family: var(--font-sans); font-size: clamp(1.875rem, 1.457rem + 1.714vw, 3rem); font-weight: 400; line-height: 1.08; letter-spacing: -0.032em; text-wrap: balance; }
-  .t-h3 { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); font-weight: 450; line-height: 1.2; letter-spacing: -0.022em; }
+  .t-h3 { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); font-weight: 450; line-height: 1.2; letter-spacing: -0.022em; text-wrap: balance; }
   .t-title { font-family: var(--font-sans); font-size: clamp(1.0625rem, 1.016rem + 0.19vw, 1.1875rem); font-weight: 500; line-height: 1.35; letter-spacing: -0.012em; }
   .t-lead, .page-lead { font-family: var(--font-sans); font-size: clamp(1.0625rem, 0.993rem + 0.286vw, 1.25rem); font-weight: 400; line-height: 1.55; letter-spacing: -0.01em; color: rgb(var(--ink2)); text-wrap: pretty; }
   .t-body { font-size: 1rem; line-height: 1.6; letter-spacing: -0.006em; }
@@ -248,12 +251,10 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 1px; background: rgb(var(--accent)); }
   .t-label { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.05em; text-transform: uppercase; font-feature-settings: 'case'; color: rgb(var(--muted)); }
   .t-index { font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1.4; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
-  .t-code { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: 0; font-variant-ligatures: none; }
-  .t-stat { font-family: var(--font-sans); font-size: clamp(2rem, 1.629rem + 1.524vw, 3rem); font-weight: 400; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .t-code { font-family: var(--font-mono); font-size: max(0.75rem, 0.92em); letter-spacing: 0; font-variant-ligatures: none; }
+  .t-stat { font-family: var(--font-sans); font-size: clamp(2rem, 1.629rem + 1.524vw, 3rem); font-weight: 400; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; text-wrap: balance; }
   .t-quote { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.05rem + 1.333vw, 2.25rem); font-weight: 400; line-height: 1.25; letter-spacing: -0.022em; }
   .t-nav { font-size: 0.875rem; font-weight: 450; line-height: 1.4; letter-spacing: -0.003em; }
-  .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
-  .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
   /* the second, quieter clause of a two-part headline */
   .t-dim { color: rgb(var(--muted)); }
 
@@ -326,6 +327,9 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
     transition: border-color 0.15s, background-color 0.15s;
   }
   .btn-secondary:hover { border-color: rgb(var(--ink) / 0.2); background: rgb(var(--bg2)); }
+  /* button text roles: after .btn-* so "btn-primary t-button-lg" gets the larger size */
+  .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
+  .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
 
   /* every filled accent button: a little depth and a soft glow */
   .btn-primary,

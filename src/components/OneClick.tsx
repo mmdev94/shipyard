@@ -12,15 +12,15 @@ export function StepList({ steps }: { steps: Step[] }) {
       {steps.map((s) => (
         <li key={s.id} className="flex gap-3 px-4 py-3">
           <span
-            className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${
+            className={`t-label mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-bg ${
               s.state === 'done' ? 'bg-ok' : s.state === 'error' ? 'bg-danger' : s.state === 'skip' ? 'border border-line text-muted' : s.state === 'doing' ? 'bg-accent' : 'border border-line'
             }`}
           >
             {s.state === 'doing' ? <span className="h-2 w-2 animate-ping rounded-full bg-surface" /> : ICON[s.state]}
           </span>
           <span className="min-w-0">
-            <span className={`block text-[15px] ${s.state === 'todo' ? 'text-muted' : 'text-ink'}`}>{s.label}</span>
-            {s.note && <span className={`mt-0.5 block text-sm ${s.state === 'error' ? 'text-danger' : 'text-muted'}`}>{s.note}</span>}
+            <span className={`t-small block ${s.state === 'todo' ? 'text-muted' : 'text-ink'}`}>{s.label}</span>
+            {s.note && <span className={`t-fine mt-0.5 block ${s.state === 'error' ? 'text-danger' : 'text-muted'}`}>{s.note}</span>}
           </span>
         </li>
       ))}
@@ -49,18 +49,18 @@ export function OneClick({ owner, repo, branch, yaml, disabled }: { owner: strin
           type="button"
           onClick={go}
           disabled={disabled || state === 'running'}
-          className="rounded-lg border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-accentHover disabled:opacity-60"
+          className="t-button-lg rounded-lg border border-accent bg-accent px-6 py-3.5 text-white transition-colors hover:bg-accentHover disabled:opacity-60"
         >
           {state === 'running' ? 'Deploying…' : state === 'error' ? 'Try again' : `Deploy ${repo} →`}
         </button>
-        <span className="text-sm text-muted">
-          Commits one file to <span className="font-mono text-ink2">{branch}</span>. Every later push redeploys by itself.
+        <span className="t-small text-muted">
+          Commits one file to <span className="t-code text-ink2">{branch}</span>. Every later push redeploys by itself.
         </span>
       </div>
       {steps && <StepList steps={steps} />}
-      {state === 'ok' && <p className="text-[15px] text-success">Started — opening the tracker…</p>}
+      {state === 'ok' && <p className="t-small text-success">Started — opening the tracker…</p>}
       {state === 'error' && steps && (
-        <p className="text-[13px] text-muted">
+        <p className="t-fine text-muted">
           Stuck even after following that? <ReportLink preset={{ error: steps.find((s) => s.state === 'error')?.note, details: [`Repo: ${owner}/${repo}`, `Failed step: ${steps.find((s) => s.state === 'error')?.label ?? '?'}`] }} />
         </p>
       )}

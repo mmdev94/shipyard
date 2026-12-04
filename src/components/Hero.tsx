@@ -55,13 +55,13 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
     <section ref={box} data-no-reveal id="top" className="relative isolate px-5 pb-12 pt-16 md:pb-16 md:pt-24">
       <div aria-hidden className="aurora" />
       <div aria-hidden className="grid-fade" />
-      <div className="mx-auto w-full max-w-[780px] text-center">
-        <a href="/storage" data-intro className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-[13px] text-muted shadow-card backdrop-blur transition-colors hover:text-ink">
-          <span className="rounded-full bg-accentSoft px-2 py-0.5 text-[12px] font-medium text-accentText">New</span>
+      <div className="mx-auto w-full max-w-[880px] text-center">
+        <a href="/storage" data-intro className="t-button inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-muted shadow-card backdrop-blur transition-colors hover:text-ink">
+          <span className="t-label rounded-full bg-accentSoft px-2 py-0.5 text-accentText">New</span>
           Storage for ms.computer apps
           <span aria-hidden>→</span>
         </a>
-        <h1 className="font-display mt-6 text-[clamp(2.4rem,7.2vw,4.6rem)] font-semibold leading-[1.02] text-ink">
+        <h1 className="t-display mt-6 text-ink">
           {'Deploy on every push.'.split(' ').map((w, i) => (
             <Fragment key={i}>
               <span className="inline-block overflow-hidden pb-[0.06em] align-top">
@@ -71,14 +71,14 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
           ))}
           <span data-line className="text-gradient block pb-1">Keep your data.</span>
         </h1>
-        <p data-intro className="mx-auto mt-5 max-w-[54ch] text-[clamp(1rem,1.7vw,1.15rem)] leading-relaxed text-muted">
+        <p data-intro className="t-lead mx-auto mt-5 max-w-[54ch] text-muted">
           Paste a GitHub repo. Shipyard checks it against every ms.computer rule, puts it live on each push, and keeps your app’s data across updates.
         </p>
 
         <form onSubmit={onSubmit} data-intro className="mx-auto mt-9 max-w-[640px]">
           <label htmlFor="repo" className="sr-only">GitHub repository</label>
           <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface/90 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-16px_rgb(var(--accent)/0.35)] backdrop-blur transition-all focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/15">
-            <span className="hidden pl-3 font-mono text-[14px] text-muted sm:block">github.com/</span>
+            <span className="t-body hidden pl-3 font-mono text-muted sm:block">github.com/</span>
             <input
               id="repo"
               value={value}
@@ -86,19 +86,19 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
               placeholder="owner/repo"
               autoComplete="off"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-[15px] text-ink outline-none placeholder:text-muted/60 sm:pl-0"
+              className="t-body min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-ink outline-none placeholder:text-muted/60 sm:pl-0"
             />
             <button
               type="submit"
               disabled={busy}
-              className="btn-primary shrink-0 rounded-xl px-4 py-2.5 text-[15px] disabled:opacity-70 sm:px-5"
+              className="btn-primary t-button-lg shrink-0 rounded-xl px-4 py-2.5 disabled:opacity-70 sm:px-5"
             >
               {busy ? 'Checking…' : 'Check repo'}
             </button>
           </div>
         </form>
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        <div data-intro className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted">
+        {error && <p className="t-small mt-3 text-danger">{error}</p>}
+        <div data-intro className="t-fine mt-4 flex flex-wrap items-center justify-center gap-2 text-muted">
           <span>Try</span>
           {EXAMPLES.map((ex) => (
             <button
@@ -108,17 +108,17 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
                 setValue(ex.label)
                 go(ex.label)
               }}
-              className="rounded-full border border-line bg-surface px-3 py-1 font-mono text-[12px] text-ink2 transition-colors hover:border-accent/50 hover:text-ink"
+              className="t-fine rounded-full border border-line bg-surface px-3 py-1 font-mono text-ink2 transition-colors hover:border-accent/50 hover:text-ink"
             >
               {ex.label}
             </button>
           ))}
         </div>
-        <p data-intro className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px]">
-          <a href="/new" className="font-medium text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
+        <p data-intro className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <a href="/new" className="t-button text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
             No repo yet? Start from a template
           </a>
-          <a href="/move" className="font-medium text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
+          <a href="/move" className="t-button text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
             Move from Pages, Netlify or Vercel
           </a>
         </p>

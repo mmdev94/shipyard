@@ -14,10 +14,10 @@ export function Gallery() {
         <Reveal className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-prose">
             <span className="eyebrow">Showcase</span>
-            <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Live on ms.computer</h2>
-            <p className="mt-3 text-[1.02rem] text-muted">Sites people built, with their status and a chat for each.</p>
+            <h2 className="t-h2 mt-4">Live on ms.computer</h2>
+            <p className="t-lead mt-3 text-muted">Sites people built, with their status and a chat for each.</p>
           </div>
-          <a href={href.showcase} className="btn-secondary shrink-0 px-4 py-2 text-[14px]">
+          <a href={href.showcase} className="btn-secondary shrink-0 px-4 py-2">
             All sites →
           </a>
         </Reveal>
@@ -29,10 +29,10 @@ export function Gallery() {
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="truncate font-semibold text-ink">{s.title}</h3>
-                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">{s.tag}</span>
+                  <h3 className="t-title truncate text-ink">{s.title}</h3>
+                  <span className="t-label shrink-0 rounded-full border border-line px-2 py-0.5 text-muted">{s.tag}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-[13.5px] leading-snug text-muted">{s.desc}</p>
+                <p className="t-small mt-1 line-clamp-2 text-muted">{s.desc}</p>
               </div>
             </a>
           ))}

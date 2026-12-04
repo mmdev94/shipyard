@@ -58,10 +58,10 @@ export function DeployList() {
   return (
     <section aria-labelledby="listed-deploys" className="rounded-lg border border-line bg-surface">
       <div className="border-b border-line px-5 py-4">
-        <h2 id="listed-deploys" className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">
+        <h2 id="listed-deploys" className="t-title">
           Shipped to ms.computer
         </h2>
-        <p className="mt-1 text-[14.5px] text-muted">
+        <p className="t-small mt-1 text-muted">
           {shown.length === 0
             ? 'No deploys listed yet. Open a deploy in the tracker and press “Add this deploy”.'
             : `The latest deploy of each repo people listed. GitHub has confirmed ${confirmed} of ${shown.length} to your browser${refused ? `; ${refused} unconfirmed ${refused === 1 ? 'entry is' : 'entries are'} left out` : ''}.`}{' '}
@@ -75,8 +75,8 @@ export function DeployList() {
             const d = verdict(l)
             const good = d?.ok ? d : null
             return (
-              <li key={id(l)} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px]">
-                <a href={href.track(l.owner, l.repo)} className="font-mono font-semibold text-ink hover:text-accent">
+              <li key={id(l)} className="t-small flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+                <a href={href.track(l.owner, l.repo)} className="t-title text-ink hover:text-accent">
                   {l.owner}/{l.repo}
                 </a>
                 {good ? (
@@ -85,7 +85,7 @@ export function DeployList() {
                       <span aria-hidden>✓</span> confirmed by GitHub
                     </span>
                     <span className="text-muted">
-                      <code className="font-mono text-[12.5px]">{good.sha.slice(0, 7)}</code> · {ago(good.when)}
+                      <code className="t-code">{good.sha.slice(0, 7)}</code> · {ago(good.when)}
                       {good.channel && ` · ${good.channel}`}
                     </span>
                     <span className="ml-auto flex gap-4">
@@ -95,7 +95,7 @@ export function DeployList() {
                         </a>
                       )}
                       {good.url && (
-                        <a href={good.url} target="_blank" rel="noopener" className="font-semibold text-accent hover:underline">
+                        <a href={good.url} target="_blank" rel="noopener" className="t-button text-accent hover:underline">
                           open site ↗
                         </a>
                       )}
@@ -106,7 +106,7 @@ export function DeployList() {
                 ) : (
                   <span className="flex flex-wrap items-center gap-x-3 text-muted">
                     <span title={v && typeof v === 'object' && 'limit' in v ? v.limit : undefined}>{v && typeof v === 'object' && 'limit' in v ? `not checked: ${v.limit.split(/(?<=\.)\s/)[0]}` : 'not checked yet'}</span>
-                    <button type="button" onClick={() => void ask(l)} className="min-h-[32px] font-semibold text-accent hover:underline">
+                    <button type="button" onClick={() => void ask(l)} className="t-button min-h-[32px] text-accent hover:underline">
                       Check on GitHub
                     </button>
                   </span>

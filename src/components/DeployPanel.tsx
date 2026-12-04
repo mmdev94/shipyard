@@ -16,15 +16,15 @@ function Step({ n, title, children, done }: { n?: number; title: string; childre
     <li data-reveal className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-4 md:grid-cols-[52px_minmax(0,1fr)]">
       <span
         data-pop
-        className={`rounded-lg font-mono grid h-10 w-10 place-items-center border text-sm font-semibold md:h-12 md:w-12 ${
+        className={`rounded-lg font-mono t-small grid h-10 w-10 place-items-center border md:h-12 md:w-12 ${
           done ? 'border-ok bg-ok text-white' : 'border-accent bg-accentSoft text-accent'
         }`}
       >
         {n ? String(n).padStart(2, '0') : '→'}
       </span>
       <div className="pb-10">
-        <h4 className="font-display text-[1.3rem] font-semibold tracking-[-0.02em] md:text-[1.45rem]">{title}</h4>
-        <div className="mt-2 space-y-3 text-[15.5px] leading-relaxed text-muted">{children}</div>
+        <h3 className="t-h3">{title}</h3>
+        <div className="t-body mt-2 space-y-3 text-muted">{children}</div>
       </div>
     </li>
   )
@@ -38,7 +38,7 @@ const WAYS: { id: Way; title: string; trust: string }[] = [
 ]
 
 const btn =
-  'inline-flex items-center gap-2 border px-4 py-2.5 text-sm font-semibold transition-colors'
+  't-button inline-flex items-center gap-2 border px-4 py-2.5 transition-colors'
 const primary = `${btn} border-accent bg-accent text-white hover:bg-accentHover`
 const secondary = `${btn} border-line bg-surface text-ink hover:border-ink/30`
 
@@ -55,8 +55,8 @@ export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConf
       <div id="deploy-steps" className="border-t border-line bg-bg2 px-6 py-14 md:px-14">
         <div className="mx-auto max-w-shell">
           <span className="eyebrow">Next</span>
-          <h3 className="font-display mt-4 text-[clamp(1.6rem,3.4vw,2.4rem)] font-medium tracking-[-0.03em]">Nothing to deploy here yet.</h3>
-          <p className="mt-3 max-w-[60ch] text-muted">
+          <h2 className="t-h2 mt-4">Nothing to deploy here yet.</h2>
+          <p className="t-lead mt-3 max-w-[60ch] text-muted">
             ms.computer hosts websites and web servers, and Shipyard didn’t find one in this repo (it looks in subfolders
             too, and offers a choice when there are several). No site yet?{' '}
             <a href={href.newSite()} className="text-accent underline underline-offset-4">Start one from a template</a> and have it live in minutes.
@@ -71,10 +71,10 @@ export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConf
       <div id="deploy-steps" className="border-t border-line bg-bg2 px-6 py-14 md:px-14">
         <div className="mx-auto max-w-shell">
           <span className="eyebrow">Next</span>
-          <h3 className="font-display mt-4 text-[clamp(1.6rem,3.4vw,2.4rem)] font-medium tracking-[-0.03em]">
+          <h2 className="t-h2 mt-4">
             Not a fit for ms.computer today.
-          </h3>
-          <p className="mt-3 max-w-[60ch] text-muted">
+          </h2>
+          <p className="t-lead mt-3 max-w-[60ch] text-muted">
             The items marked <em>must fix</em> rely on things the platform doesn't offer in this release. If the app has a
             static front end, point Shipyard at just that folder — it often deploys on its own. The{' '}
             <a href={href.rules} className="text-accent underline underline-offset-4">rules page</a> lists what runs today.
@@ -89,14 +89,14 @@ export function DeployPanel({ report, cfg }: { report: Report; cfg: WorkflowConf
       <div id="deploy-steps" className="border-t border-line bg-bg2 px-6 py-14 md:px-14">
         <div className="mx-auto max-w-shell">
           <span className="eyebrow">Deploy</span>
-          <h3 className="font-display mt-4 text-[clamp(1.6rem,3.4vw,2.4rem)] font-medium tracking-[-0.03em]">
+          <h2 className="t-h2 mt-4">
             Deploy {d.frameworkLabel} with the CLI.
-          </h3>
-          <p className="mt-3 max-w-[60ch] text-muted">
+          </h2>
+          <p className="t-lead mt-3 max-w-[60ch] text-muted">
             Shipyard's GitHub Action deploys Node, Python and Go apps and plain HTML. For {d.frameworkLabel}, build locally and ship
             the output folder with the official CLI:
           </p>
-          <pre className="rounded-xl font-mono mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[13px] leading-relaxed text-[#d9d4ff]">
+          <pre className="rounded-xl font-mono t-fine mt-5 overflow-x-auto border border-darkline bg-dark p-5 text-[#d9d4ff]">
 {`curl -fsSL https://get.ms.computer/install.sh | sh
 cd ${d.outputDir || 'public'}
 mscomputer plan --write && mscomputer build --static && mscomputer deploy --name ${cfg.appName}`}
@@ -132,16 +132,16 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
             <span className="eyebrow">Auto-deploy · about 3 minutes</span>
-            <h3 className="font-display mt-4 text-[clamp(1.8rem,3.8vw,2.8rem)] font-medium leading-[1.06] tracking-[-0.035em]">
-              Every push to <span className="font-mono text-[0.8em] text-accent">{cfg.branch}</span> goes live.
-            </h3>
-            <p className="mt-3 max-w-[62ch] text-muted">
+            <h2 className="t-h2 mt-4">
+              Every push to <span className="t-code text-accent">{cfg.branch}</span> goes live.
+            </h2>
+            <p className="t-lead mt-3 max-w-[62ch] text-muted">
               The build runs in your own GitHub Actions, so the app's secret key stays in your repo. Shipyard never gets it.
             </p>
           </div>
         </div>
         {report.verdict.kind === 'fix' && (
-          <p className="rounded-lg mt-6 border border-warn/40 bg-warnSoft px-4 py-3 text-[15px] text-warnText">
+          <p className="t-small rounded-lg mt-6 border border-warn/40 bg-warnSoft px-4 py-3 text-warnText">
             Fix the items marked <strong>must fix</strong> first — otherwise the first deploy will stop with the same reason.
           </p>
         )}
@@ -155,10 +155,10 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
                 role="tab"
                 aria-selected={way === w.id}
                 onClick={() => setWay(w.id)}
-                className={`rounded-lg border px-4 py-3 text-left transition-colors ${way === w.id ? 'border-accent bg-surface shadow-[inset_0_-3px_0_#8b5cf6]' : 'border-line bg-white/60 hover:border-ink/30'}`}
+                className={`rounded-lg border px-4 py-3 text-left transition-colors ${way === w.id ? 'border-accent bg-surface shadow-[inset_0_-3px_0_#8b5cf6]' : 'border-line bg-surface/60 hover:border-ink/30'}`}
               >
-                <span className="block font-semibold text-ink">{w.title}</span>
-                <span className="mt-0.5 block text-[13px] text-muted">{w.trust}</span>
+                <span className="t-title block text-ink">{w.title}</span>
+                <span className="t-fine mt-0.5 block text-muted">{w.trust}</span>
               </button>
             ))}
           </div>
@@ -196,7 +196,7 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
           <Step n={2} title="Save it in the repo as SHIPYARD_SETUP_TOKEN">
             <p>Paste the token as a new Actions secret with exactly this name:</p>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="rounded-lg font-mono border border-line bg-surface px-3 py-1.5 text-[13px] text-ink">SHIPYARD_SETUP_TOKEN</code>
+              <code className="rounded-lg font-mono t-small border border-line bg-surface px-3 py-1.5 text-ink">SHIPYARD_SETUP_TOKEN</code>
               <CopyButton text="SHIPYARD_SETUP_TOKEN" label="Copy name" />
               <a className={secondary} href={newSecretUrl(owner, repo)} target="_blank" rel="noopener">
                 Open repo secrets ↗
@@ -207,8 +207,8 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
           <Step n={3} title="Add the workflow">
             <p>
               The button copies the workflow and opens GitHub's new-file page at{' '}
-              <code className="font-mono text-[13px] text-ink2">{WORKFLOW_PATH}</code>. Paste it in and commit to{' '}
-              <span className="font-mono text-[13px] text-ink2">{cfg.branch}</span> — that commit is the first deploy.
+              <code className="t-code text-ink2">{WORKFLOW_PATH}</code>. Paste it in and commit to{' '}
+              <span className="t-code text-ink2">{cfg.branch}</span> — that commit is the first deploy.
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={copyAndOpen} className={primary}>
@@ -217,12 +217,12 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
               <button type="button" onClick={download} className={secondary}>
                 Download
               </button>
-              <button type="button" onClick={() => setShowYaml((s) => !s)} className={secondary}>
+              <button type="button" aria-expanded={showYaml} onClick={() => setShowYaml((s) => !s)} className={secondary}>
                 {showYaml ? 'Hide' : 'Read'} the workflow
               </button>
             </div>
             {showYaml && (
-              <pre className="rounded-xl font-mono max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[12.5px] leading-relaxed text-[#d9d4ff]" data-lenis-prevent>
+              <pre className="rounded-xl font-mono t-fine max-h-[460px] overflow-auto border border-darkline bg-dark p-5 text-[#d9d4ff]" data-lenis-prevent>
                 {yaml}
               </pre>
             )}
@@ -244,12 +244,12 @@ mscomputer plan --write && mscomputer build --static && mscomputer deploy --name
             </div>
             <div className="rounded-xl mt-2 border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-ink">README badge</span>
+                <span className="t-title text-ink">README badge</span>
                 <CopyButton text={badgeMarkdown(owner, repo)} label="Copy markdown" />
               </div>
               <div className="mt-3 flex min-w-0 items-center gap-3">
                 <img src={badgeImage(owner, repo)} alt="" className="h-5" onError={(e) => (e.currentTarget.style.display = 'none')} />
-                <code className="font-mono truncate text-[12px] text-muted">{badgeMarkdown(owner, repo)}</code>
+                <code className="font-mono t-fine truncate text-muted">{badgeMarkdown(owner, repo)}</code>
               </div>
             </div>
             {!report.repo.private && <DeployButtonBox owner={owner} repo={repo} />}

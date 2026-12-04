@@ -29,7 +29,7 @@ function useWidth<T extends HTMLElement>() {
 function Tip({ x, width, children }: { x: number; width: number; children: React.ReactNode }) {
   const left = Math.max(0, Math.min(width - 220, x - 110))
   return (
-    <div className="rounded-lg pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-surface p-2.5 text-[12.5px] leading-snug shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
+    <div className="rounded-lg pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-surface p-2.5 t-fine shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
       {children}
     </div>
   )
@@ -66,7 +66,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
       </div>
       {i != null && width > 0 && (
         <Tip x={((i + 0.5) / hs.length) * width} width={width}>
-          <p className="font-semibold text-ink">{hourLabel(labels[i])}</p>
+          <p className="text-ink">{hourLabel(labels[i])}</p>
           <p className="mt-1 text-ink2">{CELL_WORDS[cellOf(cur)]}</p>
           {cur && (
             <p className="tabular mt-0.5 text-muted">
@@ -77,7 +77,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
         </Tip>
       )}
       {!compact && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 t-fine text-muted">
           {(['good', 'some', 'bad', 'none'] as Cell[]).map((c) => (
             <span key={c} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-[2px] ${CELL[c]}`} />
@@ -128,7 +128,7 @@ export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
   const ticks = [0, 6, 12, 18]
   return (
     <div onPointerLeave={() => setCur(null)}>
-      <div className="grid grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 pb-1.5 sm:gap-x-3 text-[11px] text-muted">
+      <div className="grid grid-cols-[48px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 pb-1.5 sm:gap-x-3 t-label text-muted">
         <span />
         <div className="relative h-3.5">
           {ticks.map((t) => (
@@ -146,11 +146,11 @@ export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
           return (
             <div
               key={d.key}
-              className="grid grid-cols-[42px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
+              className="grid grid-cols-[48px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
             >
-              <span className="leading-tight">
-                <span className="block text-[13px] font-medium text-ink">{d.label}</span>
-                <span className="block truncate text-[11px] text-muted">{d.date}</span>
+              <span>
+                <span className="block t-label text-ink">{d.label}</span>
+                <span className="block truncate t-fine text-muted">{d.date}</span>
               </span>
               <div className="flex h-6 gap-px sm:gap-[3px]">
                 {d.cells.map((c, k) => (
@@ -165,15 +165,15 @@ export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
                   />
                 ))}
               </div>
-              <span className={`tabular text-right text-[13px] font-medium ${dayTone(v)}`}>{pct(v)}</span>
+              <span className={`tabular text-right t-small ${dayTone(v)}`}>{pct(v)}</span>
             </div>
           )
         })}
       </div>
-      <p className="tabular mt-3 min-h-[20px] text-[12.5px] text-muted" aria-live="polite">
+      <p className="tabular mt-3 min-h-[20px] t-fine text-muted" aria-live="polite">
         {cur ? (
           <>
-            <span className="font-medium text-ink">{hourLabel(cur.at)}</span> · {CELL_WORDS[cellOf(cur.h)]}
+            <span className="text-ink">{hourLabel(cur.at)}</span> · {CELL_WORDS[cellOf(cur.h)]}
             {cur.h && (
               <>
                 {' '}· {cur.h[1]} of {cur.h[0]} checks up · median {secs(cur.h[2])}
@@ -283,7 +283,7 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
       )}
       {i != null && (
         <Tip x={x(i)} width={width}>
-          <p className="font-semibold text-ink">{hourLabel(hours[i])}</p>
+          <p className="text-ink">{hourLabel(hours[i])}</p>
           <p className="tabular mt-1 text-ink2">{values[i] == null ? 'No answers to time' : `Median ${secs(values[i])}`}</p>
         </Tip>
       )}
@@ -307,7 +307,7 @@ export function Phases({ dns, connect, tls, ttfb }: { dns: number | null; connec
           <span key={p.label} title={`${p.label}: ${secs(p.ms)}`} className="first:rounded-l-[3px] last:rounded-r-[3px]" style={{ flex: p.ms, background: p.c }} />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 t-fine text-muted">
         {parts.map((p) => (
           <span key={p.label} className="tabular inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[2px]" style={{ background: p.c }} />

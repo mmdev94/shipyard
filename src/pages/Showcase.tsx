@@ -55,7 +55,7 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   }, [])
   return (
     <div ref={box} className="relative aspect-[16/10] overflow-hidden border-b border-line bg-bg2">
-      <span className="font-mono absolute inset-0 grid place-items-center text-xs text-muted">loading {url.replace('https://', '')}…</span>
+      <span className="font-mono t-fine absolute inset-0 grid place-items-center text-muted">loading {url.replace('https://', '')}…</span>
       {show && (
         <iframe
           src={url}
@@ -79,10 +79,10 @@ function Placeholder({ p }: { p: Place }) {
     <div className="relative isolate grid aspect-[16/10] place-items-center overflow-hidden border-b border-line bg-bg2">
       <div className="aurora opacity-70" aria-hidden />
       <div className="relative text-center">
-        <span className="font-display mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface text-[1.6rem] font-semibold text-accent shadow-card">
+        <span className="t-h3 mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface text-accent shadow-card">
           {p.title.trim().charAt(0).toUpperCase() || '?'}
         </span>
-        <span className="font-mono mt-3 block text-[12px] text-muted">{p.site}.ms.computer</span>
+        <span className="font-mono t-fine mt-3 block text-muted">{p.site}.ms.computer</span>
       </div>
     </div>
   )
@@ -122,36 +122,36 @@ function SiteCard({ p, st, given, messages, reactions, people, hidden, read, me 
       <Cover p={p} st={st} given={given} />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[1.25rem] font-semibold leading-snug tracking-[-0.02em]">
+          <h2 className="t-title">
             {/* the whole card is the link; the links inside sit above it */}
             <a href={href.site(p.site)} className="after:absolute after:inset-0 after:content-[''] group-hover:text-accent">{p.title}</a>
-          </h3>
+          </h2>
           {l?.viaShipyard && (
-            <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[11px] font-bold tracking-normal text-accent2">auto-deploys</span>
+            <span title="Deploys on every push with Shipyard" className="t-label shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-accentText">auto-deploys</span>
           )}
         </div>
         <div className="mt-1.5"><HealthLine st={st} /></div>
-        {p.desc && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted">{p.desc}</p>}
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+        {p.desc && <p className="t-small mt-1.5 line-clamp-2 text-muted">{p.desc}</p>}
+        <p className="t-fine mt-2 flex flex-wrap items-center gap-x-3 text-muted">
           {p.author && <span>by {p.author}</span>}
           {p.added && <span>{p.addedByMe ? (st.seenUp ? 'shared by you' : 'shared by you · listed once it’s seen live') : 'shared by a visitor'}</span>}
           {l && <span>updated {ago(l.pushedAt)}</span>}
           {l && <a href={l.repoUrl} target="_blank" rel="noopener" className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">code ↗</a>}
           {l?.viaShipyard && <a href={href.track(l.owner, l.repo)} className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">deploys</a>}
-          <a href={p.url} target="_blank" rel="noopener" className="relative z-10 ml-auto inline-flex min-h-[28px] items-center font-semibold text-accent hover:underline">open ↗</a>
+          <a href={p.url} target="_blank" rel="noopener" className="t-button relative z-10 ml-auto inline-flex min-h-[28px] items-center text-accent hover:underline">open ↗</a>
         </p>
         <div className="mt-auto pt-4">
           <div className="border-t border-line pt-3">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+            <p className="t-small flex flex-wrap items-center gap-x-3 gap-y-1">
               {reactions.map((r) => (
-                <span key={r.emoji} className="tabular-nums text-ink2">{r.emoji} {r.by.length}</span>
+                <span key={r.emoji} className="tabular text-ink2">{r.emoji} {r.by.length}</span>
               ))}
-              <span className="font-semibold text-ink">{s.messages ? `${s.messages} message${s.messages === 1 ? '' : 's'}` : 'Start the chat'}</span>
-              {unread > 0 && <span className="rounded-full bg-accent px-2 py-px text-[12px] font-semibold text-white">{unread} new</span>}
+              <strong className="text-ink">{s.messages ? `${s.messages} message${s.messages === 1 ? '' : 's'}` : 'Start the chat'}</strong>
+              {unread > 0 && <span className="t-label rounded-full bg-accent px-2 py-px text-white">{unread} new</span>}
             </p>
             {s.last && (
-              <p className="mt-1 truncate text-[13.5px] text-muted">
-                <strong className="font-semibold text-ink2">{label(personOf(people, s.last.by))}</strong> {s.last.text.replace(/\s+/g, ' ')}
+              <p className="t-small mt-1 truncate text-muted">
+                <strong className="text-ink2">{label(personOf(people, s.last.by))}</strong> {s.last.text.replace(/\s+/g, ' ')}
               </p>
             )}
           </div>
@@ -239,9 +239,9 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
           aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}
-          className="rounded-lg min-w-0 flex-1 border border-line bg-bg px-4 py-3 text-[15px] outline-none transition-colors focus:border-accent"
+          className="t-body rounded-lg min-w-0 flex-1 border border-line bg-bg px-4 py-3 outline-none transition-colors focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim() || busy || shrinking} className="btn-primary min-h-[48px] shrink-0 px-5 text-[15px] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+        <button type="submit" disabled={!text.trim() || busy || shrinking} className="btn-primary t-button-lg min-h-[48px] shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
           {busy ? 'Sharing…' : 'Share it'}
         </button>
       </div>
@@ -253,7 +253,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
           maxLength={2000}
           placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
           aria-label="Your idea for the site’s chat"
-          className="rounded-lg mt-2 w-full resize-y border border-line bg-bg px-4 py-3 text-[15px] outline-none transition-colors focus:border-accent"
+          className="t-body rounded-lg mt-2 w-full resize-y border border-line bg-bg px-4 py-3 outline-none transition-colors focus:border-accent"
         />
       )}
       <Collapse open={Boolean(site)}>
@@ -261,23 +261,23 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
           {already ? (
             <>
               <img src={already} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-top`} />
-              <p className="text-[14px] text-ink2">This site already has a preview picture.</p>
+              <p className="t-small text-ink2">This site already has a preview picture.</p>
             </>
           ) : mine ? (
             <>
               <img src={mine} alt="Your screenshot" className={`${thumb} object-cover object-top`} />
-              <p className="text-[14px] text-ink2">
-                <span className="font-medium text-ink">Your screenshot</span> will be the site’s picture.{' '}
-                <button type="button" onClick={() => file.current?.click()} className="font-medium text-accent underline underline-offset-2">Change</button>{' · '}
-                <button type="button" onClick={() => setUpload(null)} className="font-medium text-muted underline underline-offset-2 hover:text-ink">Remove</button>
+              <p className="t-small text-ink2">
+                <strong className="text-ink">Your screenshot</strong> will be the site’s picture.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="t-button text-accent underline underline-offset-2">Change</button>{' · '}
+                <button type="button" onClick={() => setUpload(null)} className="t-button text-muted underline underline-offset-2 hover:text-ink">Remove</button>
               </p>
             </>
           ) : find?.site === site && find.state === 'found' ? (
             <>
               <img src={find.src} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-center`} />
-              <p className="text-[14px] text-ink2">
-                <span className="font-medium text-ink">Found the site’s preview picture.</span> It goes on the card.{' '}
-                <button type="button" onClick={() => file.current?.click()} className="font-medium text-accent underline underline-offset-2">Use my own instead</button>
+              <p className="t-small text-ink2">
+                <strong className="text-ink">Found the site’s preview picture.</strong> It goes on the card.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="t-button text-accent underline underline-offset-2">Use my own instead</button>
               </p>
             </>
           ) : find?.site === site && find.state === 'none' ? (
@@ -290,24 +290,24 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
                   e.preventDefault()
                   void pick(e.dataTransfer.files[0])
                 }}
-                className={`${thumb} grid place-items-center border-dashed text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent`}
+                className={`${thumb} t-button grid place-items-center border-dashed text-muted transition-colors hover:border-accent hover:text-accent`}
               >
                 {shrinking ? 'Shrinking…' : '+ Add picture'}
               </button>
-              <p className="text-[14px] text-ink2">
-                <span className="font-medium text-ink">No preview picture on this site.</span> Add a screenshot so its card isn’t blank (optional; drop it here or click). It’s made small and kept with the site.
+              <p className="t-small text-ink2">
+                <strong className="text-ink">No preview picture on this site.</strong> Add a screenshot so its card isn’t blank (optional; drop it here or click). It’s made small and kept with the site.
               </p>
             </>
           ) : (
             <>
               <span className={`${thumb} animate-pulse`} />
-              <p className="text-[14px] text-muted">Looking for the site’s preview picture…</p>
+              <p className="t-small text-muted">Looking for the site’s preview picture…</p>
             </>
           )}
         </div>
       </Collapse>
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
-      <p className={`mt-2 text-[13.5px] ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
+      <p className={`t-small mt-2 ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
         {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
       </p>
     </form>
@@ -319,24 +319,24 @@ function GetListed() {
   const repos = session ? `https://github.com/${session.viewer.login}?tab=repositories` : 'https://github.com'
   return (
     <div className="rounded-xl border border-accent/40 bg-surface p-6 md:p-7">
-      <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Add your repo and deploys</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted">
+      <h2 className="t-title">Add your repo and deploys</h2>
+      <p className="t-small mt-2 text-muted">
         Tag your repo on GitHub and its card shows your code, your latest push and your deploys. Any ms.computer site
         counts, deployed with Shipyard or not.
       </p>
-      <ol className="mt-5 space-y-4 text-[15px] text-ink2">
+      <ol className="t-small mt-5 space-y-4 text-ink2">
         <li className="flex gap-3">
           <span className="font-mono text-accent">1</span>
           <span>
             On your repo’s GitHub page, click ⚙ next to <em>About</em> and add the topic{' '}
-            <code className="rounded-lg font-mono border border-line bg-bg2 px-1.5 py-0.5 text-[13px]">{TOPIC}</code>{' '}
+            <code className="t-code rounded-lg border border-line bg-bg2 px-1.5 py-0.5">{TOPIC}</code>{' '}
             <CopyButton text={TOPIC} label="Copy" className="ml-1 align-middle" />
           </span>
         </li>
         <li className="flex gap-3">
           <span className="font-mono text-accent">2</span>
           <span>
-            In the same box, set <em>Website</em> to your <span className="font-mono text-[13px]">…ms.computer</span> address.
+            In the same box, set <em>Website</em> to your <span className="t-code">…ms.computer</span> address.
             Deploying with Shipyard? Skip this — the showcase reads the address from your deploys.
           </span>
         </li>
@@ -346,10 +346,10 @@ function GetListed() {
         </li>
       </ol>
       <div className="mt-5 flex flex-wrap gap-2">
-        <a href={repos} target="_blank" rel="noopener" className="rounded-lg border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover">
+        <a href={repos} target="_blank" rel="noopener" className="t-button rounded-lg border border-accent bg-accent px-4 py-2.5 text-white hover:bg-accentHover">
           Open your repos on GitHub ↗
         </a>
-        <a href={href.newSite()} className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
+        <a href={href.newSite()} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-ink/30">
           No site yet? Start from a template
         </a>
       </div>
@@ -427,7 +427,7 @@ export function Showcase() {
             Every ms.computer site here has its own page: try the site, react, and talk with whoever’s there. No account. The chat
             is kept on ms.computer itself, with no database.
           </p>
-          <p className="font-mono mt-4 text-sm text-muted">
+          <p className="font-mono t-small mt-4 text-muted">
             {places.length} sites{messages > 0 && ` · ${messages} message${messages === 1 ? '' : 's'} from ${new Set([...rooms.values()].flat().map((m) => m.by)).size} people`}
           </p>
         </div>
@@ -438,9 +438,9 @@ export function Showcase() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a site or a maker"
             aria-label="Find a site or a maker"
-            className="rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-accent"
+            className="t-body rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 outline-none focus:border-accent"
           />
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="rounded-lg border border-line bg-surface px-3 py-3 text-[15px] outline-none focus:border-accent">
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="t-body rounded-lg border border-line bg-surface px-3 py-3 outline-none focus:border-accent">
             <option value="talk">Latest talk first</option>
             <option value="new">Latest push first</option>
             <option value="name">By name</option>
@@ -448,7 +448,7 @@ export function Showcase() {
         </div>
         {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} pictureOf={pictureOf} /></div>}
         {error && (
-          <p className="rounded-xl mt-5 border border-dangerLine bg-dangerSoft p-4 text-[14.5px] text-danger">
+          <p className="t-small rounded-xl mt-5 border border-dangerLine bg-dangerSoft p-4 text-danger">
             Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
           </p>
         )}
@@ -459,7 +459,7 @@ export function Showcase() {
         </div>
         {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}
         {homeless.length > 0 && (
-          <p className="mt-6 text-[14px] text-muted">
+          <p className="t-small mt-6 text-muted">
             Tagged, but with no ms.computer address found: {homeless.map((l, i) => <span key={l.repoUrl}>{i ? ', ' : ''}<a href={l.repoUrl} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-accent">{l.owner}/{l.repo}</a></span>)}. Set it as the repo’s Website{homeless.some((l) => l.unchecked) ? ', or try again when GitHub’s hourly limit resets' : ''}.
           </p>
         )}

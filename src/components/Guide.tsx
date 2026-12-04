@@ -10,13 +10,13 @@ function ClipCard({ clip, n }: { clip: Clip; n?: number }) {
       <Stage height={536}>{clip.render(t, true)}</Stage>
       <figcaption className="flex items-start gap-3 border-t border-line px-5 py-4">
         {n !== undefined ? (
-          <span data-pop className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-[13px] font-semibold text-white">{n}</span>
+          <span data-pop className="t-index grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent text-white">{n}</span>
         ) : (
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-accent font-mono text-[13px] font-semibold text-accent">?</span>
+          <span className="t-label grid h-7 w-7 shrink-0 place-items-center rounded-full border border-accent text-accent">?</span>
         )}
         <span>
-          <span className="block font-semibold text-ink">{clip.title}</span>
-          <span className="block text-[14px] text-muted">{clip.caption}</span>
+          <span className="t-title block text-ink">{clip.title}</span>
+          <span className="t-small block text-muted">{clip.caption}</span>
         </span>
       </figcaption>
     </figure>
@@ -30,8 +30,8 @@ export function Guide() {
       <div className="mx-auto max-w-shell">
         <Reveal className="max-w-prose">
           <span className="eyebrow">How it works</span>
-          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Three steps, then you just push</h2>
-          <p className="mt-3 text-[1.05rem] leading-relaxed text-muted">
+          <h2 className="t-h2 mt-4">Three steps, then you just push</h2>
+          <p className="t-lead mt-3 text-muted">
             You need a GitHub repo with your site in it — or start from a template and Shipyard makes one for you.
           </p>
         </Reveal>
@@ -45,11 +45,11 @@ export function Guide() {
           <a
             href="/"
             onClick={() => setTimeout(() => { scrollPageTo(0); document.getElementById('repo')?.focus({ preventScroll: true }) }, 30)}
-            className="btn-primary px-4 py-2.5 text-[15px]"
+            className="btn-primary t-button-lg px-4 py-2.5"
           >
             Check my repo
           </a>
-          <a href="/new" className="btn-secondary px-4 py-2.5 text-[15px]">
+          <a href="/new" className="btn-secondary t-button-lg px-4 py-2.5">
             Start from a template
           </a>
         </div>

@@ -7,8 +7,8 @@ export function GetAlerts({ slug, name }: { slug: string | null; name: string })
   const n = alerts?.issues[slug ?? 'network']
   return (
     <div className="rounded-xl border border-line bg-surface p-5">
-      <h3 className="font-display text-lg font-semibold">Get alerts{slug ? ` for ${name}` : ''}</h3>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted">
+      <h3 className="t-title">Get alerts{slug ? ` for ${name}` : ''}</h3>
+      <p className="mt-1 t-small text-muted">
         {slug
           ? `A message when ${name} goes down (two failed checks in a row) and when it’s back.`
           : 'A message when many sites go down at once — a problem with ms.computer itself — and when it’s over.'}{' '}
@@ -16,22 +16,22 @@ export function GetAlerts({ slug, name }: { slug: string | null; name: string })
       </p>
       <div className="mt-4 grid gap-4">
         <div>
-          <p className="text-[14px] font-semibold text-ink">By email</p>
+          <p className="t-label text-ink">By email</p>
           {n ? (
-            <p className="mt-1 text-[14px] text-ink2">
+            <p className="mt-1 t-small text-ink2">
               Open{' '}
-              <a href={issueUrl(n)} target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-2">
+              <a href={issueUrl(n)} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">
                 its alert issue on GitHub ↗
               </a>{' '}
               and press <strong>Subscribe</strong>. GitHub emails you each alert (a free GitHub account is needed).
             </p>
           ) : (
-            <p className="mt-1 text-[14px] text-muted">The alert issue is being set up; it appears within a few checks.</p>
+            <p className="mt-1 t-small text-muted">The alert issue is being set up; it appears within a few checks.</p>
           )}
         </div>
         <div>
-          <p className="text-[14px] font-semibold text-ink">In a feed reader, Discord or Slack</p>
-          <p className="mb-2 mt-1 text-[14px] text-ink2">Add this feed to a reader, or to a Discord/Slack feed bot:</p>
+          <p className="t-label text-ink">In a feed reader, Discord or Slack</p>
+          <p className="mb-2 mt-1 t-small text-ink2">Add this feed to a reader, or to a Discord/Slack feed bot:</p>
           <CodeLine text={feedUrl(slug)} />
         </div>
       </div>

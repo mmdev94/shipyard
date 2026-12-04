@@ -12,17 +12,17 @@ import { Bone, LinesSkeleton } from '../Skeleton'
 function Tile({ n, label, value, note, children }: { n: number; label: string; value: ReactNode; note: ReactNode; children?: ReactNode }) {
   return (
     <div className="rounded-xl flex flex-col border border-line bg-surface p-5">
-      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
+      <span className="t-label text-accent">
         {String(n).padStart(2, '0')} · {label}
       </span>
-      <div className="font-display mt-3 text-[clamp(1.9rem,3.4vw,2.6rem)] font-semibold leading-none tracking-[-0.03em]">{value}</div>
-      <div className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{note}</div>
-      {children && <div className="mt-4 text-[13px]">{children}</div>}
+      <div className="mt-3 t-stat text-balance">{value}</div>
+      <div className="mt-2 flex-1 t-small text-muted">{note}</div>
+      {children && <div className="mt-4 t-fine">{children}</div>}
     </div>
   )
 }
 
-const ev = 'font-semibold text-accent underline underline-offset-2'
+const ev = 'whitespace-nowrap text-accent underline underline-offset-2'
 
 function PushToLive() {
   const d = useDeploys()
@@ -38,12 +38,12 @@ function PushToLive() {
       value={minSec(d.all.median)}
       note={
         <>
-          from <code className="font-mono text-[12.5px]">git push</code> to the new version live, the median over <strong>{d.all.count} real deploys</strong> in {d.all.repos} repos. 90% were
+          from <code className="t-code">git push</code> to the new version live, the median over <strong>{d.all.count} real deploys</strong> in {d.all.repos} repos. 90% were
           live within {minSec(d.all.p90)}; the fastest took {minSec(d.all.fastest)}. That includes GitHub building the site.
         </>
       }
     >
-      <button type="button" onClick={() => setOpen((o) => !o)} className={ev}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={ev}>
         {open ? 'Hide' : 'See'} every deploy
       </button>
       {' · '}
@@ -51,7 +51,7 @@ function PushToLive() {
         signed data ↗
       </a>
       {open && (
-        <ul className="font-mono mt-3 max-h-[240px] space-y-1 overflow-auto text-[12px] text-ink2" data-lenis-prevent>
+        <ul className="font-mono mt-3 max-h-[240px] space-y-1 overflow-auto t-fine text-ink2" data-lenis-prevent>
           {rows.map((r) => (
             <li key={`${r.repo}${r.sha}${r.pushed}`} className="flex justify-between gap-3">
               <a href={r.run} target="_blank" rel="noopener" className="truncate hover:text-accent">
@@ -126,7 +126,7 @@ function BrowserRace({ ms, other, host }: { ms: string; other: string; host: str
         {busy ? 'Racing them from your browser…' : res ? 'Race them again' : 'Race them from your browser'}
       </button>
       {res && (
-        <p className="font-mono mt-2 text-[12px] text-ink2">
+        <p className="font-mono mt-2 t-fine text-ink2">
           ms.computer {secs(med(res.ms))} · {host} {secs(med(res.other))}
           {res.failed ? ` · ${res.failed} failed` : ''}
           <span className="block text-muted">median of up to 3 each, from where you are</span>
@@ -147,7 +147,7 @@ function SideBySide() {
     <Tile
       n={3}
       label="Side by side"
-      value={<span className="text-[0.62em] leading-tight">{secs(p.ms.ttfb50)} <span className="text-muted">vs</span> {secs(p.other.ttfb50)}</span>}
+      value={<span>{secs(p.ms.ttfb50)} <span className="text-muted">vs</span> {secs(p.other.ttfb50)}</span>}
       note={
         <>
           to the first byte: <strong>the same page</strong> ({p.name}, same commit) on ms.computer vs {p.other.host}, median over {p.runs} run{p.runs === 1 ? '' : 's'} in 24 hours, measured

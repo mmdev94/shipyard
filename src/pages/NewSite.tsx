@@ -123,11 +123,11 @@ export function NewSite({ initial }: { initial?: string }) {
               </div>
               <div className="bg-surface p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold">{t.name}</span>
-                  <span className={`grid h-5 w-5 place-items-center rounded-full border text-[11px] ${t.id === tplId ? 'border-accent bg-accent text-white' : 'border-line'}`}>{t.id === tplId ? '✓' : ''}</span>
+                  <span className="t-title">{t.name}</span>
+                  <span className={`t-label grid h-5 w-5 place-items-center rounded-full border ${t.id === tplId ? 'border-accent bg-accent text-white' : 'border-line'}`}>{t.id === tplId ? '✓' : ''}</span>
                 </div>
-                <p className="font-mono mt-1 text-[12px] uppercase tracking-[0.1em] text-accent">{t.stack}</p>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.blurb}</p>
+                <p className="t-label mt-1 text-accent">{t.stack}</p>
+                <p className="t-small mt-2 text-muted">{t.blurb}</p>
               </div>
             </button>
           ))}
@@ -136,16 +136,16 @@ export function NewSite({ initial }: { initial?: string }) {
         <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
           <ol className="space-y-8">
             <li>
-              <h3 className="font-display text-[1.35rem] font-semibold"><span className="font-mono mr-2 text-accent">1</span>Name it and create the empty repo</h3>
+              <h2 className="t-h3"><span className="font-mono mr-2 text-accent">1</span>Name it and create the empty repo</h2>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <div className="rounded-lg flex min-w-0 flex-1 items-center border border-line bg-surface focus-within:border-accent">
-                  <span className="font-mono pl-3 text-sm text-muted">{owner ?? 'you'}/</span>
+                  <span className="font-mono t-small pl-3 text-muted">{owner ?? 'you'}/</span>
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value.replace(/\s+/g, '-'))}
                     spellCheck={false}
                     aria-label="Repository name"
-                    className="font-mono min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[14px] outline-none"
+                    className="font-mono t-small min-w-0 flex-1 bg-transparent px-1 py-2.5 outline-none"
                   />
                 </div>
                 <a
@@ -153,38 +153,38 @@ export function NewSite({ initial }: { initial?: string }) {
                   target="_blank"
                   rel="noopener"
                   aria-disabled={!valid}
-                  className={`rounded-lg border px-4 py-2.5 text-center text-sm font-semibold ${valid ? 'border-ink bg-ink text-white hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
+                  className={`t-button rounded-lg border px-4 py-2.5 text-center ${valid ? 'border-ink bg-ink text-bg hover:bg-ink2' : 'pointer-events-none border-line text-muted'}`}
                 >
                   Create it on GitHub ↗
                 </a>
               </div>
-              <p className="mt-2 text-sm text-muted">
+              <p className="t-small mt-2 text-muted">
                 {valid ? (
-                  <>GitHub opens with the name filled in — just press <em>Create repository</em>. Site address: <span className="font-mono text-ink2">{normalizeAppName(name)}-•••••.ms.computer</span></>
+                  <>GitHub opens with the name filled in — just press <em>Create repository</em>. Site address: <span className="t-code text-ink2">{normalizeAppName(name)}-•••••.ms.computer</span></>
                 ) : (
                   <span className="text-danger">Use letters, numbers, dots, dashes or underscores.</span>
                 )}
               </p>
             </li>
             <li>
-              <h3 className="font-display text-[1.35rem] font-semibold"><span className="font-mono mr-2 text-accent">2</span>Connect GitHub</h3>
-              <p className="mb-3 mt-1 text-sm text-muted">Give the token access to the new repo (or to all repos if you plan to make several).</p>
+              <h2 className="t-h3"><span className="font-mono mr-2 text-accent">2</span>Connect GitHub</h2>
+              <p className="t-small mb-3 mt-1 text-muted">Give the token access to the new repo (or to all repos if you plan to make several).</p>
               <ConnectGitHub title="Paste a token" compact />
             </li>
             <li>
-              <h3 className="font-display text-[1.35rem] font-semibold"><span className="font-mono mr-2 text-accent">3</span>Create and deploy</h3>
+              <h2 className="t-h3"><span className="font-mono mr-2 text-accent">3</span>Create and deploy</h2>
               <button
                 type="button"
                 onClick={go}
                 disabled={!session || !files || !valid || state === 'running' || state === 'ok'}
-                className="rounded-lg mt-3 border border-accent bg-accent px-6 py-3.5 font-semibold text-white transition-colors hover:bg-accentHover disabled:opacity-50"
+                className="t-button-lg rounded-lg mt-3 border border-accent bg-accent px-6 py-3.5 text-white transition-colors hover:bg-accentHover disabled:opacity-50"
               >
                 {state === 'running' ? 'Creating…' : state === 'error' ? 'Try again' : `Create ${tpl.name.toLowerCase()} in ${owner ?? 'your account'}/${name} →`}
               </button>
               {steps && <div className="mt-4"><StepList steps={steps} /></div>}
-              {state === 'ok' && <p className="mt-3 text-[15px] text-success">Done — opening the tracker for the first deploy…</p>}
+              {state === 'ok' && <p className="t-small mt-3 text-success">Done — opening the tracker for the first deploy…</p>}
               {state === 'error' && (
-                <p className="mt-3 text-[13px] text-muted">
+                <p className="t-fine mt-3 text-muted">
                   Stuck? <ReportLink preset={{ error: steps?.find((s) => s.state === 'error')?.note, details: [`Template: ${tpl.id}`, `Repo: ${owner ?? '?'}/${name}`] }} />
                 </p>
               )}
@@ -193,9 +193,9 @@ export function NewSite({ initial }: { initial?: string }) {
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-xl border border-line bg-bg2 p-5">
-              <h4 className="font-semibold">What goes in the repo</h4>
+              <h2 className="t-title">What goes in the repo</h2>
               {files ? (
-                <ul className="font-mono mt-3 space-y-1 text-[12.5px] text-ink2">
+                <ul className="font-mono t-fine mt-3 space-y-1 text-ink2">
                   {[...Object.keys(files).map((f) => (f === 'gitignore' ? '.gitignore' : f)), '.github/workflows/ms-computer.yml'].sort().map((f) => (
                     <li key={f}>{f}</li>
                   ))}
@@ -203,7 +203,7 @@ export function NewSite({ initial }: { initial?: string }) {
               ) : (
                 <LinesSkeleton label="Loading the template’s files" lines={4} className="mt-3" />
               )}
-              <p className="mt-4 text-sm text-muted">Then edit <span className="font-mono text-ink2">{tpl.edit}</span> and push — that’s the whole workflow.</p>
+              <p className="t-small mt-4 text-muted">Then edit <span className="t-code text-ink2">{tpl.edit}</span> and push — that’s the whole workflow.</p>
             </div>
           </aside>
         </div>

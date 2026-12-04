@@ -15,14 +15,14 @@ function Diff({ c }: { c: FileChange }) {
   const label = c.after === null ? 'deleted' : c.before === null ? 'new file' : 'changed'
   return (
     <div className="rounded-lg border border-line">
-      <div className="font-mono flex items-center justify-between gap-2 border-b border-line bg-bg2 px-3 py-1.5 text-[12px]">
+      <div className="t-fine flex items-center justify-between gap-2 border-b border-line bg-bg2 px-3 py-1.5 font-mono">
         <span className="truncate text-ink2">{c.path}</span>
         <span className={c.after === null ? 'text-danger' : 'text-muted'}>{label}</span>
       </div>
       {c.after === null ? (
-        <p className="px-3 py-2 text-[12.5px] text-muted">The whole file is removed{c.before ? ` (${c.before.split('\n').length} lines — not shown here)` : ''}.</p>
+        <p className="t-fine px-3 py-2 text-muted">The whole file is removed{c.before ? ` (${c.before.split('\n').length} lines — not shown here)` : ''}.</p>
       ) : (
-        <pre className="font-mono max-h-[260px] overflow-auto text-[12px] leading-relaxed" data-lenis-prevent>
+        <pre className="t-fine max-h-[260px] overflow-auto font-mono" data-lenis-prevent>
           {lines.map((l, i) => (
             <div key={i} className={l.kind === '+' ? 'bg-successSoft text-success' : l.kind === '-' ? 'bg-dangerSoft text-danger' : 'text-muted'}>
               <span className="inline-block w-5 select-none pl-1.5">{l.kind === ' ' ? '' : l.kind}</span>
@@ -77,7 +77,7 @@ export function FixIt({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-lg inline-flex items-center gap-2 border border-accent bg-accent px-3.5 py-2 text-sm font-semibold text-white hover:bg-accentHover">
+      <button type="button" onClick={() => setOpen(true)} className="t-button rounded-lg inline-flex items-center gap-2 border border-accent bg-accent px-3.5 py-2 text-white hover:bg-accentHover">
         {label}
       </button>
     )
@@ -86,35 +86,35 @@ export function FixIt({
     <div className="rounded-xl space-y-3 border border-accent/40 bg-surface p-4">
       {showHeader && (
         <div>
-          <p className="font-semibold text-ink">{fix.title}</p>
-          <p className="mt-1 text-[14px] text-muted">{fix.summary}</p>
+          <p className="t-title text-ink">{fix.title}</p>
+          <p className="t-small mt-1 text-muted">{fix.summary}</p>
         </div>
       )}
-      {fix.warning && <p className="border-l-2 border-danger pl-3 text-[14px] text-danger">{fix.warning}</p>}
-      {preview === null && <p className="text-[13px] text-muted">Preparing the change…</p>}
-      {preview && preview.length === 0 && <p className="text-[13px] text-muted">The preview couldn’t read the files — the pull request reads them itself.</p>}
+      {fix.warning && <p className="t-small border-l-2 border-danger pl-3 text-danger">{fix.warning}</p>}
+      {preview === null && <p className="t-fine text-muted">Preparing the change…</p>}
+      {preview && preview.length === 0 && <p className="t-fine text-muted">The preview couldn’t read the files — the pull request reads them itself.</p>}
       {preview && preview.map((c) => <Diff key={c.path} c={c} />)}
 
       {state.kind === 'done' ? (
-        <p className="rounded-lg border border-ok/40 bg-successSoft px-4 py-3 text-[14px]">
+        <p className="t-small rounded-lg border border-ok/40 bg-successSoft px-4 py-3">
           Opened{' '}
-          <a href={state.url} target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-4">
+          <a href={state.url} target="_blank" rel="noopener" className="text-accent underline underline-offset-4">
             pull request #{state.number} ↗
           </a>
           . {done ?? 'Review and merge it on GitHub, then check the repo again.'}
         </p>
       ) : session ? (
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={go} disabled={state.kind === 'busy'} className="rounded-lg border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
+          <button type="button" onClick={go} disabled={state.kind === 'busy'} className="t-button rounded-lg border border-accent bg-accent px-4 py-2.5 text-white hover:bg-accentHover disabled:opacity-60">
             {state.kind === 'busy' ? 'Opening…' : 'Open a pull request'}
           </button>
-          <span className="text-[13px] text-muted">On a new branch — nothing changes in {report.repo.branch} until you merge it.</span>
+          <span className="t-fine text-muted">On a new branch — nothing changes in {report.repo.branch} until you merge it.</span>
         </div>
       ) : (
         <ConnectGitHub owner={report.repo.owner} title="Connect GitHub to open this as a pull request" compact />
       )}
       {state.kind === 'error' && (
-        <p className="text-[14px] text-danger">
+        <p className="t-small text-danger">
           {state.text} <ReportLink preset={{ error: state.text, details: [`Repo: ${report.repo.owner}/${report.repo.repo}`, `Fix: ${fix.id}`] }} className="text-danger" />
         </p>
       )}

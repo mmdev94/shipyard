@@ -25,21 +25,21 @@ export function StorePanel({ report }: { report: Report }) {
     <div className="rounded-lg border border-line bg-surface">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-bg2">
         <span>
-          <span className="font-mono block text-[11px] uppercase tracking-[0.14em] text-accent">Storage</span>
-          <span className="mt-1 block font-semibold text-ink">Does this app need to remember things? Add storage</span>
-          <span className="mt-0.5 block text-[14px] text-muted">Comments, votes, scores, a guestbook — kept on ms.computer, which has no database, through restarts and redeploys.</span>
+          <span className="t-label block text-accent">Storage</span>
+          <span className="t-title mt-1 block text-ink">Does this app need to remember things? Add storage</span>
+          <span className="t-small mt-0.5 block text-muted">Comments, votes, scores, a guestbook — kept on ms.computer, which has no database, through restarts and redeploys.</span>
         </span>
         <span aria-hidden className="text-[20px] text-muted">{open ? '−' : '+'}</span>
       </button>
       {open && (
         <div className="space-y-4 border-t border-line px-5 py-4">
-          <label className="block text-[14px]">
-            <span className="font-semibold text-ink">What will it keep?</span>
-            <input value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!names} aria-describedby="store-names-hint" className="rounded-lg font-mono mt-1.5 block w-full max-w-[420px] border border-line px-3 py-2 text-[14px]" />
-            <span id="store-names-hint" className={`mt-1 block text-[13px] ${names ? 'text-muted' : 'text-danger'}`}>{names ? 'Collections, like notes or votes. You can change them later in store.config.json.' : 'Up to 8 different lowercase words, separated by commas.'}</span>
+          <label className="t-small block">
+            <span className="t-label text-ink">What will it keep?</span>
+            <input value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!names} aria-describedby="store-names-hint" className="t-small rounded-lg font-mono mt-1.5 block w-full max-w-[420px] border border-line px-3 py-2" />
+            <span id="store-names-hint" className={`t-small mt-1 block ${names ? 'text-muted' : 'text-danger'}`}>{names ? 'Collections, like notes or votes. You can change them later in store.config.json.' : 'Up to 8 different lowercase words, separated by commas.'}</span>
           </label>
-          <fieldset className="text-[14px]">
-            <legend className="font-semibold text-ink">Who can change an entry?</legend>
+          <fieldset className="t-small">
+            <legend className="t-label text-ink">Who can change an entry?</legend>
             {(
               [
                 ['own', 'Only whoever wrote it', 'comments, votes, scores'],
@@ -54,12 +54,12 @@ export function StorePanel({ report }: { report: Report }) {
               </label>
             ))}
           </fieldset>
-          <p className="text-[13.5px] leading-relaxed text-muted">
+          <p className="t-small text-muted">
             <strong className="text-ink">Everything stored is public</strong>, so no passwords or private data. Up to 16 KB an entry, 1 MB a person and 32 MB in all.{' '}
             {kind === 'node' && <>Your server adds two lines; they’re in the pull request. </>}
-            <a href={href.store} className="font-semibold text-accent underline underline-offset-2">How it works, and its limits</a>
+            <a href={href.store} className="text-accent underline underline-offset-2">How it works, and its limits</a>
           </p>
-          {failed && <p className="text-[14px] text-danger">The library didn’t load. Reload the page and try again.</p>}
+          {failed && <p className="t-small text-danger">The library didn’t load. Reload the page and try again.</p>}
           {fix && (
             <FixIt
               key={`${text} ${mode}`}
@@ -73,7 +73,7 @@ export function StorePanel({ report }: { report: Report }) {
               done={
                 <>
                   Merging it deploys the app with storage —{' '}
-                  <a href={href.track(owner, repo)} className="font-semibold text-accent underline underline-offset-4">
+                  <a href={href.track(owner, repo)} className="text-accent underline underline-offset-4">
                     follow it in the tracker
                   </a>
                   .

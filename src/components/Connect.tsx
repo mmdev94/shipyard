@@ -11,8 +11,8 @@ export function SessionChip() {
   return (
     <span className="hidden min-w-0 items-center gap-2 md:inline-flex">
       <img src={s.viewer.avatar_url} alt="" className="h-7 w-7 shrink-0 rounded-full border border-line" />
-      <a href="/sites" title={s.viewer.login} className="max-w-[9rem] truncate text-sm font-semibold text-ink2 hover:text-accent">{s.viewer.login}</a>
-      <button type="button" onClick={() => setActivityOpen(true)} title="What Shipyard did with your token" className="rounded-lg border border-line px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted hover:border-ink/30 hover:text-ink">
+      <a href="/sites" title={s.viewer.login} className="t-nav max-w-[9rem] truncate text-ink2 hover:text-accent">{s.viewer.login}</a>
+      <button type="button" onClick={() => setActivityOpen(true)} title="What Shipyard did with your token" className="t-label rounded-lg border border-line px-2 py-1 text-muted hover:border-ink/30 hover:text-ink">
         Activity
       </button>
     </span>
@@ -30,15 +30,15 @@ export function ConnectGitHub({ owner, title = 'Connect GitHub to deploy in one 
       <div className="rounded-lg flex flex-wrap items-center justify-between gap-3 border border-ok/40 bg-successSoft px-5 py-3.5">
         <span className="flex items-center gap-3">
           <img src={session.viewer.avatar_url} alt="" className="h-8 w-8 rounded-full border border-line" />
-          <span className="text-[15px]">
+          <span className="t-small">
             Connected as <strong>{session.viewer.login}</strong>
-            <span className="block text-xs text-muted">
+            <span className="t-fine block text-muted">
               Token held in this tab only — refresh to forget it.{' '}
-              <ActivityButton className="font-semibold text-accent underline underline-offset-2" />
+              <ActivityButton className="text-accent underline underline-offset-2" />
             </span>
           </span>
         </span>
-        <button type="button" onClick={signOut} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-ink/30">
+        <button type="button" onClick={signOut} className="t-button rounded-lg border border-line bg-surface px-3 py-1.5 text-ink2 hover:border-ink/30">
           Disconnect
         </button>
       </div>
@@ -61,27 +61,27 @@ export function ConnectGitHub({ owner, title = 'Connect GitHub to deploy in one 
 
   return (
     <div className="rounded-xl border border-accent/40 bg-surface p-5 md:p-6">
-      <h4 className="font-display text-[1.25rem] font-semibold tracking-[-0.02em]">{title}</h4>
+      <h2 className="t-title">{title}</h2>
       {!compact && (
-        <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-muted">
+        <p className="t-small mt-2 max-w-[64ch] text-muted">
           GitHub only lets a server finish a normal sign-in, and Shipyard has no sign-in server — so you paste a short-lived
           token instead. It stays in this tab’s memory (no cookies, no storage, gone on refresh) and is sent only to
           GitHub’s API. This page’s security policy blocks every host except GitHub and ms.computer sites.
         </p>
       )}
-      <ol className="mt-4 space-y-3 text-[15px] text-ink2">
+      <ol className="t-small mt-4 space-y-3 text-ink2">
         <li>
           <span className="font-mono mr-2 text-accent">1</span>
-          <a href={connectTokenUrl(owner)} target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-4">
+          <a href={connectTokenUrl(owner)} target="_blank" rel="noopener" className="text-accent underline underline-offset-4">
             Create a token on GitHub ↗
           </a>{' '}
           — it’s prefilled. Under <em>Repository access</em> choose the repos to deploy, then <em>Generate token</em>.
-          <details className="mt-1.5 text-sm text-muted">
+          <details className="t-small mt-1.5 text-muted">
             <summary className="cursor-pointer">What it can do</summary>
             <ul className="mt-2 space-y-1">
               {CONNECT_PERMISSIONS.map(([p, lvl, why]) => (
                 <li key={p}>
-                  <code className="font-mono text-[12px] text-ink2">{p}: {lvl}</code> — {why}
+                  <code className="t-code text-ink2">{p}: {lvl}</code> — {why}
                 </li>
               ))}
               <li>No account settings and no Administration, so it can’t delete or rename repos. Expires in 7 days.</li>
@@ -98,14 +98,14 @@ export function ConnectGitHub({ owner, title = 'Connect GitHub to deploy in one 
               placeholder="github_pat_…"
               autoComplete="off"
               spellCheck={false}
-              className="rounded-lg font-mono min-w-0 flex-1 border border-line bg-surface px-3 py-2.5 text-[14px] outline-none focus:border-accent"
+              className="rounded-lg font-mono t-small min-w-0 flex-1 border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent"
               aria-label="GitHub token"
             />
-            <button type="submit" disabled={busy || !value.trim()} className="rounded-lg border border-accent bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
+            <button type="submit" disabled={busy || !value.trim()} className="t-button rounded-lg border border-accent bg-accent px-5 py-2.5 text-white hover:bg-accentHover disabled:opacity-60">
               {busy ? 'Checking…' : 'Connect'}
             </button>
           </form>
-          {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+          {error && <p className="t-small mt-2 text-danger">{error}</p>}
         </li>
       </ol>
     </div>

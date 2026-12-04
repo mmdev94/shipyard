@@ -23,7 +23,7 @@ function RunBadge({ run }: { run: Site['run'] }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span className={`h-2 w-2 rounded-full ${tone} ${running ? 'animate-pulse' : ''}`} />
-      {running ? 'deploying' : run.conclusion} · <span className="font-mono">{run.sha.slice(0, 7)}</span> · {ago(run.at)}
+      {running ? 'deploying' : run.conclusion} · <span className="t-code">{run.sha.slice(0, 7)}</span> · {ago(run.at)}
     </span>
   )
 }
@@ -50,25 +50,25 @@ function SiteCard({ site, token }: { site: Site; token: string }) {
     if (!window.confirm(`Take ${site.repo} offline?\n\nThe address stays reserved for it — Redeploy or any push brings it back.`)) return
     act('down', () => dispatch(site, 'take-down', token))
   }
-  const btn = 'border px-3 py-2 text-[13px] font-semibold transition-colors disabled:opacity-50'
+  const btn = 't-button border px-3 py-2 transition-colors disabled:opacity-50'
 
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-surface shadow-card">
       <div className="border-b border-line p-5">
         <div className="flex items-start justify-between gap-3">
-          <a href={site.htmlUrl} target="_blank" rel="noopener" className="min-w-0 truncate text-lg font-semibold hover:text-accent">
+          <a href={site.htmlUrl} target="_blank" rel="noopener" className="t-title min-w-0 truncate hover:text-accent">
             {site.repo}
           </a>
-          {needsUpdate(site) && <span className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-accent2">update</span>}
+          {needsUpdate(site) && <span className="t-label shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-accentText">update</span>}
         </div>
         {site.liveUrl ? (
-          <a href={site.liveUrl} target="_blank" rel="noopener" className="mt-2 flex items-center gap-2 break-all text-[14px] text-ink2 hover:text-accent">
+          <a href={site.liveUrl} target="_blank" rel="noopener" className="t-small mt-2 flex items-center gap-2 break-all text-ink2 hover:text-accent">
             <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ok" /> {site.liveUrl.replace('https://', '')}
           </a>
         ) : (
-          <p className="mt-2 text-[14px] text-muted">{site.takenDown ? 'Taken down — the address is still reserved.' : 'Not live yet.'}</p>
+          <p className="t-small mt-2 text-muted">{site.takenDown ? 'Taken down — the address is still reserved.' : 'Not live yet.'}</p>
         )}
-        <p className="mt-3 text-[13px] text-muted">
+        <p className="t-fine mt-3 text-muted">
           <RunBadge run={site.run} />
         </p>
       </div>
@@ -107,7 +107,7 @@ function SiteCard({ site, token }: { site: Site; token: string }) {
           </button>
         )}
       </div>
-      {msg && <p className={`border-t border-line px-4 py-3 text-[13px] ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p>}
+      {msg && <p className={`t-small border-t border-line px-4 py-3 ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p>}
     </article>
   )
 }
@@ -150,8 +150,8 @@ export function Sites() {
           </div>
           {session && (
             <div className="flex gap-2">
-              <button type="button" onClick={() => { setSites(null); load() }} className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:border-ink/30">Refresh</button>
-              <a href={href.newSite()} className="rounded-lg border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover">New site →</a>
+              <button type="button" onClick={() => { setSites(null); load() }} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-ink/30">Refresh</button>
+              <a href={href.newSite()} className="t-button rounded-lg border border-accent bg-accent px-4 py-2.5 text-white hover:bg-accentHover">New site →</a>
             </div>
           )}
         </div>
@@ -169,11 +169,11 @@ export function Sites() {
         {session && !error && sites === null && <RowsSkeleton label="Looking through your repos" rows={4} className="mt-10" />}
         {session && sites?.length === 0 && (
           <div className="rounded-xl mt-10 border border-line bg-bg2 p-8">
-            <h2 className="text-xl font-semibold">No Shipyard sites yet.</h2>
-            <p className="mt-2 text-muted">None of the repos this token can see has <code className="font-mono text-[13px]">.github/workflows/ms-computer.yml</code>.</p>
+            <h2 className="t-title">No Shipyard sites yet.</h2>
+            <p className="mt-2 text-muted">None of the repos this token can see has <code className="t-code">.github/workflows/ms-computer.yml</code>.</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <a href={href.newSite()} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">Start from a template →</a>
-              <a href={href.home} className="rounded-lg border border-line bg-surface px-5 py-3 font-semibold hover:border-ink/30">Check an existing repo</a>
+              <a href={href.newSite()} className="t-button-lg rounded-lg border border-accent bg-accent px-5 py-3 text-white hover:bg-accentHover">Start from a template →</a>
+              <a href={href.home} className="t-button-lg rounded-lg border border-line bg-surface px-5 py-3 hover:border-ink/30">Check an existing repo</a>
             </div>
           </div>
         )}

@@ -53,11 +53,11 @@ export function PageError({ error }: { error: unknown }) {
         <h1 className="page-title">
           {chunk ? 'This page didn’t load.' : 'This page hit an error.'}
         </h1>
-        <p className="mt-3 max-w-[60ch] text-muted">
+        <p className="t-lead mt-3 max-w-[60ch] text-muted">
           {chunk ? 'Its code couldn’t be fetched: a new version went live, or the connection dropped for a moment. Reload to try again.' : 'Reloading usually helps. If it keeps happening, please report it.'}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => window.location.reload()} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">
+          <button type="button" onClick={() => window.location.reload()} className="t-button-lg rounded-lg border border-accent bg-accent px-5 py-3 text-white hover:bg-accentHover">
             Reload
           </button>
           {!chunk && <ReportLink preset={{ error: message.slice(0, 300) }} />}

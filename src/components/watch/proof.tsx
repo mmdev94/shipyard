@@ -17,7 +17,7 @@ function Copy({ text }: { text: string }) {
           /* blocked */
         }
       }}
-      className="rounded-lg shrink-0 border border-line bg-surface px-2.5 py-1 text-[12px] font-semibold hover:border-ink/30"
+      className="rounded-lg shrink-0 border border-line bg-surface px-2.5 py-1 t-button hover:border-ink/30"
     >
       {done ? 'Copied ✓' : 'Copy'}
     </button>
@@ -27,7 +27,7 @@ function Copy({ text }: { text: string }) {
 export function CodeLine({ text }: { text: string }) {
   return (
     <div className="rounded-lg flex items-start gap-2 border border-line bg-bg2 p-2.5">
-      <code className="font-mono min-w-0 flex-1 break-all text-[12px] leading-relaxed text-ink2">{text}</code>
+      <code className="font-mono min-w-0 flex-1 break-all t-fine text-ink2">{text}</code>
       <Copy text={text} />
     </div>
   )
@@ -44,20 +44,20 @@ export function VerifyData({ data }: { data: Loaded }) {
   }
   return (
     <div className="rounded-xl border border-line bg-surface p-5">
-      <h3 className="font-display text-lg font-semibold">Is this data untouched?</h3>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted">
+      <h3 className="t-title">Is this data untouched?</h3>
+      <p className="mt-1 t-small text-muted">
         Your browser hashes the exact file this page is showing and asks GitHub for the probe’s signature on that hash.
       </p>
-      <button type="button" onClick={run} disabled={busy} className="rounded-lg mt-3 border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink2 disabled:opacity-60">
+      <button type="button" onClick={run} disabled={busy} className="rounded-lg mt-3 border border-ink bg-ink px-4 py-2 t-button text-bg hover:bg-ink2 disabled:opacity-60">
         {busy ? 'Checking…' : v ? 'Check again' : 'Verify this data'}
       </button>
       {v && (
-        <div className="mt-4 text-[14px]">
+        <div className="mt-4 t-small">
           {v.state === 'signed' && (
             <p className="text-goodText">
               <strong>✓ Signed by the probe.</strong>{' '}
               <span className="text-ink2">
-                GitHub holds a signature for this exact file, made by <span className="font-mono text-[13px]">{v.workflow ?? 'the probe workflow'}</span>
+                GitHub holds a signature for this exact file, made by <span className="t-code">{v.workflow ?? 'the probe workflow'}</span>
                 {v.runUrl && (
                   <>
                     {' '}in{' '}
@@ -74,10 +74,10 @@ export function VerifyData({ data }: { data: Loaded }) {
             </p>
           )}
           {v.state === 'error' && <p className="text-ink2">Couldn’t check: {v.note}</p>}
-          <p className="font-mono mt-2 break-all text-[11.5px] text-muted">sha256 {v.sha256}</p>
+          <p className="font-mono mt-2 break-all t-fine text-muted">sha256 {v.sha256}</p>
         </div>
       )}
-      <p className="mt-4 text-[13px] text-muted">Don’t trust this page either? Check it yourself with GitHub’s CLI:</p>
+      <p className="mt-4 t-fine text-muted">Don’t trust this page either? Check it yourself with GitHub’s CLI:</p>
       <div className="mt-2">
         <CodeLine text={verifyCommand(DATA, REPO)} />
       </div>
@@ -101,22 +101,22 @@ export function BrowserTest({ urls, title = 'Test from your browser' }: { urls: 
   const done = Object.values(res).filter((r): r is BrowserResult => r !== 'busy')
   return (
     <div className="rounded-xl border border-line bg-surface p-5">
-      <h3 className="font-display text-lg font-semibold">{title}</h3>
-      <p className="mt-1 text-[14px] leading-relaxed text-muted">
+      <h3 className="t-title">{title}</h3>
+      <p className="mt-1 t-small text-muted">
         Times {urls.length === 1 ? 'the site' : `all ${urls.length} sites, one by one,`} from where you are, to compare with the probe. Browsers don’t let a page
         read another site’s answer, so this shows <em>that</em> it answered and how fast — not whether the answer was an error page.
       </p>
-      <button type="button" onClick={start} disabled={busy} className="rounded-lg mt-3 border border-accent bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
+      <button type="button" onClick={start} disabled={busy} className="rounded-lg mt-3 border border-accent bg-accent px-4 py-2 t-button text-white hover:bg-accentHover disabled:opacity-60">
         {busy ? `Testing… ${done.length}/${urls.length}` : done.length ? 'Test again' : 'Start the test'}
       </button>
       {Object.keys(res).length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-y border-line text-[14px]">
+        <ul className="mt-4 divide-y divide-line border-y border-line t-small">
           {urls.map((u) => {
             const r = res[u.url]
             return (
               <li key={u.url} className="flex items-center justify-between gap-3 py-1.5">
                 <span className="truncate">{u.name}</span>
-                <span className={`tabular font-mono text-[13px] ${r && r !== 'busy' && !r.ok ? 'text-badText' : 'text-ink2'}`}>
+                <span className={`tabular font-mono t-fine ${r && r !== 'busy' && !r.ok ? 'text-badText' : 'text-ink2'}`}>
                   {r === 'busy' || !r ? '…' : r.ok ? secs(r.ms) : r.error}
                 </span>
               </li>

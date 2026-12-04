@@ -13,8 +13,8 @@ export function DeployButtonBox({ owner, repo }: { owner: string; repo: string }
   return (
     <div className="rounded-xl mt-2 border border-accent/40 bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm font-semibold text-ink">
-          “Deploy to Ms. Computer” button <span className="font-normal text-muted">— let anyone run their own copy</span>
+        <span className="t-title text-ink">
+          “Deploy to Ms. Computer” button <span className="t-dim">— let anyone run their own copy</span>
         </span>
         <CopyButton text={md} label="Copy markdown" />
       </div>
@@ -22,9 +22,9 @@ export function DeployButtonBox({ owner, repo }: { owner: string; repo: string }
         <a href={href.deploy(owner, repo)} title="See what visitors get">
           <img src={`${SITE}deploy-button.svg`} alt="Deploy to Ms. Computer" className="h-8" />
         </a>
-        <code className="font-mono min-w-0 flex-1 truncate text-[12px] text-muted">{md}</code>
+        <code className="t-fine min-w-0 flex-1 truncate font-mono text-muted">{md}</code>
       </div>
-      <p className="mt-2 text-[12.5px] text-muted">
+      <p className="t-fine mt-2 text-muted">
         Paste it into your README. A click opens Shipyard, which copies this repo into the visitor’s GitHub account and deploys
         it to their own address — no setup on your side.
       </p>

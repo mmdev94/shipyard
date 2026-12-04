@@ -49,8 +49,8 @@ export function Features() {
       <div className="mx-auto max-w-shell">
         <Reveal className="max-w-prose">
           <span className="eyebrow">What it does</span>
-          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Everything from first check to the thousandth push</h2>
-          <p className="mt-3 text-[1.02rem] leading-relaxed text-muted">
+          <h2 className="t-h2 mt-4">Everything from first check to the thousandth push</h2>
+          <p className="t-lead mt-3 text-muted">
             No account. Checks run in your browser; deploys run in your own GitHub Actions.
           </p>
         </Reveal>
@@ -62,9 +62,9 @@ export function Features() {
                   <path data-draw d={t.icon} />
                 </svg>
               </span>
-              <h3 className="mt-4 text-[1.05rem] font-semibold text-ink">{t.title}</h3>
-              <p className="mt-1.5 flex-1 text-[14.5px] leading-relaxed text-muted">{t.body}</p>
-              <span className="mt-4 text-[14px] font-medium text-accentText">
+              <h3 className="t-title mt-4 text-ink">{t.title}</h3>
+              <p className="t-body mt-1.5 flex-1 text-muted">{t.body}</p>
+              <span className="t-button mt-4 text-accentText">
                 {t.link[0]} <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span>
               </span>
             </a>

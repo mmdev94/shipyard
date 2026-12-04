@@ -37,9 +37,9 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
     setBusy(false)
   }
   return (
-    <div className="rounded-xl mt-3 border border-line bg-surface p-4 text-[14px]">
-      <p className="font-semibold text-ink">{there ? 'This deploy is on the public list' : 'Add this deploy to the public list'}</p>
-      <p className="mt-1 text-muted">
+    <div className="t-small rounded-xl mt-3 border border-line bg-surface p-4">
+      <p className="t-title text-ink">{there ? 'This deploy is on the public list' : 'Add this deploy to the public list'}</p>
+      <p className="t-small mt-1 text-muted">
         {there ? (
           <>
             See it with the others in the <a href={href.showcase} className="underline underline-offset-2 hover:text-accent">showcase</a>.
@@ -49,16 +49,16 @@ export function AddDeploy({ owner, repo, id }: { owner: string; repo: string; id
         )}
       </p>
       {!there && (
-        <button type="button" onClick={add} disabled={busy} className="rounded-lg mt-3 border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accentHover disabled:opacity-60">
+        <button type="button" onClick={add} disabled={busy} className="t-button rounded-lg mt-3 border border-accent bg-accent px-4 py-2.5 text-white hover:bg-accentHover disabled:opacity-60">
           {busy ? 'Checking on GitHub…' : 'Add this deploy'}
         </button>
       )}
       {there?.mine && (
-        <button type="button" onClick={remove} disabled={busy} className="mt-2 min-h-[32px] text-sm text-muted underline underline-offset-2 hover:text-ink">
+        <button type="button" onClick={remove} disabled={busy} className="t-button mt-2 min-h-[32px] text-muted underline underline-offset-2 hover:text-ink">
           Take it off the list
         </button>
       )}
-      <p role="status" className={`mt-2 text-[13px] empty:hidden ${note?.bad ? 'text-danger' : 'text-muted'}`}>
+      <p role="status" className={`t-fine mt-2 empty:hidden ${note?.bad ? 'text-danger' : 'text-muted'}`}>
         {note?.text}
       </p>
     </div>

@@ -110,7 +110,7 @@ export function Stage({ children, className = '', height = H }: { children: Reac
     return () => ro.disconnect()
   }, [])
   return (
-    <div ref={box} className={`relative w-full overflow-hidden ${className}`} style={{ aspectRatio: `${W} / ${height}` }}>
+    <div ref={box} aria-hidden="true" className={`relative w-full overflow-hidden ${className}`} style={{ aspectRatio: `${W} / ${height}` }}>
       <div className="absolute left-0 top-0" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         {children}
       </div>

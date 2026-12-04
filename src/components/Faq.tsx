@@ -26,12 +26,12 @@ function Item({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
     <div data-reveal className="border-b border-line">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-6 py-6 text-left">
-        <span className="font-display text-[clamp(1.1rem,2vw,1.4rem)] font-semibold text-ink">{q}</span>
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-lg text-accent transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-6 py-6 text-left">
+        <span className="t-title text-ink">{q}</span>
+        <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-lg text-accent transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
       </button>
       <Collapse open={open}>
-        <p className="pb-6 text-[1.02rem] leading-relaxed text-muted">{a}</p>
+        <p className="t-body pb-6 text-muted">{a}</p>
       </Collapse>
     </div>
   )
@@ -43,7 +43,7 @@ export function Faq() {
       <div className="mx-auto max-w-3xl">
         <Reveal className="mb-8">
           <span className="eyebrow">FAQ</span>
-          <h2 className="font-display mt-4 text-[clamp(1.8rem,3.4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Questions, answered</h2>
+          <h2 className="t-h2 mt-4">Questions, answered</h2>
         </Reveal>
         <Reveal className="border-t border-line">
           {QA.map((item) => <Item key={item.q} {...item} />)}
