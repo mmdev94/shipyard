@@ -68,15 +68,32 @@ function show(el: HTMLElement) {
   el.removeAttribute('data-prep')
 }
 
+// an hour bar's rise: up from the baseline, a little past its height, and back
+const rise = gsap.parseEase('back.out(1.6)')
+
 function play(el: HTMLElement, k: Kind, delay: number) {
   const done = { clearProps: 'opacity,transform,clipPath,transition' }
   if (k === 'bars') {
-    // One tween for the row, not one per bar (/proof has 23 rows of 24, which
-    // dropped frames on a slow phone): a sloped edge sweeps across it, so the
-    // bars still come up one after another, left to right. Set the start
-    // inline first (fromTo renders it at once), then drop the CSS hide.
-    gsap.fromTo(el, { clipPath: 'polygon(0% 0%, -40% 0%, 0% 100%, 0% 100%)' }, { clipPath: 'polygon(0% 0%, 100% 0%, 140% 100%, 0% 100%)', duration: 0.65, ease: 'none', delay, clearProps: 'clipPath' })
-    return void el.removeAttribute('data-prep')
+    // Each bar rises and settles in 0.55 s, one after another, the last
+    // starting 0.45 s after the first. One tween per row moves them all, not
+    // one per bar (/proof has 23 rows of 24, which dropped frames on a slow
+    // phone), with plain 2D scales: GSAP's per-bar tweens read each bar's
+    // style first and gave it a layer of its own while it moved. Set the
+    // start inline, then drop the CSS hide.
+    const bars = [...el.children] as HTMLElement[]
+    const each = bars.length > 1 ? 0.45 / (bars.length - 1) : 0
+    const was: string[] = []
+    const at = (t: number) =>
+      bars.forEach((b, i) => {
+        const s = `scaleY(${rise(Math.min(1, Math.max(0, (t - i * each) / 0.55)))})`
+        // only the bars that moved: each write costs a style recalculation
+        if (s !== was[i]) b.style.transform = was[i] = s
+      })
+    for (const b of bars) b.style.transformOrigin = '50% 100%'
+    at(0)
+    el.removeAttribute('data-prep')
+    const tw = gsap.to(el, { duration: 0.45 + 0.55, ease: 'none', delay, onUpdate: () => at(tw.time()), onComplete: () => bars.forEach((b) => void (b.style.transform = b.style.transformOrigin = '')) })
+    return
   }
   if (k === 'wave') {
     gsap.fromTo(el.querySelectorAll('[data-cell]'), { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.8)', delay, stagger: { amount: 0.6, grid: 'auto', from: 'start' }, clearProps: 'opacity,transform' })
