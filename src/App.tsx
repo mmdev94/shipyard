@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { checkSnapshot, GitHubError, parseRepoInput, type Report, type RepoSnapshot } from './lib/checker/index.ts'
+import { checkErrorText as errorText, checkSnapshot, parseRepoInput, type Report, type RepoSnapshot } from './lib/checker/index.ts'
 import { diffFindings, type Recheck } from './lib/recheck.ts'
 import { fetchSnapshot, headCommit, needsConnect } from './lib/checker/github.ts'
 import { useSession } from './lib/github/client.ts'
@@ -248,12 +248,6 @@ function useSectionScroll() {
     if (!id) return
     return scrollToSection(decodeURIComponent(id), samePage)
   }, [at])
-}
-
-function errorText(e: unknown): string {
-  return e instanceof GitHubError && e.rateLimitReset
-    ? `${e.message} It resets at ${e.rateLimitReset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-    : (e as Error).message || 'Something went wrong reading the repo.'
 }
 
 function Home({ repo }: { repo?: string }) {

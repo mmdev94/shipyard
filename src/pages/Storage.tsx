@@ -1,7 +1,7 @@
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { StoreLive } from '../components/StoreLive'
-import { href } from '../lib/route'
+import { StoreStart } from '../components/StoreStart'
 import { storeSnippet } from '../lib/store.ts'
 import { STORE_PROOF } from '../lib/storeProof.ts'
 
@@ -41,11 +41,7 @@ export function Storage() {
           <p className="page-lead">
             Comments, votes, scores, a guestbook: data that outlives a lost replica and a redeploy, on a platform with no database. One pull request adds it, with no account and no extra service.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href={href.home} className="t-button-lg rounded-lg border border-accent bg-accent px-5 py-3 text-white hover:bg-accentHover">
-              Add it to a repo
-            </a>
-          </div>
+          <StoreStart />
         </div>
 
         <div className="mt-14">

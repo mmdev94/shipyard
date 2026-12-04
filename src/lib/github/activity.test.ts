@@ -11,6 +11,10 @@ test('describes calls in plain words', () => {
   assert.equal(describe('POST', '/repos/me/blog/actions/workflows/ms-computer.yml/dispatches'), 'Started the deploy workflow in me/blog')
   assert.equal(describe('GET', '/user'), 'Read your GitHub username and avatar')
   assert.equal(describe('GET', '/repos/me/blog/actions/workflows/ms-computer.yml/runs?branch=main&per_page=5'), 'Checked me/blog’s deploy runs')
+  // "Add storage and deploy"
+  assert.equal(describe('PUT', '/repos/me/blog/pulls/12/merge'), 'Merged pull request #12 in me/blog')
+  assert.equal(describe('DELETE', '/repos/me/blog/git/refs/heads/shipyard/add-storage'), 'Deleted branch “shipyard/add-storage” of me/blog, merged and done with')
+  assert.equal(describe('PATCH', '/repos/me/blog/git/refs/heads/main'), 'Moved branch “main” of me/blog to that commit')
 })
 
 test('every call made with a token is logged; repeated reads fold into one line', async () => {

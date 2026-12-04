@@ -212,7 +212,7 @@ export function Results({
               </div>
             </div>
           ))}
-          <StorePanel report={report} />
+          <StorePanel report={report} cfg={cfg} />
         </div>
 
         {/* detection — editable, feeds the workflow */}
