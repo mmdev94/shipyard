@@ -309,15 +309,9 @@ export async function go(href: string, opts: { replace?: boolean } = {}): Promis
 
 /** The in-app "← Back" link: the curtain, then back (on touch screens too). */
 export async function goBack() {
-  if (!router || phase !== 'idle') return void window.history.back()
+  // no curtain: the browser's own Back, which moves focus to the page's title (startCurtain)
+  if (!router || phase !== 'idle' || reduced()) return void window.history.back()
   const to = previousPage()?.path ?? '/'
-  if (reduced()) {
-    // no curtain, but focus still moves to the page's title
-    const ready = resolved()
-    window.history.back()
-    if (!samePage(window.location.pathname, to)) void ready.then(focusTitle)
-    return
-  }
   const g = gen
   await cover(label(to))
   if (g !== gen) return
@@ -390,7 +384,13 @@ export function startCurtain(r: Router) {
         await covering
         return false
       }
-      if (phase !== 'idle' || reduced() || !finePointer() || samePage(currentLocation.pathname, nextLocation.pathname)) return false
+      const other = !samePage(currentLocation.pathname, nextLocation.pathname)
+      if (phase !== 'idle' || reduced() || !finePointer() || !other) {
+        // no curtain (reduced motion, a touch screen, a Back during the
+        // reveal): focus still moves to the page's title, once it's in
+        if (other) void resolved().then(focusTitle)
+        return false
+      }
       const g = gen
       await cover(label(nextLocation.pathname))
       if (g === gen) void hold(resolved()).then(() => (g === gen ? reveal() : undefined))
