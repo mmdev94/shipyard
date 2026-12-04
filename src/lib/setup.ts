@@ -32,7 +32,8 @@ export function setupTokenUrl(owner: string, repo: string): string {
 /**
  * Token for one-click deploys and the dashboard. Everything Shipyard does
  * through the API needs exactly these — nothing account-wide, no Administration
- * (so it can't delete or rename repos), and it expires in 7 days.
+ * (so it can't delete or rename repos), and it expires in a week, or when the
+ * days the visitor chose to stay connected run out if that's later.
  */
 export const CONNECT_PERMISSIONS = [
   ['contents', 'write', 'commit the workflow file, and read private repos you check'],
@@ -43,11 +44,28 @@ export const CONNECT_PERMISSIONS = [
   ['pull_requests', 'write', 'open “Fix it for me” pull requests (only when you click it)'],
 ] as const
 
-export function connectTokenUrl(owner?: string): string {
+/**
+ * How many days the token itself lives: as long as the visitor stays
+ * connected, but never under 7 — a first deploy saves it as the
+ * SHIPYARD_SETUP_TOKEN secret, and its run mustn't find it expired. GitHub
+ * takes 1 to 366.
+ */
+export const tokenDays = (keepDays: number | null) => Math.min(366, Math.max(7, keepDays ?? 0))
+
+/**
+ * GitHub wants every token's name to be different, so a new one (to replace
+ * the last) gets the time it was made: "Shipyard 2026-12-05 14:05".
+ */
+export function tokenName(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `Shipyard ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`
+}
+
+export function connectTokenUrl(owner?: string, keepDays: number | null = null, now = new Date()): string {
   const q = new URLSearchParams({
-    name: 'Shipyard',
-    description: 'Lets shipyard on ms.computer commit a deploy workflow and manage its Actions secrets. Used in the browser only; never stored.',
-    expires_in: '7',
+    name: tokenName(now),
+    description: 'Lets Shipyard on ms.computer commit a deploy workflow, open pull requests and manage its Actions secrets. Kept in your browser only.',
+    expires_in: String(tokenDays(keepDays)),
     ...(owner ? { target_name: owner } : {}),
   })
   for (const [perm, level] of CONNECT_PERMISSIONS) q.set(perm, level)

@@ -152,7 +152,7 @@ export function Results({
               </span>
             </a>
             {report.repo.private && (
-              <span title="Read with your GitHub token, in this tab only" className="t-label rounded-full border border-line bg-surface px-2.5 py-0.5 text-ink2">
+              <span title="Read with your GitHub token, straight from your browser" className="t-label rounded-full border border-line bg-surface px-2.5 py-0.5 text-ink2">
                 private
               </span>
             )}

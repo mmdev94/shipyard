@@ -1,6 +1,7 @@
 // Every GitHub API call made with the visitor's token, in this tab, in plain
 // words — so "what did Shipyard do with my token?" has an exact answer.
-// Kept in memory only, like the token itself.
+// Kept in this tab's memory only — even when the token itself is kept in the
+// browser for some days, its log starts over on refresh.
 import { useSyncExternalStore } from 'react'
 
 export interface Activity {

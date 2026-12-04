@@ -32,7 +32,7 @@ function Step({ n, title, children, done }: { n?: number; title: string; childre
 
 type Way = 'oneclick' | 'terminal' | 'manual'
 const WAYS: { id: Way; title: string; trust: string }[] = [
-  { id: 'oneclick', title: 'One click', trust: 'Paste a 7-day token — held in this tab only' },
+  { id: 'oneclick', title: 'One click', trust: 'Paste a token — this tab only, or kept encrypted up to 90 days' },
   { id: 'terminal', title: 'Terminal', trust: 'GitHub CLI — no token touches this page' },
   { id: 'manual', title: 'By hand', trust: 'Four GitHub pages — no token touches this page' },
 ]

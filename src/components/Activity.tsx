@@ -15,7 +15,7 @@ export function ActivityButton({ className = '' }: { className?: string }) {
   )
 }
 
-/** Side panel: every GitHub API call made with the token in this tab, in plain words. */
+/** Side panel: every GitHub API call made with the token in this tab, in plain words. The list lives in this tab only. */
 export function ActivityDrawer() {
   const open = useActivityOpen()
   const log = useActivity()
@@ -45,8 +45,9 @@ export function ActivityDrawer() {
           </div>
           <p className="t-small mt-3 text-muted">
             Every GitHub API call made with it in this tab, newest first — {log.length} in all, {writes.length} that changed
-            something. The page’s security policy blocks every host except GitHub, so this is the whole list. It’s kept in
-            memory and cleared when you disconnect or refresh.
+            something. The page’s security policy blocks every host except GitHub, so this is the whole list. The list itself
+            is kept in this tab’s memory only: it starts over when you refresh or disconnect, even if your token is kept in
+            this browser, and other tabs keep their own.
           </p>
           {!session && <p className="t-small mt-3 text-ink2">Not connected — no token in this tab.</p>}
         </div>
