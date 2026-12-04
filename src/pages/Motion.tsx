@@ -20,7 +20,7 @@ import { scrollPageTo } from '../lib/smooth'
 import { openReport } from '../lib/report'
 import { setActivityOpen } from '../lib/github/activity'
 import { playCurtainDemo } from '../lib/curtain'
-import { reduced } from '../lib/motionPref'
+import { motionPref, reduced } from '../lib/motionPref'
 import type { Reaction } from '../lib/talk'
 
 /**
@@ -216,12 +216,15 @@ function DemoReactions() {
 
 export function Motion() {
   const [nudge, setNudge] = useState(0)
-  // "Play the curtain" pressed while animations are off: say so on the stage instead
-  const [still, setStill] = useState(false)
+  // With animations off the curtain can't play: the stage says why from the
+  // start (choosing in the footer reloads the page, so this is read once), and
+  // says it again, for screen readers, when the button is pressed anyway
+  const off = reduced()
+  const why = motionPref() === 'off' ? 'Animations are off in this browser — choose On in the footer to see it.' : 'Your system asks for less motion, so this stays still — choose On in the footer to see it.'
+  const [said, setSaid] = useState(0)
   const playCurtain = () => {
-    const off = reduced()
-    setStill(off)
-    if (!off) void playCurtainDemo()
+    if (off) setSaid((n) => n + 1)
+    else void playCurtainDemo()
   }
   return (
     <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
@@ -252,7 +255,7 @@ export function Motion() {
             }
           >
             <div aria-live="polite" className={`${pad} t-small text-muted`}>
-              {still ? 'Animations are off in this browser — turn them on in the footer to see it.' : 'Press “Play the curtain”, or just go to another page from the menu.'}
+              {off ? <span key={said}>{why}</span> : 'Press “Play the curtain”, or just go to another page from the menu.'}
             </div>
           </Stage>
 
