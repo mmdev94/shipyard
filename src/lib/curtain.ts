@@ -222,18 +222,21 @@ function resolved(): Promise<void> {
 
 /**
  * Moves focus to the new page's title, so the keyboard and screen readers
- * start there. A title that comes with the page's data (/proof) gets it when
- * it arrives, unless the visitor has moved on meanwhile. Never behind a dialog.
+ * start there; or, when the address names a section (/#faq), to that
+ * section's heading, where the page scrolls to. A title that comes with the
+ * page's data (/proof) gets it when it arrives, unless the visitor has moved
+ * on meanwhile. Never behind a dialog.
  */
 function focusTitle() {
   const m = document.getElementById('main')
   if (!m) return
   const put = () => {
-    const h1 = m.querySelector<HTMLElement>('h1')
-    if (!h1) return false
+    const el = section() ?? m.querySelector<HTMLElement>('h1')
+    if (!el) return false
     if (document.querySelector('dialog[open], [aria-modal="true"]')) return true
-    if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1')
-    h1.focus({ preventScroll: true })
+    // focusable from here, but not a tab stop (a link or a field already is)
+    if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
+    el.focus({ preventScroll: true })
     return true
   }
   if (put()) return
@@ -252,6 +255,18 @@ function focusTitle() {
   }
   const timer = setTimeout(end, 10_000)
   wait.observe(m, { childList: true, subtree: true })
+}
+
+/** The section the address names ("/#faq"): its heading, else the section itself. */
+function section(): HTMLElement | null {
+  let id = ''
+  try {
+    id = decodeURIComponent(window.location.hash.slice(1))
+  } catch {
+    return null
+  }
+  const el = id ? document.getElementById(id) : null
+  return el && (el.querySelector<HTMLElement>('h1, h2, h3') ?? el)
 }
 
 /** Goes to an in-app path: with the curtain when it's another page. */
@@ -294,15 +309,9 @@ export async function go(href: string, opts: { replace?: boolean } = {}): Promis
 
 /** The in-app "← Back" link: the curtain, then back (on touch screens too). */
 export async function goBack() {
-  if (!router || phase !== 'idle') return void window.history.back()
+  // no curtain: the browser's own Back, which moves focus to the page's title (startCurtain)
+  if (!router || phase !== 'idle' || reduced()) return void window.history.back()
   const to = previousPage()?.path ?? '/'
-  if (reduced()) {
-    // no curtain, but focus still moves to the page's title
-    const ready = resolved()
-    window.history.back()
-    if (!samePage(window.location.pathname, to)) void ready.then(focusTitle)
-    return
-  }
   const g = gen
   await cover(label(to))
   if (g !== gen) return
@@ -381,7 +390,13 @@ export function startCurtain(r: Router) {
         await covering
         return false
       }
-      if (phase !== 'idle' || reduced() || !finePointer() || samePage(currentLocation.pathname, nextLocation.pathname)) return false
+      const other = !samePage(currentLocation.pathname, nextLocation.pathname)
+      if (phase !== 'idle' || reduced() || !finePointer() || !other) {
+        // no curtain (reduced motion, a touch screen, a Back during the
+        // reveal): focus still moves to the page's title, once it's in
+        if (other) void resolved().then(focusTitle)
+        return false
+      }
       const g = gen
       await cover(label(nextLocation.pathname))
       if (g === gen) void hold(resolved()).then(() => (g === gen ? reveal() : undefined))

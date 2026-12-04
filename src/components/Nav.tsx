@@ -140,7 +140,9 @@ function DocsMenu({ page, onPick }: { page: Page; onPick: (p: Page, e: RMouseEve
         </svg>
       </button>
       {open && (
-        <div ref={menu} style={{ transform: 'translateX(-50%)' }} className="absolute left-1/2 top-full z-50 mt-3 w-[330px] origin-top rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        // focusable, but not a tab stop: a click on its edge keeps the focus in
+        // here, so the blur above doesn't take that for leaving
+        <div ref={menu} tabIndex={-1} style={{ transform: 'translateX(-50%)' }} className="absolute left-1/2 top-full z-50 mt-3 w-[330px] origin-top rounded-2xl border border-line bg-surface p-1.5 shadow-pop outline-none">
           {DOCS.map((d) => (
             <a key={d.href} href={d.href} onClick={(e) => (setOpen(false), d.pages[0] && onPick(d.pages[0], e))} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
               <span className="t-small block font-medium text-ink">{d.label}</span>
