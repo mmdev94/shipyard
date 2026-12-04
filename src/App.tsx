@@ -34,7 +34,7 @@ if (typeof window !== 'undefined')
 const Results = lazy(() => importWithRetry(() => import('./components/Results'), 'Results').then((c) => ({ default: c })))
 
 const FRAME = 'relative overflow-x-clip'
-const STACK = `${FRAME} [&>section:not(:last-child)]:border-b [&>section]:border-line`
+const STACK = `${FRAME} [&>section:not(:last-of-type)]:border-b [&>section]:border-line`
 
 type Check =
   | { state: 'idle' }
