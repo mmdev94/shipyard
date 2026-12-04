@@ -25,6 +25,7 @@ const WatchSite = page(() => import('./pages/WatchSite'), 'SitePage')
 const WatchHow = page(() => import('./pages/WatchHow'), 'How')
 const Storage = page(() => import('./pages/Storage'), 'Storage')
 const Move = page(() => import('./pages/Move'), 'Move')
+const Motion = page(() => import('./pages/Motion'), 'Motion')
 const ClipStage = page(() => import('./pages/ClipStage'), 'ClipStage')
 const OgCard = page(() => import('./pages/ClipStage'), 'OgCard')
 
@@ -109,6 +110,7 @@ const siteMessage = createRoute({
 const moderate = createRoute({ getParentRoute: () => app, path: '/moderate', loader: () => Moderate.preload(), component: () => <Moderate /> })
 // the roadmap page is gone; links to it land on the home page
 const roadmap = createRoute({ getParentRoute: () => app, path: '/roadmap', beforeLoad: () => { throw redirect({ to: '/', replace: true }) } })
+const motion = createRoute({ getParentRoute: () => app, path: '/motion', loader: () => Motion.preload(), component: () => <Motion /> })
 const move = createRoute({ getParentRoute: () => app, path: '/move', loader: () => Move.preload(), component: () => <Move /> })
 const storage = createRoute({ getParentRoute: () => app, path: '/storage', loader: () => Storage.preload(), component: () => <Storage /> })
 const proof = createRoute({ getParentRoute: () => app, path: '/proof', loader: () => WatchNetwork.preload(), component: () => <WatchNetwork /> })
@@ -126,7 +128,7 @@ const proofHow = createRoute({ getParentRoute: () => app, path: '/proof/how', lo
 const tree = root.addChildren([
   clip,
   og,
-  app.addChildren([home, check, track, deploy, rules, newSite, newTemplate, sites, showcase, site, siteMessage, moderate, roadmap, move, storage, proof, proofSite, proofHow]),
+  app.addChildren([home, check, track, deploy, rules, newSite, newTemplate, sites, showcase, site, siteMessage, moderate, motion, roadmap, move, storage, proof, proofSite, proofHow]),
 ])
 
 export const router = createRouter({

@@ -25,7 +25,7 @@ const DOCS: { label: string; note: string; href: string; pages: Page[] }[] = [
   { label: 'FAQ', note: 'Short answers', href: '/#faq', pages: [] },
 ]
 
-const linkClass = (on: boolean) =>
+export const linkClass = (on: boolean) =>
   `relative overflow-hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
 
 /**
@@ -43,8 +43,8 @@ const hoverAt = (e: RPointerEvent<HTMLElement>, enter: boolean) => {
   // overwrite: a quick pass's leave must win over its enter, or the circle stays grown
   gsap.to(dot, enter ? { scale: cover, duration: 0.5, ease: 'power3.out', overwrite: true } : { scale: 0, duration: 0.4, ease: 'power3.in', overwrite: true })
 }
-const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
-function Hover() {
+export const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
+export function Hover() {
   return <span data-hover aria-hidden className="pointer-events-none absolute -z-10 -ml-1 -mt-1 h-2 w-2 scale-0 rounded-full bg-ink/[0.07]" />
 }
 
@@ -52,7 +52,7 @@ function Hover() {
  * The highlight behind the current page's link. Moving to another page, it
  * stretches toward the new link, then snaps onto it.
  */
-function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObject<HTMLElement | null>, page: Page) {
+export function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObject<HTMLElement | null>, page: unknown) {
   const at = useRef<{ x: number; w: number } | null>(null)
   const place = (animate: boolean) => {
     const box = nav.current

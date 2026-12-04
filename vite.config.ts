@@ -15,7 +15,7 @@ const CSP = [
   // *.ms.computer, *.github.io: the proof page's "test from your browser" times requests to the sites (and the GitHub Pages copy) themselves
   "connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://*.blob.core.windows.net https://*.ms.computer https://*.github.io",
   // live thumbnails on the showcase (sandboxed, cross-origin)
-  'frame-src https://*.ms.computer',
+  "frame-src 'self' https://*.ms.computer",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

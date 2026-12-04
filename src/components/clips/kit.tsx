@@ -3,6 +3,7 @@
 // they play live (cheap, sharp, no video files); the recorder sets `t` frame by
 // frame to export GIFs and the link-preview image from the very same code.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { reduced } from '../../lib/motionPref'
 
 export const W = 960
 export const H = 600
@@ -125,7 +126,7 @@ export function useClipTime(duration: number, hold = 1800) {
   const box = useRef<HTMLDivElement>(null)
   const [t, setT] = useState(duration)
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (reduced()) return
     let raf = 0
     let start = 0
     let visible = false

@@ -34,6 +34,7 @@ export type Route =
   | { page: 'proof' }
   | { page: 'proof-site'; slug: string }
   | { page: 'proof-how' }
+  | { page: 'motion' }
   | { page: 'clip'; id: string }
   | { page: 'og' }
 
@@ -50,6 +51,7 @@ export function parseRoute(path: string): Route {
   if (parts[0] === 'move') return { page: 'move' }
   if (parts[0] === 'storage') return { page: 'store' }
   if (parts[0] === 'moderate') return { page: 'moderate' }
+  if (parts[0] === 'motion') return { page: 'motion' }
   if (parts[0] === 'proof') {
     if (parts[1] === 'site' && /^[a-z0-9-]+$/.test(parts[2] ?? '')) return { page: 'proof-site', slug: parts[2] }
     if (parts[1] === 'how') return { page: 'proof-how' }
@@ -119,7 +121,7 @@ export function navigateTo(path: string, opts: { replace?: boolean } = {}) {
 }
 
 // First parts of every path the app answers; anything else (files, /_store/…) isn't a page.
-const PAGES = new Set(['', 'check', 'track', 'deploy', 'rules', 'new', 'sites', 'showcase', 'site', 'roadmap', 'move', 'storage', 'moderate', 'proof', 'clip', 'og'])
+const PAGES = new Set(['', 'check', 'track', 'deploy', 'rules', 'new', 'sites', 'showcase', 'site', 'roadmap', 'move', 'storage', 'moderate', 'motion', 'proof', 'clip', 'og'])
 
 /** Whether a same-site path is one of the app's pages (and not a file like /og.png). */
 export function isAppPath(path: string): boolean {
@@ -149,6 +151,8 @@ export function backLabel(r: Route): string {
       return 'Move my site'
     case 'moderate':
       return 'Moderation'
+    case 'motion':
+      return 'Motion'
     case 'store':
       return 'Storage'
     case 'proof':

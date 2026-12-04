@@ -1,5 +1,6 @@
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
+import { motionPref, reduced } from './motionPref'
 
 // Shipyard's motion, all in one place. Short and calm: 0.35–0.8 s, things
 // rise into place and settle; only transform and opacity move, nothing waits
@@ -12,7 +13,8 @@ gsap.defaults({ ease: 'power3.out', duration: 0.6 })
 
 export { gsap, useGSAP }
 
-export const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// keep still when chosen Off here, or when following a system that asks for less motion
+export { reduced } from './motionPref'
 
 /** A stagger that never takes longer than `max` seconds in all, however many things arrive. */
 export const stagger = (n: number, each = 0.07, max = 0.5) => Math.min(each, n > 1 ? max / (n - 1) : each)
@@ -197,7 +199,8 @@ export function startReveals() {
   scan()
   // someone turns on reduced motion while the site is open: show everything still waiting
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
-    if (!e.matches) return
+    // (a choice made on this site wins over the system's)
+    if (!e.matches || motionPref() !== 'system') return
     for (const el of document.querySelectorAll<HTMLElement>('[data-prep]')) {
       io.unobserve(el)
       show(el)
