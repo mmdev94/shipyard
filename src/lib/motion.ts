@@ -71,8 +71,11 @@ function show(el: HTMLElement) {
 function play(el: HTMLElement, k: Kind, delay: number) {
   const done = { clearProps: 'opacity,transform,clipPath,transition' }
   if (k === 'bars') {
-    // set the start inline first (fromTo renders it at once), then drop the CSS hide
-    gsap.fromTo(el.children, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'back.out(1.6)', delay, stagger: { amount: 0.45 }, clearProps: 'transform,transformOrigin' })
+    // One tween for the row, not one per bar (/proof has 23 rows of 24, which
+    // dropped frames on a slow phone): a sloped edge sweeps across it, so the
+    // bars still come up one after another, left to right. Set the start
+    // inline first (fromTo renders it at once), then drop the CSS hide.
+    gsap.fromTo(el, { clipPath: 'polygon(0% 0%, -40% 0%, 0% 100%, 0% 100%)' }, { clipPath: 'polygon(0% 0%, 100% 0%, 140% 100%, 0% 100%)', duration: 0.65, ease: 'none', delay, clearProps: 'clipPath' })
     return void el.removeAttribute('data-prep')
   }
   if (k === 'wave') {
