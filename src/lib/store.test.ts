@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { Report } from './checker/types.ts'
 import { parseCollections, storeFix, storeKind, storeSnippet } from './store.ts'
-import { generateWorkflow, readWorkflowConfig } from './workflow.ts'
+import { generateWorkflow, readWorkflowConfig, type WorkflowConfig } from './workflow.ts'
 import { WORKFLOW_PATH } from './setup.ts'
 
 const report = (over: Record<string, unknown> = {}) =>
@@ -64,6 +64,24 @@ test('existing settings are kept: the workflow’s own config, and store.config.
   assert.ok(!changes.some((c) => c.path === 'web/store.config.json'))
   const cfg = readWorkflowConfig(changes.at(-1)!.after!)!.config
   assert.deepEqual([cfg.branch, cfg.outputDir, cfg.previews, cfg.store], ['prod', 'out', true, true])
+})
+
+test('settings edited on the check page are used while the repo has no workflow; its own workflow still wins', async () => {
+  // what the deploy panel there would commit: here, an app in web/ with a build step
+  const edited: WorkflowConfig = { appName: 'shop-front', mode: 'static', branch: 'main', packageManager: 'npm', nodeVersion: '22', buildCommand: 'npm run build', outputDir: 'dist', workingDir: 'web' }
+  const fix = storeFix(report(), lib, ['notes'], 'own', edited)
+  assert.deepEqual([fix.use.dir, fix.use.bundled], ['web/', true], 'the first guess follows them too')
+  const changes = await fix.build(async () => null)
+  assert.ok(changes.some((c) => c.path === 'web/shipyard-store/client.mjs'))
+  assert.ok(changes.some((c) => c.path === 'web/store.config.json'))
+  const cfg = readWorkflowConfig(changes.at(-1)!.after!)!.config
+  assert.deepEqual([cfg.appName, cfg.buildCommand, cfg.outputDir, cfg.workingDir, cfg.store], ['shop-front', 'npm run build', 'dist', 'web', true])
+  assert.equal(fix.use.app, 'my-site', 'the store’s own name still comes from the repo')
+
+  const own = generateWorkflow({ appName: 'mine', mode: 'static', branch: 'main', packageManager: 'none', nodeVersion: '22', buildCommand: '', outputDir: '.', workingDir: '.' })
+  const kept = storeFix(report(), lib, ['notes'], 'own', edited)
+  const after = await kept.build(async (p) => (p === WORKFLOW_PATH ? own : null))
+  assert.deepEqual([readWorkflowConfig(after.at(-1)!.after!)!.config.appName, kept.use.dir, kept.use.bundled], ['mine', '', false])
 })
 
 test('a site served by Caddy isn’t switched, so its rules can’t get lost', async () => {

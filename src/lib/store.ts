@@ -5,7 +5,7 @@
 import type { Report } from './checker/types.ts'
 import { configFromReport } from './github/copy.ts'
 import { WORKFLOW_PATH } from './setup.ts'
-import { generateWorkflow, normalizePath, readWorkflowConfig } from './workflow.ts'
+import { generateWorkflow, normalizePath, readWorkflowConfig, type WorkflowConfig } from './workflow.ts'
 import type { FileChange, Fix } from './fixes.ts'
 
 export type StoreKind = 'static' | 'node'
@@ -94,7 +94,12 @@ export interface StoreFix extends Fix {
   use: StoreUse
 }
 
-export function storeFix(report: Report, lib: Record<string, string>, names: string[], mode: 'own' | 'shared'): StoreFix {
+/**
+ * `edited`: the deploy settings as edited on the check page (“What Shipyard
+ * found”). A repo with no workflow yet gets them in place of the check's own
+ * guess — the same settings the deploy panel there would commit.
+ */
+export function storeFix(report: Report, lib: Record<string, string>, names: string[], mode: 'own' | 'shared', edited?: WorkflowConfig): StoreFix {
   const kind = storeKind(report)
   const modes = Object.fromEntries(names.map((n) => [n, mode]))
   const app = appNameOf(report.repo.repo)
@@ -104,7 +109,7 @@ export function storeFix(report: Report, lib: Record<string, string>, names: str
     at: (p: string) => normalizePath(`${cfg.workingDir}/${p}`) + (p.endsWith('/') ? '/' : ''),
     dir: normalizePath(cfg.workingDir) === '.' ? '' : `${normalizePath(cfg.workingDir)}/`,
   })
-  const first = from(report.detection)
+  const first = from(edited ?? report.detection)
   const fix: StoreFix = {
     id: 'add-storage',
     title: 'Add storage',
@@ -115,7 +120,7 @@ export function storeFix(report: Report, lib: Record<string, string>, names: str
     async build(read) {
       const had = await read(WORKFLOW_PATH)
       // The repo's own deploy settings, when it has some, say where the app is.
-      const own = (had ? readWorkflowConfig(had)?.config : null) ?? configFromReport(report)
+      const own = (had ? readWorkflowConfig(had)?.config : null) ?? edited ?? configFromReport(report)
       if (own.caddyfile) throw new Error('This site is served by Caddy with its own rules, which the store’s server can’t apply. Storage for those isn’t supported yet.')
       const { kind, bundled, at, dir } = from(own)
       const out: FileChange[] = []

@@ -39,16 +39,22 @@ export async function checkWriteAccess(call: RepoCall, owner: string, repo: stri
   }
 }
 
+/** Reads files as they are at one commit, through the API with the token. */
+const readerAt =
+  (call: RepoCall, sha: string): Read =>
+  async (path) => {
+    const f = await call<{ content?: string; encoding?: string } | null>('GET', `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${sha}`, undefined, true)
+    return f?.content !== undefined && f.encoding === 'base64' ? fromBase64(f.content) : null
+  }
+
 /** Reads files as they are at the branch's newest commit, through the API with the token. */
 export async function headReader(call: RepoCall, branch: string): Promise<{ head: string; read: Read }> {
   const ref = await call<{ object: { sha: string } }>('GET', `/git/ref/heads/${encodeURIComponent(branch)}`)
   const head = ref.object.sha
-  const read = async (path: string) => {
-    const f = await call<{ content?: string; encoding?: string } | null>('GET', `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${head}`, undefined, true)
-    return f?.content !== undefined && f.encoding === 'base64' ? fromBase64(f.content) : null
-  }
-  return { head, read }
+  return { head, read: readerAt(call, head) }
 }
+
+const branchRef = (branch: string) => `/git/refs/heads/${branch.split('/').map(encodeURIComponent).join('/')}`
 
 /** The files as a pull request made now would read them (for "Download the files"). */
 export async function readAtHead(owner: string, repo: string, branch: string, token: string, fetchImpl?: FetchLike): Promise<Read> {
@@ -102,14 +108,28 @@ export async function openFixPr({ owner, repo, branch, token, fix, fetchImpl }: 
 
 export type MergeMethod = 'squash' | 'merge' | 'rebase'
 export type MergeResult =
-  | { merged: true; sha: string; method: MergeMethod }
+  /** `method` null: it was merged already — on GitHub, or by an earlier try whose answer got lost */
+  | { merged: true; sha: string; method: MergeMethod | null }
   /**
    * Not merged, and the pull request stays open: `review` — the branch needs
    * a review or required checks first; `conflict` — GitHub still says it
    * can't be merged; `moved` — someone pushed to its branch meanwhile;
    * `refused` — the repo allows none of the three ways of merging.
+   * Or `closed`: it was closed on GitHub without being merged.
    */
-  | { merged: false; why: 'review' | 'conflict' | 'moved' | 'refused'; message: string }
+  | { merged: false; why: 'review' | 'conflict' | 'moved' | 'refused' | 'closed'; message: string }
+
+/**
+ * Whether a pull request is settled on GitHub: merged (by anyone, anywhere)
+ * or closed without merging. Null while it's still open. Only reads.
+ */
+export async function settledOnGitHub(call: RepoCall, number: number): Promise<MergeResult | null> {
+  const pr = await call<{ state?: string; merged?: boolean; merged_at?: string | null; merge_commit_sha?: string | null }>('GET', `/pulls/${number}`)
+  // an open pull request has a merge_commit_sha too (GitHub's test merge): only `merged` says it's in
+  if (pr.merged || pr.merged_at) return { merged: true, sha: pr.merge_commit_sha ?? '', method: null }
+  if (pr.state === 'closed') return { merged: false, why: 'closed', message: `#${number} was closed on GitHub without being merged.` }
+  return null
+}
 
 // GitHub's 405 answers, by what they mean for us
 const METHOD_OFF = /not allowed/i
@@ -129,13 +149,24 @@ export async function mergePr(
 ): Promise<MergeResult> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   const tries = opts.tries ?? 4
+  // a repo set to delete merged branches has done it already; either way it's no loss
+  const dropBranch = () => call('DELETE', branchRef(pr.branch)).catch(() => undefined)
+  // GitHub's "no" (or no answer at all) can also mean it's settled already: merged on GitHub (or by a try whose
+  // answer got lost), or closed there. Asked the first time, so that's never waited on or reported as still open.
+  let asked = false
+  const settled = async () => {
+    if (asked) return null
+    asked = true
+    const now = await settledOnGitHub(call, pr.number).catch(() => null)
+    if (now?.merged) await dropBranch()
+    return now
+  }
   let refused = ''
   for (const method of ['squash', 'merge', 'rebase'] as const) {
     for (let attempt = 1; ; attempt++) {
       try {
         const r = await call<{ sha: string }>('PUT', `/pulls/${pr.number}/merge`, { merge_method: method, ...(pr.sha ? { sha: pr.sha } : {}) })
-        // a repo set to delete merged branches has done it already; either way it's no loss
-        await call('DELETE', `/git/refs/heads/${pr.branch.split('/').map(encodeURIComponent).join('/')}`).catch(() => undefined)
+        await dropBranch()
         return { merged: true, sha: r.sha, method }
       } catch (e) {
         const status = (e as { status?: number }).status
@@ -145,6 +176,8 @@ export async function mergePr(
           refused = message
           break
         }
+        const now = await settled()
+        if (now) return now
         // before the review test: "Base branch was modified. Review and try the merge again." is only a race
         if (status === 405 && NOT_YET.test(message)) {
           // GitHub works out whether a new pull request can merge in the background: give it a moment
@@ -178,7 +211,9 @@ export interface OpenedPr {
 export type OneClickFixResult =
   | { kind: 'merged'; pr: OpenedPr; sha: string; firstDeploy: boolean }
   /** partial success: the pull request is open on GitHub, but not merged */
-  | { kind: 'open'; pr: OpenedPr; why: Exclude<MergeResult, { merged: true }>['why'] | 'error'; message: string; firstDeploy: boolean }
+  | { kind: 'open'; pr: OpenedPr; why: Exclude<Exclude<MergeResult, { merged: true }>['why'], 'closed'> | 'error'; message: string; firstDeploy: boolean }
+  /** it was closed on GitHub without being merged: nothing changed, and a new one can be opened */
+  | { kind: 'closed'; pr: OpenedPr; firstDeploy: boolean }
   /** a step before the pull request failed; the steps say which and why */
   | { kind: 'failed' }
 
@@ -202,7 +237,41 @@ const NEED: Record<FixStepId, string> = {
 }
 
 const REVIEW_LINE = 'Review the diff before merging — nothing changes until you do.'
-const MERGED_LINE = 'Merged as soon as it was opened, as the person who opened it asked. The diff stays here to read.'
+// written before the merge is tried, so it has to be true either way: merged, or held for a review or checks
+const ONE_CLICK_LINE = 'The person who opened this asked Shipyard to merge it right away, which it does when GitHub allows. Still open? Then it’s waiting for you: review the diff, then merge it.'
+
+/**
+ * A pull request for this fix that an earlier click opened and is still open
+ * (it waited for a review or checks), so a second click merges that one
+ * instead of opening another. Its branch is shipyard/<fix id>, or that with a
+ * suffix, in this repo (not a fork's).
+ */
+export async function openFixPrFor(call: RepoCall, owner: string, repo: string, branch: string, fix: Fix): Promise<OpenedPr | null> {
+  type Pull = { number: number; html_url: string; head: { ref: string; sha: string; repo: { full_name: string } | null } }
+  const open = await call<Pull[]>('GET', `/pulls?state=open&base=${encodeURIComponent(branch)}&per_page=100`)
+  const ours = new RegExp(`^shipyard/${fix.id.replace(/[^\w-]/g, '\\$&')}(-[a-z0-9]+)?$`)
+  const p = open.find((x) => ours.test(x.head.ref) && x.head.repo?.full_name.toLowerCase() === `${owner}/${repo}`.toLowerCase())
+  return p ? { number: p.number, url: p.html_url, branch: p.head.ref, sha: p.head.sha } : null
+}
+
+/** What a merge (or a look at the pull request) comes to: the merge step's state and note, and the result. */
+export function mergeOutcome(m: MergeResult, pr: OpenedPr, branch: string, firstDeploy: boolean): { state: FixStep['state']; note: string; result: OneClickFixResult } {
+  if (m.merged) {
+    const short = m.sha.slice(0, 7)
+    const note =
+      m.method === null
+        ? `Merged already${short ? `, as ${short}` : ''}.`
+        : m.method === 'squash'
+          ? `Squash-merged as ${short}.`
+          : m.method === 'merge'
+            ? `Merged as ${short}.`
+            : `Rebased onto ${branch} as ${short}.`
+    return { state: 'done', note, result: { kind: 'merged', pr, sha: m.sha, firstDeploy } }
+  }
+  if (m.why === 'closed') return { state: 'error', note: m.message, result: { kind: 'closed', pr, firstDeploy } }
+  const result: OneClickFixResult = { kind: 'open', pr, why: m.why, message: m.message, firstDeploy }
+  return m.why === 'review' ? { state: 'wait', note: `${branch} needs a review (or checks) first.`, result } : { state: 'error', note: `GitHub didn’t merge it: ${m.message}`, result }
+}
 
 export interface OneClickFixInput {
   owner: string
@@ -237,6 +306,7 @@ export async function openAndMerge(input: OneClickFixInput, onUpdate: (steps: Fi
 
   if (!pr) {
     let current: FixStepId = 'access'
+    let made: { branch: string } | null = null
     try {
       set('access', 'doing')
       await checkWriteAccess(call, owner, repo)
@@ -250,32 +320,41 @@ export async function openAndMerge(input: OneClickFixInput, onUpdate: (steps: Fi
 
       current = 'commit'
       set('commit', 'doing')
-      const c = await commitFix(call, branch, fix)
-      set('commit', 'done', `${c.changes.length} ${c.changes.length === 1 ? 'file' : 'files'} on ${c.branch}.`)
+      // An earlier click's pull request still open (it waited for a review)? Merge that one, not a second. If the
+      // token can't list pull requests, it can't open one either: the step that opens it says so.
+      const waiting = await openFixPrFor(call, owner, repo, branch, fix).catch(() => null)
+      if (waiting) {
+        // what it holds, so the code to use it follows its settings rather than today's options
+        await fix.build(readerAt(call, waiting.sha))
+        set('commit', 'skip', `The files are on ${waiting.branch} already.`)
+        current = 'pr'
+        set('pr', 'skip', `Pull request #${waiting.number} was open already.`)
+        pr = waiting
+      } else {
+        const c = await commitFix(call, branch, fix)
+        made = c
+        set('commit', 'done', `${c.changes.length} ${c.changes.length === 1 ? 'file' : 'files'} on ${c.branch}.`)
 
-      current = 'pr'
-      set('pr', 'doing')
-      const body = fix.prBody.includes(REVIEW_LINE) ? fix.prBody.replace(REVIEW_LINE, MERGED_LINE) : `${fix.prBody}\n\n${MERGED_LINE}`
-      const opened = await openPr(call, fix, c.branch, branch, body)
-      pr = { number: opened.number, url: opened.html_url, branch: c.branch, sha: c.sha }
-      set('pr', 'done', `Pull request #${pr.number}.`)
+        current = 'pr'
+        set('pr', 'doing')
+        const body = fix.prBody.includes(REVIEW_LINE) ? fix.prBody.replace(REVIEW_LINE, ONE_CLICK_LINE) : `${fix.prBody}\n\n${ONE_CLICK_LINE}`
+        const opened = await openPr(call, fix, c.branch, branch, body)
+        pr = { number: opened.number, url: opened.html_url, branch: c.branch, sha: c.sha }
+        set('pr', 'done', `Pull request #${pr.number}.`)
+      }
     } catch (e) {
       set(current, 'error', explain(e, NEED[current]))
+      // the branch made for a pull request that couldn't be opened: nothing points at it, so it isn't left behind
+      if (current === 'pr' && made) await call('DELETE', branchRef(made.branch)).catch(() => undefined)
       return { kind: 'failed' }
     }
   }
 
   set('merge', 'doing')
   try {
-    const m = await mergePr(call, pr, { sleep: input.sleep })
-    if (m.merged) {
-      const short = m.sha.slice(0, 7)
-      set('merge', 'done', m.method === 'squash' ? `Squash-merged as ${short}.` : m.method === 'merge' ? `Merged as ${short}.` : `Rebased onto ${branch} as ${short}.`)
-      return { kind: 'merged', pr, sha: m.sha, firstDeploy }
-    }
-    if (m.why === 'review') set('merge', 'wait', `${branch} needs a review (or checks) first.`)
-    else set('merge', 'error', `GitHub didn’t merge it: ${m.message}`)
-    return { kind: 'open', pr, why: m.why, message: m.message, firstDeploy }
+    const o = mergeOutcome(await mergePr(call, pr, { sleep: input.sleep }), pr, branch, firstDeploy)
+    set('merge', o.state, o.note)
+    return o.result
   } catch (e) {
     const message = explain(e, NEED.merge)
     set('merge', 'error', message)
