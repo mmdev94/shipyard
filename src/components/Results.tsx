@@ -265,7 +265,7 @@ export function Results({
                   type="checkbox"
                   checked={Boolean(cfg.previews)}
                   onChange={(e) => setCfg((c) => ({ ...c, previews: e.target.checked }))}
-                  className="mt-0.5 accent-accent"
+                  className="mt-0.5 h-4 w-4 shrink-0 self-start accent-accent"
                 />
                 <span className="t-small text-muted">
                   <span className="t-label block text-ink">Preview pull requests</span>

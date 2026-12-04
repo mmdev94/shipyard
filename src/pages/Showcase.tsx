@@ -236,7 +236,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store | undefined; k
             setError('')
           }}
           onFocus={() => setOpen(true)}
-          placeholder="Share a site: my-site-a1234.ms.computer"
+          placeholder="your-app-a1234.ms.computer"
           aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}

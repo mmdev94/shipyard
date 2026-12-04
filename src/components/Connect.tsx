@@ -157,9 +157,10 @@ function TokenForm({
             <legend className="t-small text-ink2">
               <span aria-hidden className="font-mono mr-2 text-accent">1</span>Stay connected
             </legend>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            {/* phones: the four choices in one even row (two on the narrowest), the days field under them */}
+            <div className="mt-2 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
               {CHOICES.map((c) => (
-                <label key={c.id} className="relative">
+                <label key={c.id} className="relative flex">
                   <input
                     type="radio"
                     name={`${id}-keep`}
@@ -169,13 +170,13 @@ function TokenForm({
                     onChange={() => pick(c.id)}
                     className="peer sr-only"
                   />
-                  <span className="t-button inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-line bg-surface px-3.5 text-ink2 transition-colors hover:border-ink/30 peer-checked:border-accent peer-checked:bg-accentSoft peer-checked:text-accentText peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line">
+                  <span className="t-button inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-line bg-surface px-1 text-ink2 sm:w-auto sm:px-3.5 transition-colors hover:border-ink/30 peer-checked:border-accent peer-checked:bg-accentSoft peer-checked:text-accentText peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line">
                     {c.label}
                   </span>
                 </label>
               ))}
               {picked === 'custom' && (
-                <label className="inline-flex items-center gap-2">
+                <label className="col-span-full mt-1 inline-flex items-center gap-2 sm:mt-0">
                   <input
                     type="number"
                     inputMode="numeric"

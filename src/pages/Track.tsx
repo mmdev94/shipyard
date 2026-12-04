@@ -195,11 +195,11 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={actionsUrl(owner, repo)} target="_blank" rel="noopener" className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-ink/30">
+            <a href={actionsUrl(owner, repo)} target="_blank" rel="noopener" className="t-button rounded-lg border border-line bg-surface px-3 py-2.5 hover:border-ink/30 sm:px-4">
               Actions on GitHub ↗
             </a>
-            <CopyButton text={badgeMarkdown(owner, repo)} label="Copy README badge" className="px-4 py-2.5" />
-            <CopyButton text={buttonMarkdown(SITE, owner, repo)} label="Copy Deploy button" className="px-4 py-2.5" />
+            <CopyButton text={badgeMarkdown(owner, repo)} label="Copy README badge" className="px-3 py-2.5 sm:px-4" />
+            <CopyButton text={buttonMarkdown(SITE, owner, repo)} label="Copy Deploy button" className="px-3 py-2.5 sm:px-4" />
           </div>
         </div>
 

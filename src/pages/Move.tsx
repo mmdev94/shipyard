@@ -99,7 +99,21 @@ export function Move() {
         <div className="mt-16">
           <h2 className="t-h2">What a moved site can count on</h2>
           <p className="t-lead mt-2 max-w-[64ch] text-muted">Measured on a live ms.computer site, not taken from docs.</p>
-          <div className="rounded-lg mt-6 overflow-x-auto border border-line">
+          {/* phones: each fact with its two answers under it, so nothing scrolls sideways */}
+          <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line sm:hidden">
+            {FACTS.map(([what, a, b]) => (
+              <li key={what} className="t-small px-4 py-3.5">
+                <p className="text-ink2">{what}</p>
+                <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted">
+                  <dt className="t-label pt-0.5">Static</dt>
+                  <dd>{a}</dd>
+                  <dt className="t-label pt-0.5">Exact rules</dt>
+                  <dd>{b}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-lg mt-6 hidden overflow-x-auto border border-line sm:block">
             <table className="t-small w-full min-w-[560px] text-left">
               <thead className="bg-bg2 text-muted">
                 <tr>

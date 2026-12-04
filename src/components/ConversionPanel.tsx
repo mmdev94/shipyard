@@ -114,8 +114,9 @@ function Wordmark() {
 export function ConversionPanel() {
   return (
     <footer className="overflow-hidden border-t border-line px-5 pt-14 md:px-8 md:pt-16">
-      <div className="mx-auto grid max-w-shell gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
+      {/* phones: the brand on top, the link lists two to a row under it */}
+      <div className="mx-auto grid max-w-shell grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="col-span-full md:col-span-1">
           <Logo />
           <p className="t-fine mt-4 max-w-[34ch]">Community-built for the ms.computer website competition. Not an official ms.computer product.</p>
           <button type="button" onClick={() => openReport()} className="t-small mt-4 text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
@@ -130,10 +131,10 @@ export function ConversionPanel() {
         {COLUMNS.map((c) => (
           <div key={c.title}>
             <p className="t-label">{c.title}</p>
-            <ul className="mt-4 grid gap-2.5">
+            <ul className="mt-3 grid gap-0.5 sm:mt-4 sm:gap-2.5">
               {c.links.map(([label, to, out]) => (
                 <li key={label}>
-                  <a href={to} {...(out ? { target: '_blank', rel: 'noopener' } : {})} className="t-small text-ink2 transition-colors hover:text-ink">
+                  <a href={to} {...(out ? { target: '_blank', rel: 'noopener' } : {})} className="t-small inline-block py-1.5 text-ink2 transition-colors hover:text-ink sm:py-0">
                     {label}
                     {out ? ' ↗' : ''}
                   </a>

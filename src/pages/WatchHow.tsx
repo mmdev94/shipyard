@@ -7,7 +7,7 @@ const GH = `https://github.com/${REPO}`
 
 function Block({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-line pt-10">
+    <section id={id} className="scroll-mt-24">
       <h2 className="t-h2">{title}</h2>
       <div className="mt-4 space-y-4 t-body text-ink2">{children}</div>
     </section>

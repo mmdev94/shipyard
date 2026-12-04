@@ -209,7 +209,8 @@ export function WhyMsComputer({ data }: { data: Loaded }) {
           What it’s like to put a site on ms.computer, in numbers taken from real deploys and real checks. Every number links to the raw, signed data — and the{' '}
           <a href={DATA_TREE} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">data branch</a> keeps every past measurement.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* two by two at every width: the side-by-side tile says the most, and four in a row left the other three mostly empty */}
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
           <PushToLive />
           <Uptime data={data} />
           <SideBySide />

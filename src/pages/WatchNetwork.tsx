@@ -58,7 +58,7 @@ function Hero({ data }: { data: Loaded }) {
           <span>
             Last check <strong>{ago(summary.generated)}</strong> ({when(summary.generated)})
           </span>
-          <span className="text-line">|</span>
+          <span aria-hidden className="hidden text-line sm:inline">|</span>
           <Receipt run={summary.run}>{summary.run ? 'open the run that measured it ↗' : undefined}</Receipt>
         </p>
         {stale && (
@@ -194,7 +194,7 @@ function Sites({ data }: { data: Loaded }) {
       .sort((a, b) => ORDER[statusOf(a, summary.generated)] - ORDER[statusOf(b, summary.generated)] || a.name.localeCompare(b.name))
   }, [summary, q])
   return (
-    <section id="sites" className="mx-auto max-w-shell scroll-mt-24 px-5 py-14 md:px-8">
+    <section id="sites" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="eyebrow">Every site</span>
@@ -202,7 +202,7 @@ function Sites({ data }: { data: Loaded }) {
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a site…" aria-label="Find a site" className="rounded-lg w-full max-w-xs border border-line bg-surface px-4 py-2.5 t-body outline-none focus:border-accent" />
       </div>
-      <div className="rounded-lg mt-6 border border-line bg-surface">
+      <div className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
         <div className="hidden grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.6fr)_80px_80px_110px_20px] gap-x-4 border-b border-line bg-bg2 px-5 py-2.5 t-label text-muted md:grid">
           <span>Site</span>
           <span>Now</span>
@@ -236,7 +236,7 @@ function Trend({ data }: { data: Loaded }) {
   })
   const measured = upShare.filter((v) => v != null).length
   return (
-    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
+    <section>
       <span className="eyebrow">The week</span>
       <h2 className="mt-3 t-h2">How fast ms.computer answers</h2>
       <p className="mt-2 max-w-[62ch] t-lead text-muted">
@@ -256,11 +256,11 @@ function Incidents({ data }: { data: Loaded }) {
     .sort((a, b) => b.start.localeCompare(a.start))
     .slice(0, 12)
   return (
-    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
+    <section>
       <span className="eyebrow">Incidents</span>
       <h2 className="mt-3 t-h2">Recent downtime</h2>
       {outs.length > 0 && (
-        <ul className="mt-6 divide-y divide-dangerLine border border-dangerLine bg-dangerSoft">
+        <ul className="mt-6 divide-y divide-dangerLine overflow-hidden rounded-xl border border-dangerLine bg-dangerSoft">
           {outs.map((o) => (
             <li key={o.start} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5">
               <span>
@@ -277,7 +277,7 @@ function Incidents({ data }: { data: Loaded }) {
       {all.length === 0 ? (
         <p className="mt-4 text-muted">No downtime in the last 7 days.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-line border border-line bg-surface">
+        <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           {all.map((i) => (
             <li key={`${i.site.url}${i.start}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3.5">
               <span>
@@ -299,7 +299,7 @@ function Incidents({ data }: { data: Loaded }) {
 function Proof({ data }: { data: Loaded }) {
   const urls = data.summary.sites.map((s) => ({ url: s.url, name: s.name }))
   return (
-    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
+    <section>
       <span className="eyebrow">Don’t take our word for it</span>
       <h2 className="mt-3 t-h2">Check the checker</h2>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -315,8 +315,8 @@ function Proof({ data }: { data: Loaded }) {
 
 function Cta() {
   return (
-    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
-      <div className="grid gap-6 bg-ink p-8 text-bg md:grid-cols-[1fr_auto] md:items-center md:p-10">
+    <section>
+      <div className="grid gap-6 rounded-2xl bg-ink p-6 text-bg sm:p-8 md:grid-cols-[1fr_auto] md:items-center md:p-10">
         <div>
           <p className="t-h3">Have a site on ms.computer?</p>
           <p className="mt-2 max-w-[56ch] text-line">
@@ -325,7 +325,7 @@ function Cta() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={href.how('add')} className="bg-surface px-4 py-2.5 t-button text-ink hover:bg-accentSoft">Add your site</a>
+          <a href={href.how('add')} className="rounded-lg bg-surface px-4 py-2.5 t-button text-ink hover:bg-accentSoft">Add your site</a>
           <a href={href.how('run')} className="rounded-lg border border-[#4a4c57] px-4 py-2.5 t-button hover:border-bg">Run your own probe</a>
         </div>
       </div>
@@ -340,25 +340,28 @@ export function Network() {
     <>
       <WhyMsComputer data={data} />
       <Hero data={data} />
-      <Sites data={data} />
-      <Trend data={data} />
-      <Incidents data={data} />
-      <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
-        <span className="eyebrow">Alerts</span>
-        <h2 className="mt-3 t-h2">Hear about it when it happens</h2>
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <GetAlerts slug={null} name="ms.computer" />
-          <div className="rounded-xl border border-line bg-surface p-5">
-            <h3 className="t-title">For one site</h3>
-            <p className="mt-1 t-small text-muted">
-              Every site has its own alerts — open it from the list above and use <em>Get alerts</em> there. Owners: it’s the easiest way to learn your site is down
-              before your visitors tell you.
-            </p>
+      {/* one block under the two bands: the sections are spaced apart, with no lines between them */}
+      <div className="mx-auto max-w-shell space-y-14 px-5 py-12 md:space-y-20 md:px-8 md:py-16">
+        <Sites data={data} />
+        <Trend data={data} />
+        <Incidents data={data} />
+        <section>
+          <span className="eyebrow">Alerts</span>
+          <h2 className="mt-3 t-h2">Hear about it when it happens</h2>
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <GetAlerts slug={null} name="ms.computer" />
+            <div className="rounded-xl border border-line bg-surface p-5">
+              <h3 className="t-title">For one site</h3>
+              <p className="mt-1 t-small text-muted">
+                Every site has its own alerts — open it from the list above and use <em>Get alerts</em> there. Owners: it’s the easiest way to learn your site is down
+                before your visitors tell you.
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
-      <Proof data={data} />
-      <Cta />
+        </section>
+        <Proof data={data} />
+        <Cta />
+      </div>
     </>
   )
 }
