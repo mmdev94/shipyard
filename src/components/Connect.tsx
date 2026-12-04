@@ -28,6 +28,8 @@ export function noticeText(n: Notice): string {
       return `The ${n.days === 1 ? 'one day' : `${n.days} days`} you chose ${n.days === 1 ? 'is' : 'are'} up, so Shipyard forgot your GitHub token.`
     case 'unreadable':
       return 'Shipyard couldn’t read the GitHub token kept in this browser, so it deleted it.'
+    case 'noAnswer':
+      return 'This browser’s storage didn’t answer in time, so Shipyard couldn’t use the GitHub token kept here. It’s still kept — reload to try again.'
     case 'signedOut':
       return 'Disconnected — Shipyard forgot your GitHub token.'
   }
@@ -100,6 +102,15 @@ function TokenForm({
   useEffect(() => {
     if (focusFirst) group.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
   }, [focusFirst])
+  // A form that can be cancelled takes the check under way with it, however it
+  // goes (Cancel, the dialog's Close or Escape, Disconnect meanwhile), at once:
+  // the new token must not take over a moment later. A plain connect carries on
+  // if the visitor moves to another page while GitHub answers.
+  const pending = useRef<AbortController | null>(null)
+  const cancellable = Boolean(onCancel)
+  useLayoutEffect(() => {
+    if (cancellable) return () => pending.current?.abort()
+  }, [cancellable])
 
   // a browser that can't keep it safely: this tab only, whatever was chosen before
   const locked = canKeep === false
@@ -119,17 +130,23 @@ function TokenForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy || invalid || !value.trim()) return
+    const ctl = (pending.current = new AbortController())
     setBusy(true)
     setError('')
     try {
-      await signIn(value, { keepDays: days })
+      await signIn(value, { keepDays: days, signal: ctl.signal })
       setValue('')
       onDone?.()
     } catch (err) {
-      setError((err as Error).message)
+      // called off: the form is going, with nothing to say
+      if (!ctl.signal.aborted) setError((err as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+  const cancel = () => {
+    pending.current?.abort()
+    onCancel?.()
   }
 
   return (
@@ -227,7 +244,7 @@ function TokenForm({
               {busy ? 'Checking…' : mode === 'replace' ? 'Use this token' : 'Connect'}
             </button>
             {onCancel && (
-              <button type="button" onClick={onCancel} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 text-ink2 hover:border-ink/30">
+              <button type="button" onClick={cancel} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 text-ink2 hover:border-ink/30">
                 Cancel
               </button>
             )}
@@ -268,7 +285,7 @@ function Connected({ session, owner, onDisconnect }: { session: Session; owner?:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-3">
           <img src={session.viewer.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-full border border-line" />
-          <span className="t-small min-w-0">
+          <span className="t-small min-w-0 break-words">
             Connected as <strong>{session.viewer.login}</strong>
             <span className="t-fine block text-muted">
               {keptLine(session)} <ActivityButton className="text-accent underline underline-offset-2" />
@@ -424,7 +441,8 @@ export function SessionChip() {
         className="absolute right-0 top-full z-50 mt-3 w-[320px] origin-top-right whitespace-normal rounded-2xl border border-line bg-surface p-1.5 shadow-pop"
       >
         <div className="px-3 pb-2.5 pt-2">
-          <p className="t-small text-ink">
+          {/* a login can be 39 characters with nowhere to break: it wraps inside the menu */}
+          <p className="t-small break-words text-ink">
             Connected as <strong>{s.viewer.login}</strong>
           </p>
           <p className="t-fine mt-0.5">{keptLine(s)}</p>
@@ -434,7 +452,15 @@ export function SessionChip() {
             <span className="t-small block font-medium text-ink">My sites</span>
             <span className="t-fine block">What you’ve deployed, with its buttons</span>
           </a>
-          <button type="button" onClick={pickAnd(() => setActivityOpen(true))} className={ITEM}>
+          {/* the panel doesn't take the focus: it waits on the name button (it was on this item, now hidden), where Escape leaves it */}
+          <button
+            type="button"
+            onClick={pickAnd(() => {
+              btn.current?.focus()
+              setActivityOpen(true)
+            })}
+            className={ITEM}
+          >
             <span className="t-small block font-medium text-ink">Activity</span>
             <span className="t-fine block">
               What Shipyard did with your token{log.length ? ` · ${log.length} call${log.length === 1 ? '' : 's'}${writes ? `, ${writes} change${writes === 1 ? '' : 's'}` : ''}` : ''}
@@ -482,7 +508,15 @@ export function SessionRow({ onClose }: { onClose: () => void }) {
         </p>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={then(() => setActivityOpen(true))} className={`${btnLine} min-h-[40px]`}>
+        <button
+          type="button"
+          onClick={then(() => {
+            // the menu closes under the focus: it waits on the menu button
+            menuButton()?.focus()
+            setActivityOpen(true)
+          })}
+          className={`${btnLine} min-h-[40px]`}
+        >
           Activity
         </button>
         <button type="button" onClick={then(() => openReplaceDialog(menuButton()))} className={`${btnLine} min-h-[40px]`}>
@@ -545,12 +579,19 @@ function ReplaceDialog() {
   useEffect(() => {
     if (replaced) done.current?.focus()
   }, [replaced])
-  const close = () => box.current?.close()
+  // Close, Cancel, Done and Escape all close it through the store too, so the
+  // form inside goes at once and takes a check still under way with it (the
+  // native close event only comes a moment later)
+  const close = () => {
+    setReplaceOpen(false)
+    box.current?.close()
+  }
 
   return (
     <dialog
       ref={box}
       aria-labelledby={`${id}-title`}
+      onCancel={close}
       onClose={() => {
         setReplaceOpen(false)
         setReplaced(false)
@@ -568,10 +609,11 @@ function ReplaceDialog() {
             <h2 id={`${id}-title`} className="t-title">
               Token replaced
             </h2>
-            <p role="status" className="t-small mt-1.5 text-muted">
+            <p id={`${id}-done`} role="status" className="t-small mt-1.5 text-muted">
               Shipyard now uses the new token. Connected as <strong className="text-ink">{session.viewer.login}</strong> — {keptLine(session)}
             </p>
-            <button ref={done} type="button" onClick={close} className="t-button rounded-lg mt-5 min-h-[44px] border border-accent bg-accent px-5 text-white hover:bg-accentHover">
+            {/* the focus lands here as the result appears: described by it, so it's read out */}
+            <button ref={done} type="button" onClick={close} aria-describedby={`${id}-done`} className="t-button rounded-lg mt-5 min-h-[44px] border border-accent bg-accent px-5 text-white hover:bg-accentHover">
               Done
             </button>
           </div>
@@ -588,7 +630,7 @@ function ReplaceDialog() {
             <p className="t-small mb-4 mt-1.5 text-muted">
               {session ? 'Shipyard keeps using the current token until GitHub accepts the new one. Then the new one replaces it — its copy in this browser too.' : 'You’re not connected right now: this connects you.'}
             </p>
-            <TokenForm mode="replace" initialDays={session?.days ?? null} onDone={() => setReplaced(true)} onCancel={close} />
+            <TokenForm mode="replace" initialDays={session?.days ?? null} onDone={() => replaceOpen && setReplaced(true)} onCancel={close} />
           </>
         ))}
     </dialog>
@@ -611,9 +653,26 @@ function SessionNotice() {
     const t = setTimeout(() => setShown(null), AUTO_HIDE)
     return () => clearTimeout(t)
   }, [shown, held])
+  // just under the header, wherever it is: on the preview site a banner sits
+  // above it until the page scrolls past, and it must not cover the menu button
+  const layer = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!shown) return
+    const place = () => {
+      const bottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 64
+      if (layer.current) layer.current.style.top = `${Math.max(0, bottom) + 12}px`
+    }
+    place()
+    addEventListener('scroll', place, { passive: true })
+    addEventListener('resize', place)
+    return () => {
+      removeEventListener('scroll', place)
+      removeEventListener('resize', place)
+    }
+  }, [shown])
 
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[76px] z-50 flex justify-center px-4 md:justify-end md:px-6">
+    <div ref={layer} aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[76px] z-50 flex justify-center px-4 md:justify-end md:px-6">
       {shown && (
         <div
           onPointerEnter={() => setHeld(true)}

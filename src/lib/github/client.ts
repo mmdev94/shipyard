@@ -12,7 +12,7 @@
 // ms.computer sites.
 import { useSyncExternalStore } from 'react'
 import { clearActivity, logActivity } from './activity.ts'
-import { browserKeeper, DAY, MAX_DAYS, RECORD_KEY, type Keeper } from './keep.ts'
+import { browserKeeper, DAY, MAX_DAYS, NoAnswer, RECORD_KEY, type Keeper } from './keep.ts'
 
 export interface Viewer {
   login: string
@@ -33,10 +33,11 @@ export interface Session {
 
 /**
  * Why the last session ended: on its own (GitHub refused the token, the chosen
- * days ran out, the kept copy couldn't be read) or by Disconnect.
+ * days ran out, the kept copy couldn't be read, or the browser's storage didn't
+ * answer, so the kept copy couldn't be used this time) or by Disconnect.
  */
 export interface Notice {
-  why: 'expired' | 'ended' | 'unreadable' | 'signedOut'
+  why: 'expired' | 'ended' | 'unreadable' | 'noAnswer' | 'signedOut'
   /** the days that ran out ('ended') */
   days: number | null
   at: number
@@ -110,9 +111,13 @@ function end(why: 'expired' | 'ended' | 'unreadable', days: number | null = stat
   set({ session: null, restoring: false, notice: { why, days, at: Date.now() } })
 }
 
+// Bumped by Disconnect: a token still being checked when it's pressed mustn't connect afterwards.
+let signOuts = 0
+
 /** Disconnect: drop the token, delete any kept copy at once, and clear this tab's activity log. */
 export function signOut(): void {
   const had = Boolean(state.session)
+  signOuts++
   epoch++
   disarm()
   void keeper?.forget()
@@ -190,8 +195,15 @@ export function restore({ verify = true, fetchImpl }: { verify?: boolean; fetchI
       if (run !== epoch) return
       if (!kept) return set({ restoring: false })
       start({ token: kept.token, viewer: kept.viewer, until: kept.until, days: kept.days })
-    } catch {
+    } catch (e) {
       if (run !== epoch) return
+      // the browser's storage didn't answer: the copy may be fine, so it stays for the next visit,
+      // and what waits for the restore goes ahead without it. Nothing can be kept on this visit either:
+      // the form says so at once, instead of asking the same storage again.
+      if (e instanceof NoAnswer) {
+        canKeep = Promise.resolve(false)
+        return set({ restoring: false, ...(state.session ? {} : { notice: { why: 'noAnswer', days: null, at: Date.now() } }) })
+      }
       // only if it's still the copy that couldn't be read: another tab may have just replaced it
       if (k.raw() === raw) lose('unreadable', null)
       else set({ restoring: false })
@@ -254,7 +266,7 @@ export async function gh<T = unknown>(
   method: string,
   path: string,
   body?: unknown,
-  opts: { token?: string | null; fetchImpl?: FetchLike; allow404?: boolean } = {},
+  opts: { token?: string | null; fetchImpl?: FetchLike; allow404?: boolean; signal?: AbortSignal } = {},
 ): Promise<T> {
   // right after the page loads, the session's token may still be on its way
   if (opts.token === undefined) await sessionReady()
@@ -272,6 +284,7 @@ export async function gh<T = unknown>(
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: method === 'GET' ? 'no-cache' : 'no-store',
+      signal: opts.signal,
     })
   } catch {
     if (token) logActivity(method, path, 0)
@@ -294,39 +307,66 @@ export interface SignInOptions {
   /** keep an encrypted copy in this browser for this many days; null or 0 = this tab only */
   keepDays?: number | null
   fetchImpl?: FetchLike
+  /** aborted when the visitor calls it off (Cancel, or closing the form) before it's done */
+  signal?: AbortSignal
+}
+
+/** The visitor called the new token off before GitHub had answered (or before it was put in place). */
+const calledOff = () => new DOMException('Called off before the new token was put in place.', 'AbortError')
+
+/**
+ * A new token was called off after its copy had been written: the copy goes
+ * back to the session that stays (or away, after a Disconnect).
+ */
+function putBack() {
+  const s = state.session
+  if (s?.until != null) void keeper?.save({ token: s.token, viewer: s.viewer, until: s.until, days: s.days }).catch(() => keeper?.forget())
+  else void keeper?.forget()
 }
 
 /**
  * Checks a pasted token and starts a session with it. A session already there
- * (and its kept copy) is replaced only once GitHub has accepted the new token.
- * Throws a readable error. (A bare fetch function as the second argument still
- * works, as older tests pass it.)
+ * (and its kept copy) is replaced only once GitHub has accepted the new token,
+ * and not at all if it's called off meanwhile: `signal` aborted, or Disconnect
+ * pressed. Throws a readable error (an AbortError when called off). (A bare
+ * fetch function as the second argument still works, as older tests pass it.)
  */
 export async function signIn(raw: string, opts: SignInOptions | FetchLike = {}): Promise<Viewer> {
-  const { keepDays = null, fetchImpl } = typeof opts === 'function' ? { fetchImpl: opts } : opts
+  const { keepDays = null, fetchImpl, signal } = typeof opts === 'function' ? { fetchImpl: opts } : opts
   const token = raw.trim()
   if (!/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(token)) {
     throw new GhError('That doesn’t look like a GitHub token. Fine-grained tokens start with github_pat_.', 0)
   }
+  const outs = signOuts
+  const off = () => Boolean(signal?.aborted) || signOuts !== outs
   let user: Viewer
   try {
-    user = await gh<Viewer>('GET', '/user', undefined, { token, fetchImpl })
+    user = await gh<Viewer>('GET', '/user', undefined, { token, fetchImpl, signal })
   } catch (e) {
+    if (off()) throw calledOff()
     if (e instanceof GhError && e.status === 401) throw new GhError('GitHub didn’t accept that token — it may be expired or mistyped.', 401)
     throw e
   }
+  if (off()) throw calledOff()
   const viewer: Viewer = { login: user.login, avatar_url: user.avatar_url, html_url: user.html_url }
   const days = keepDays && keepDays > 0 ? Math.min(MAX_DAYS, Math.floor(keepDays)) : null
   let until: number | null = null
   if (days) {
     const at = Date.now() + days * DAY
+    const can = Boolean(keeper) && (await canKeepHere())
+    if (off()) throw calledOff()
     try {
-      if (!keeper || !(await canKeepHere())) throw new Error('this browser can’t keep it')
+      if (!keeper || !can) throw new Error('this browser can’t keep it')
       await keeper.save({ token, viewer, until: at, days })
       until = at
     } catch {
       // a copy kept before belongs to the old token: it mustn't come back on refresh
       void keeper?.forget()
+    }
+    // called off while the copy was being written: the old one goes back
+    if (off()) {
+      putBack()
+      throw calledOff()
     }
   } else {
     // this tab only: a copy kept from before mustn't come back on the next visit

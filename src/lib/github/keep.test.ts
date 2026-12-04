@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DAY, keepPref, makeKeeper, parseDays, PREF_KEY, RECORD_KEY, setKeepPref, Unreadable, untilText, type KeyStore, type StorageLike } from './keep.ts'
-import { checkTime, followOtherTab, gh, restore, sessionReady, sessionState, setKeeper, signIn, signOut, type FetchLike } from './client.ts'
+import { DAY, idbKeys, keepPref, makeKeeper, NoAnswer, parseDays, PREF_KEY, RECORD_KEY, setKeepPref, Unreadable, untilText, type KeyStore, type StorageLike } from './keep.ts'
+import { canKeepHere, checkTime, followOtherTab, gh, restore, sessionReady, sessionState, setKeeper, signIn, signOut, type FetchLike } from './client.ts'
 import { activitySnapshot } from './activity.ts'
 import { connectTokenUrl, tokenDays, tokenName } from '../setup.ts'
 
@@ -418,6 +418,152 @@ test('other tabs: Disconnect there drops a session from the copy here; a this-ta
   assert.equal(sessionState().session?.token, TOKEN)
   followOtherTab(null) // localStorage.clear() elsewhere
   assert.equal(sessionState().session?.token, TOKEN)
+  fresh()
+})
+
+// ── a new token called off while it's checked ───────────────────────────────
+
+/** GitHub's /user, answering only when `answer()` is called (a slow network). Like fetch, it gives up when aborted — unless told to answer anyway. */
+function slowGitHub(accept: Record<string, typeof VIEWER>, opts: { answersAnyway?: boolean } = {}) {
+  let answer!: () => void
+  const gate = new Promise<void>((r) => (answer = r))
+  const fetchImpl: FetchLike = async (_url, init) => {
+    const token = new Headers(init?.headers).get('Authorization')?.replace(/^Bearer /, '') ?? ''
+    await new Promise<void>((resolve, reject) => {
+      void gate.then(resolve)
+      if (!opts.answersAnyway) init?.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')))
+    })
+    return accept[token] ? new Response(JSON.stringify(accept[token])) : new Response('{"message":"Bad credentials"}', { status: 401 })
+  }
+  return { fetchImpl, answer: () => answer() }
+}
+
+test('a new token called off before GitHub answers (Cancel, Close, Escape) changes nothing: the session and its kept copy stay', async () => {
+  fresh()
+  const b = fakeBrowser()
+  setKeeper(b.keeper)
+  await signIn(TOKEN, { keepDays: 1, fetchImpl: fakeGitHub({ [TOKEN]: VIEWER }).fetchImpl })
+  const before = b.m.get(RECORD_KEY)
+  for (const [answersAnyway, keepDays] of [[false, 15], [true, 15], [true, null]] as const) {
+    const g = slowGitHub({ [OTHER]: { ...VIEWER, login: 'other' } }, { answersAnyway })
+    const ctl = new AbortController()
+    const replacing = signIn(OTHER, { keepDays, fetchImpl: g.fetchImpl, signal: ctl.signal })
+    ctl.abort()
+    g.answer()
+    await assert.rejects(replacing, { name: 'AbortError' })
+    await settle()
+    const s = sessionState().session
+    assert.deepEqual([s?.token, s?.days], [TOKEN, 1], `still the old session (GitHub ${answersAnyway ? 'answered anyway' : 'was never heard'}, ${keepDays ?? 'this tab'})`)
+    assert.equal(b.m.get(RECORD_KEY), before, 'and its kept copy, untouched')
+  }
+  fresh()
+})
+
+test('Disconnect while a new token is checked: it doesn’t connect afterwards, and nothing is kept', async () => {
+  fresh()
+  const b = fakeBrowser()
+  setKeeper(b.keeper)
+  await signIn(TOKEN, { keepDays: 1, fetchImpl: fakeGitHub({ [TOKEN]: VIEWER }).fetchImpl })
+  const g = slowGitHub({ [OTHER]: { ...VIEWER, login: 'other' } })
+  // no signal: Disconnect is pressed somewhere else (the nav menu), not in the form
+  const replacing = signIn(OTHER, { keepDays: 15, fetchImpl: g.fetchImpl })
+  signOut()
+  g.answer()
+  await assert.rejects(replacing, { name: 'AbortError' })
+  await settle()
+  assert.equal(sessionState().session, null)
+  assert.equal(sessionState().notice?.why, 'signedOut')
+  assert.equal(b.m.has(RECORD_KEY), false)
+  assert.equal(b.keyMap.size, 0)
+  fresh()
+})
+
+test('called off while the new copy is being written: the old copy goes back (none after a Disconnect)', async () => {
+  for (const how of ['cancel', 'disconnect'] as const) {
+    fresh()
+    const s = memStorage()
+    const k = memKeys()
+    // a key store that waits (when told to) while a copy is being written
+    let hold: Promise<void> | null = null
+    let inSave = () => {}
+    const slowKeys: KeyStore = {
+      ...k.keys,
+      async get() {
+        if (hold) {
+          inSave()
+          await hold
+        }
+        return k.keys.get()
+      },
+    }
+    const keeper = makeKeeper(s.storage, slowKeys, subtle)
+    setKeeper(keeper)
+    const g = fakeGitHub({ [TOKEN]: VIEWER, [OTHER]: { ...VIEWER, login: 'other' } })
+    await signIn(TOKEN, { keepDays: 1, fetchImpl: g.fetchImpl })
+    const before = await keeper.load()
+
+    let release = () => {}
+    hold = new Promise((r) => (release = r))
+    const saving = new Promise<void>((r) => (inSave = r))
+    const ctl = new AbortController()
+    const replacing = signIn(OTHER, { keepDays: 15, fetchImpl: g.fetchImpl, signal: ctl.signal })
+    await saving
+    if (how === 'cancel') ctl.abort()
+    else signOut()
+    hold = null
+    release()
+    await assert.rejects(replacing, { name: 'AbortError' })
+    await settle()
+    if (how === 'cancel') {
+      assert.equal(sessionState().session?.token, TOKEN)
+      assert.deepEqual(await keeper.load(), before, 'cancelled: the old token’s copy is back, same days and end')
+    } else {
+      assert.equal(sessionState().session, null)
+      assert.equal(s.m.has(RECORD_KEY), false, 'disconnected: nothing kept')
+      assert.equal(k.m.size, 0)
+    }
+  }
+  fresh()
+})
+
+test('IndexedDB that never answers holds nothing up: days fall back to this tab; a kept copy is left for the next visit', async () => {
+  // open() returns a request that never fires success, error or blocked (an old Safari's could hang)
+  const silent = { open: () => ({}) } as unknown as IDBFactory
+  await assert.rejects(idbKeys(silent, 20).get(), NoAnswer)
+  assert.equal(await makeKeeper(memStorage().storage, idbKeys(silent, 20), subtle).canKeep(), false)
+
+  // a connection that opens after the wait is closed again
+  let req: { result?: { close(): void }; onsuccess?: () => void } = {}
+  let closed = false
+  await assert.rejects(idbKeys({ open: () => (req = {}) } as unknown as IDBFactory, 20).get(), NoAnswer)
+  req.result = { close: () => void (closed = true) }
+  req.onsuccess?.()
+  assert.equal(closed, true)
+
+  // connecting for 15 days: connected for this tab, with the note
+  fresh()
+  setKeeper(makeKeeper(memStorage().storage, idbKeys(silent, 20), subtle))
+  await signIn(TOKEN, { keepDays: 15, fetchImpl: fakeGitHub({ [TOKEN]: VIEWER }).fetchImpl })
+  assert.deepEqual([sessionState().session?.token, sessionState().session?.until, sessionState().session?.fellBack], [TOKEN, null, true])
+
+  // a copy kept on an earlier visit: the restore gives up, says why, and leaves the copy
+  fresh()
+  const b = fakeBrowser()
+  await b.keeper.save({ token: TOKEN, viewer: VIEWER, until: Date.now() + DAY, days: 1 })
+  const rec = b.m.get(RECORD_KEY)
+  setKeeper(makeKeeper(b.storage, idbKeys(silent, 20), subtle))
+  const g = fakeGitHub({})
+  void restore({ fetchImpl: g.fetchImpl })
+  assert.equal(sessionState().restoring, true)
+  // a call made meanwhile (checking a public repo) goes ahead, without a token
+  await gh('GET', '/repos/octo/public', undefined, { fetchImpl: g.fetchImpl }).catch(() => {})
+  assert.deepEqual(g.asked.map((x) => x.auth), [null])
+  await sessionReady()
+  assert.deepEqual([sessionState().session, sessionState().restoring, sessionState().notice?.why], [null, false, 'noAnswer'])
+  assert.equal(b.m.get(RECORD_KEY), rec, 'the kept copy stays for the next visit')
+  const t0 = Date.now()
+  assert.equal(await canKeepHere(), false, 'nothing can be kept on this visit either…')
+  assert.ok(Date.now() - t0 < 15, '…and the form knows at once, without asking the same storage again')
   fresh()
 })
 

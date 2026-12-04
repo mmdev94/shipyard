@@ -51,6 +51,14 @@ export class Unreadable extends Error {
   }
 }
 
+/** IndexedDB didn't answer in time: nothing is known about the kept copy, so it isn't deleted. */
+export class NoAnswer extends Error {
+  constructor() {
+    super('This browser’s storage didn’t answer.')
+    this.name = 'NoAnswer'
+  }
+}
+
 export interface Keeper {
   /** null when nothing is kept; 'broken' when something is, but not in a shape this version reads */
   peek(): Peek | null | 'broken'
@@ -58,7 +66,7 @@ export interface Keeper {
   raw(): string | null
   /** encrypts and keeps it, making the key first if there is none */
   save(k: Kept): Promise<void>
-  /** decrypts the kept copy; null when there is none, Unreadable when it can't be */
+  /** decrypts the kept copy; null when there is none, Unreadable when it can't be, NoAnswer when IndexedDB doesn't answer */
   load(): Promise<Kept | null>
   /** deletes the kept copy and its key (a new key is made next time) */
   forget(): Promise<void>
@@ -172,17 +180,38 @@ export function makeKeeper(storage: StorageLike, keys: KeyStore, subtle: SubtleC
   }
 }
 
-/** The key, in IndexedDB: database "shipyard", store "keys", entry "github". */
-export function idbKeys(idb: IDBFactory): KeyStore {
+/**
+ * The key, in IndexedDB: database "shipyard", store "keys", entry "github".
+ * An IndexedDB that never answers (an old Safari's first open could hang)
+ * mustn't hold up the page: after `wait` ms it counts as no answer, and a
+ * connection that opens later is closed again.
+ */
+export function idbKeys(idb: IDBFactory, wait = 3000): KeyStore {
   const open = () =>
     new Promise<IDBDatabase>((resolve, reject) => {
       const req = idb.open('shipyard', 1)
+      let gaveUp = false
+      const timer = setTimeout(() => {
+        gaveUp = true
+        reject(new NoAnswer())
+      }, wait)
       req.onupgradeneeded = () => {
         if (!req.result.objectStoreNames.contains('keys')) req.result.createObjectStore('keys')
       }
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = () => reject(req.error ?? new Error('IndexedDB refused'))
-      req.onblocked = () => reject(new Error('IndexedDB is busy in another tab'))
+      req.onsuccess = () => {
+        clearTimeout(timer)
+        if (gaveUp) req.result.close()
+        else resolve(req.result)
+      }
+      req.onerror = () => {
+        clearTimeout(timer)
+        reject(req.error ?? new Error('IndexedDB refused'))
+      }
+      req.onblocked = () => {
+        clearTimeout(timer)
+        gaveUp = true
+        reject(new Error('IndexedDB is busy in another tab'))
+      }
     })
   const run = async <T>(mode: IDBTransactionMode, job: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
     const db = await open()
