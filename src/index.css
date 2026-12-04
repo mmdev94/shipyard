@@ -73,8 +73,9 @@
     --muted: 99 99 112;
     --line: 228 228 234;
     --accent: 117 76 255;
-    /* the violet under white text (filled buttons, badges); in light it is the accent */
-    --accent-fill: 117 76 255;
+    /* the violet under white text (filled buttons, badges): a little deeper than the
+       accent, so a label stays 4.5:1 under a button's sheen too */
+    --accent-fill: 108 77 245;
     --accent-hover: 99 58 240;
     --accent-soft: 243 239 255;
     --accent-text: 99 58 240;
