@@ -156,7 +156,7 @@ function DemoProof() {
   const rows = s.sites.slice(0, 3)
   return (
     <div className={pad}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(max(9.5rem,34%),1fr))] gap-3 lg:grid-cols-4">
         <Stat label="Up right now" value={`${up} / ${s.sites.length}`} />
         <Stat label="Average uptime, 24 h" value={pct(avg)} />
         <Stat label="Typical response" value={secs(ttfb)} />

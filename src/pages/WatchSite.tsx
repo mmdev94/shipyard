@@ -51,7 +51,8 @@ export function SitePage({ slug }: { slug: string }) {
               {last.tries === 2 && last.up && <> (on the second try — the first got {last.firstError})</>}. <Receipt run={summary.run} />
             </p>
           )}
-          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* two tiles a row while each is wide enough for its number on one line (9.5rem), else one */}
+          <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(max(9.5rem,34%),1fr))] gap-3 lg:grid-cols-4">
             <Stat label="Uptime, 24 h" value={pct(s.up24)} note={`${s.checks24} checks`} tone={s.up24 != null && s.up24 < 0.95 ? 'bad' : undefined} />
             <Stat label="Uptime, 7 days" value={pct(s.up7)} />
             <Stat label="Median response" value={secs(s.ttfb50)} note={s.ttfb90 != null ? `slowest 10%: over ${secs(s.ttfb90)}` : 'no good answers in 24 h'} />

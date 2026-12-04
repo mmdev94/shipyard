@@ -67,12 +67,13 @@ function Hero({ data }: { data: Loaded }) {
             <a href={PROBE_RUNS} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">See the runs ↗</a>
           </p>
         )}
-        <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* two tiles a row while each is wide enough for its number on one line (9.5rem), else one */}
+        <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(max(9.5rem,34%),1fr))] gap-3 lg:grid-cols-5">
           <Stat label="Up right now" value={`${up} / ${summary.sites.length}`} tone={down ? 'bad' : undefined} note={down ? `${down} answering with errors` : 'every site answered'} />
           <Stat label="Average uptime, 24 h" value={pct(avgUp)} note="share of checks that got a good answer" />
           <Stat label="Typical response" value={secs(ttfb)} note="time to first byte, median of the sites, 24 h" />
           <Stat label="Served by miners" value={good.length ? `${miners} / ${good.length}` : '—'} note="up sites whose last answer came from a miner’s copy" />
-          <div className="col-span-2 lg:col-span-1">
+          <div className="col-span-full lg:col-span-1">
             <Stat
               label="Miners take over in"
               value={take.takeoverMedian != null ? `~${take.takeoverMedian} min` : '—'}
