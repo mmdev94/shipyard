@@ -72,7 +72,8 @@ export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: strin
           ))}
           <span data-line className="text-gradient block pb-1">Keep your data.</span>
         </Title>
-        <p data-intro className="t-lead mx-auto mt-5 max-w-[54ch] text-muted">
+        {/* 54 of Geist's zeros, in em not ch: the box keeps its width while the fallback font shows */}
+        <p data-intro className="t-lead mx-auto mt-5 max-w-[35.1em] text-muted">
           Paste a GitHub repo. Shipyard checks it against every ms.computer rule, puts it live on each push, and keeps your app’s data across updates.
         </p>
 

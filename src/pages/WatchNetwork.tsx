@@ -67,12 +67,13 @@ function Hero({ data }: { data: Loaded }) {
             <a href={PROBE_RUNS} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">See the runs ↗</a>
           </p>
         )}
-        <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* two tiles a row while each is wide enough for its number on one line (9.5rem), else one */}
+        <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(max(9.5rem,34%),1fr))] gap-3 lg:grid-cols-5">
           <Stat label="Up right now" value={`${up} / ${summary.sites.length}`} tone={down ? 'bad' : undefined} note={down ? `${down} answering with errors` : 'every site answered'} />
           <Stat label="Average uptime, 24 h" value={pct(avgUp)} note="share of checks that got a good answer" />
           <Stat label="Typical response" value={secs(ttfb)} note="time to first byte, median of the sites, 24 h" />
           <Stat label="Served by miners" value={good.length ? `${miners} / ${good.length}` : '—'} note="up sites whose last answer came from a miner’s copy" />
-          <div className="col-span-2 lg:col-span-1">
+          <div className="col-span-full lg:col-span-1">
             <Stat
               label="Miners take over in"
               value={take.takeoverMedian != null ? `~${take.takeoverMedian} min` : '—'}
@@ -193,7 +194,7 @@ function Sites({ data }: { data: Loaded }) {
       .sort((a, b) => ORDER[statusOf(a, summary.generated)] - ORDER[statusOf(b, summary.generated)] || a.name.localeCompare(b.name))
   }, [summary, q])
   return (
-    <section id="sites" className="mx-auto max-w-shell scroll-mt-24 px-5 pt-14 md:px-8">
+    <section id="sites" className="mx-auto max-w-shell scroll-mt-24 px-5 py-14 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="eyebrow">Every site</span>
@@ -235,7 +236,7 @@ function Trend({ data }: { data: Loaded }) {
   })
   const measured = upShare.filter((v) => v != null).length
   return (
-    <section className="mx-auto max-w-shell px-5 pt-16 md:px-8">
+    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
       <span className="eyebrow">The week</span>
       <h2 className="mt-3 t-h2">How fast ms.computer answers</h2>
       <p className="mt-2 max-w-[62ch] t-lead text-muted">
@@ -255,7 +256,7 @@ function Incidents({ data }: { data: Loaded }) {
     .sort((a, b) => b.start.localeCompare(a.start))
     .slice(0, 12)
   return (
-    <section className="mx-auto max-w-shell px-5 pt-16 md:px-8">
+    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
       <span className="eyebrow">Incidents</span>
       <h2 className="mt-3 t-h2">Recent downtime</h2>
       {outs.length > 0 && (
@@ -298,7 +299,7 @@ function Incidents({ data }: { data: Loaded }) {
 function Proof({ data }: { data: Loaded }) {
   const urls = data.summary.sites.map((s) => ({ url: s.url, name: s.name }))
   return (
-    <section className="mx-auto max-w-shell px-5 pt-16 md:px-8">
+    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
       <span className="eyebrow">Don’t take our word for it</span>
       <h2 className="mt-3 t-h2">Check the checker</h2>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -314,7 +315,7 @@ function Proof({ data }: { data: Loaded }) {
 
 function Cta() {
   return (
-    <section className="mx-auto max-w-shell px-5 pt-16 md:px-8">
+    <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
       <div className="grid gap-6 bg-ink p-8 text-bg md:grid-cols-[1fr_auto] md:items-center md:p-10">
         <div>
           <p className="t-h3">Have a site on ms.computer?</p>
@@ -342,7 +343,7 @@ export function Network() {
       <Sites data={data} />
       <Trend data={data} />
       <Incidents data={data} />
-      <section className="mx-auto max-w-shell px-5 pt-16 md:px-8">
+      <section className="mx-auto max-w-shell px-5 py-16 md:px-8">
         <span className="eyebrow">Alerts</span>
         <h2 className="mt-3 t-h2">Hear about it when it happens</h2>
         <div className="mt-6 grid gap-4 lg:grid-cols-2">

@@ -189,7 +189,9 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
           <div>
             <span className="eyebrow">Deploy tracker</span>
             <h1 className="page-title">
-              {owner}/<span className="text-accent">{repo}</span>
+              {/* on a phone a long name breaks after the slash first */}
+              {owner}/<wbr />
+              <span className="text-accent">{repo}</span>
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -227,9 +229,10 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
+                        {/* success in the deeper green, like the check's verdict badge: 4.5:1 for the small label */}
                         <span
                           className={`t-label rounded-full px-2.5 py-0.5 text-bg ${
-                            running ? 'bg-accent' : failed ? 'bg-danger' : run.conclusion === 'success' ? 'bg-ok' : 'bg-muted'
+                            running ? 'bg-accent' : failed ? 'bg-danger' : run.conclusion === 'success' ? 'bg-success' : 'bg-muted'
                           }`}
                         >
                           {badge}

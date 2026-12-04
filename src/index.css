@@ -62,8 +62,8 @@
     --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
     /* the page-change curtain (lib/curtain) */
     --curtain: 117 76 255;
-    /* lightness of people's name colours in chat */
-    --name-l: 34%;
+    /* lightness of people's name colours in chat: 4.5:1 for every hue, also on a highlighted row */
+    --name-l: 27%;
     color-scheme: light;
     --bg: 255 255 255;
     --bg2: 249 249 251;
@@ -73,6 +73,8 @@
     --muted: 99 99 112;
     --line: 228 228 234;
     --accent: 117 76 255;
+    /* the violet under white text (filled buttons, badges); in light it is the accent */
+    --accent-fill: 117 76 255;
     --accent-hover: 99 58 240;
     --accent-soft: 243 239 255;
     --accent-text: 99 58 240;
@@ -91,6 +93,9 @@
     --good-text: 21 128 61;
     --bad-text: 185 28 28;
     --empty: 228 228 234;
+    /* the middle of the hero headline's gradient (.text-gradient): 3:1 over the aurora at its deepest */
+    --gradient-violet: 124 58 237;
+    --gradient-blue: 37 99 235;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -105,8 +110,12 @@
       --ink2: 214 214 220;
       --muted: 150 150 162;
       --line: 42 42 50;
-      --accent: 131 94 255;
-      --accent-hover: 150 118 255;
+      /* text needs a lighter violet on a dark page than white text needs under it:
+         accent text is 4.5:1 or more on every dark surface, tinted rows too; the
+         fill (the curtain's violet) gives white text 5.2:1, and hover deepens it */
+      --accent: 145 112 255;
+      --accent-fill: 108 77 245;
+      --accent-hover: 99 58 240;
       --accent-soft: 34 27 58;
       --accent-text: 172 150 255;
       --ok: 74 222 128;
@@ -124,6 +133,8 @@
       --good-text: 74 222 128;
       --bad-text: 248 113 113;
       --empty: 42 42 50;
+      --gradient-violet: 167 139 250;
+      --gradient-blue: 96 165 250;
     }
   }
 
@@ -142,8 +153,8 @@
   ::selection { background: rgb(var(--accent) / 0.22); }
   :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
   input, textarea, select { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
-  /* phones zoom into a field under 16px when it's focused */
-  @media (max-width: 639px) {
+  /* phones zoom into a field under 16px when it's focused, held sideways too */
+  @media (max-width: 639px), (pointer: coarse) {
     input, textarea, select { font-size: max(16px, 1em) !important; }
   }
 }
@@ -238,7 +249,8 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
      utilities are fine). Weights: 400 for anything large, 450 for t-h3, 500
      for titles, buttons and labels; 600 only for the logo and the wordmark. */
   .t-display { font-family: var(--font-sans); font-size: clamp(2.5rem, 1.386rem + 4.571vw, 5.5rem); font-weight: 400; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
-  .t-h1, .page-title { font-family: var(--font-sans); font-size: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
+  /* titles can hold a name (owner/repo, a site): a long one breaks instead of running off a phone */
+  .t-h1, .page-title { font-family: var(--font-sans); font-size: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
   .t-h2 { font-family: var(--font-sans); font-size: clamp(1.875rem, 1.457rem + 1.714vw, 3rem); font-weight: 400; line-height: 1.08; letter-spacing: -0.032em; text-wrap: balance; }
   .t-h3 { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); font-weight: 450; line-height: 1.2; letter-spacing: -0.022em; text-wrap: balance; }
   .t-title { font-family: var(--font-sans); font-size: clamp(1.0625rem, 1.016rem + 0.19vw, 1.1875rem); font-weight: 500; line-height: 1.35; letter-spacing: -0.012em; }
@@ -300,7 +312,7 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
     justify-content: center;
     gap: 0.4rem;
     border-radius: 0.6rem;
-    background-color: rgb(var(--accent));
+    background-color: rgb(var(--accent-fill));
     color: #fff;
     font-size: 0.875rem;
     font-weight: 500;
@@ -326,6 +338,8 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
   .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
 
+  /* white text on violet (buttons, step numbers, badges) sits on the fill, not the text accent */
+  .bg-accent.text-white { background-color: rgb(var(--accent-fill)); border-color: rgb(var(--accent-fill)); }
   /* every filled accent button: a little depth and a soft glow */
   .btn-primary,
   a.bg-accent.text-white,
@@ -378,7 +392,7 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   [data-tilt]:hover::after { opacity: 1; }
 
   .text-gradient {
-    background: linear-gradient(100deg, rgb(var(--accent)) 0%, #a78bfa 22%, #60a5fa 50%, #a78bfa 78%, rgb(var(--accent)) 100%) 0% 0% / 200% 100%;
+    background: linear-gradient(100deg, rgb(var(--accent)) 0%, rgb(var(--gradient-violet)) 22%, rgb(var(--gradient-blue)) 50%, rgb(var(--gradient-violet)) 78%, rgb(var(--accent)) 100%) 0% 0% / 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

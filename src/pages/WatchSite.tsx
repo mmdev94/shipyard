@@ -51,7 +51,8 @@ export function SitePage({ slug }: { slug: string }) {
               {last.tries === 2 && last.up && <> (on the second try — the first got {last.firstError})</>}. <Receipt run={summary.run} />
             </p>
           )}
-          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* two tiles a row while each is wide enough for its number on one line (9.5rem), else one */}
+          <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(max(9.5rem,34%),1fr))] gap-3 lg:grid-cols-4">
             <Stat label="Uptime, 24 h" value={pct(s.up24)} note={`${s.checks24} checks`} tone={s.up24 != null && s.up24 < 0.95 ? 'bad' : undefined} />
             <Stat label="Uptime, 7 days" value={pct(s.up7)} />
             <Stat label="Median response" value={secs(s.ttfb50)} note={s.ttfb90 != null ? `slowest 10%: over ${secs(s.ttfb90)}` : 'no good answers in 24 h'} />
@@ -64,14 +65,14 @@ export function SitePage({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
+      <section className="mx-auto max-w-shell px-5 py-12 md:px-8">
         <h2 className="t-h2">7 days, hour by hour</h2>
         <div data-reveal className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
           <HourBars hours={summary.hours} h={s.h} height={40} />
         </div>
       </section>
 
-      <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
+      <section className="mx-auto max-w-shell px-5 py-12 md:px-8">
         <h2 className="t-h2">Response time</h2>
         <p className="mt-1 t-lead text-muted">Median time to first byte of each hour’s good answers, from GitHub’s servers.</p>
         <div data-reveal className="rounded-xl mt-4 border border-line bg-surface p-4 md:p-6">
@@ -86,7 +87,7 @@ export function SitePage({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
+      <section className="mx-auto max-w-shell px-5 py-12 md:px-8">
         <h2 className="t-h2">Downtime, last 7 days</h2>
         {s.incidents.length === 0 ? (
           <p className="mt-3 text-muted">None. Every check got a good answer.</p>
@@ -107,7 +108,7 @@ export function SitePage({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
+      <section className="mx-auto max-w-shell px-5 py-12 md:px-8">
         <h2 className="t-h2">Deploys and miners</h2>
         <p className="mt-1 max-w-[70ch] t-lead text-muted">
           Right after a deploy, ms.computer’s own copy answers (“origin”); then miners take over (“replica”). Each switch measured in 7 days:
@@ -137,23 +138,23 @@ export function SitePage({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="mx-auto max-w-shell px-5 pt-12 md:px-8">
+      {/* one section: no divider between the alerts card and the cards under it */}
+      <section className="mx-auto max-w-shell px-5 py-12 md:px-8">
         <GetAlerts slug={slug} name={s.name} />
-      </section>
-
-      <section className="mx-auto grid max-w-shell gap-4 px-5 pt-4 md:px-8 lg:grid-cols-2">
-        <BrowserTest urls={[{ url: s.url, name: s.name }]} title="Test it from your browser" />
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <h3 className="t-title">Uptime badge for your README</h3>
-          <p className="mt-1 t-small text-muted">Updated with every check. It links back here.</p>
-          <img src={badge} alt={`${s.name} uptime badge`} className="mt-3 h-5" />
-          <div className="mt-3">
-            <CodeLine text={badgeMd} />
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <BrowserTest urls={[{ url: s.url, name: s.name }]} title="Test it from your browser" />
+          <div className="rounded-xl border border-line bg-surface p-5">
+            <h3 className="t-title">Uptime badge for your README</h3>
+            <p className="mt-1 t-small text-muted">Updated with every check. It links back here.</p>
+            <img src={badge} alt={`${s.name} uptime badge`} className="mt-3 h-5" />
+            <div className="mt-3">
+              <CodeLine text={badgeMd} />
+            </div>
+            <p className="mt-4 t-fine text-muted">
+              Raw data for this site is in every file on the{' '}
+              <a href={DATA_TREE} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">data branch ↗</a>.
+            </p>
           </div>
-          <p className="mt-4 t-fine text-muted">
-            Raw data for this site is in every file on the{' '}
-            <a href={DATA_TREE} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">data branch ↗</a>.
-          </p>
         </div>
       </section>
 
