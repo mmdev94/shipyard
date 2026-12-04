@@ -10,7 +10,8 @@ const EXAMPLES = [
   { label: 'fastapi/full-stack-fastapi-template', note: 'database' },
 ]
 
-export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
+/** The home page's headline and repo box; `titleAs="h2"` where another page shows it under its own h1 (/motion). */
+export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: string; busy: boolean; titleAs?: 'h1' | 'h2' }) {
   const [value, setValue] = useState(initial ?? '')
   const [error, setError] = useState('')
   useEffect(() => {
@@ -61,7 +62,7 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
           Storage for ms.computer apps
           <span aria-hidden>→</span>
         </a>
-        <h1 className="t-display mt-6 text-ink">
+        <Title className="t-display mt-6 text-ink">
           {'Deploy on every push.'.split(' ').map((w, i) => (
             <Fragment key={i}>
               <span className="inline-block overflow-hidden pb-[0.06em] align-top">
@@ -70,7 +71,7 @@ export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
             </Fragment>
           ))}
           <span data-line className="text-gradient block pb-1">Keep your data.</span>
-        </h1>
+        </Title>
         <p data-intro className="t-lead mx-auto mt-5 max-w-[54ch] text-muted">
           Paste a GitHub repo. Shipyard checks it against every ms.computer rule, puts it live on each push, and keeps your app’s data across updates.
         </p>

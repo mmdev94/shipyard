@@ -240,12 +240,18 @@ export async function goBack() {
   await reveal()
 }
 
-/** Plays the curtain on the spot, for the /motion review page. */
+/**
+ * Plays the curtain on the spot, for the /motion review page. Not with
+ * reduced motion: the curtain is hidden then, so all it would do is freeze
+ * the page for a moment and nudge it up and down.
+ */
 export async function playCurtainDemo() {
-  if (phase !== 'idle') return
+  if (phase !== 'idle' || reduced()) return
   build()
+  // focus goes back where it was (the button), not to the page's title
+  const was = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const then = afterNav
-  afterNav = () => {}
+  afterNav = () => was?.focus({ preventScroll: true })
   await cover('Shipyard')
   await new Promise((r) => setTimeout(r, 650))
   await hold(Promise.resolve())
