@@ -246,16 +246,17 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
     <div ref={ref} className="relative">
       {width > 0 && (
         <svg width={width} height={H} role="img" aria-label={label} className="touch-none" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setI(null)}>
+          {/* greys and the label's halo from the theme's tokens, so the chart reads in dark mode too */}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? '#c3c2b7' : '#e1e0d9'} strokeWidth="1" />
-              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#696d7e" className="tabular">
+              <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'stroke-ink/25' : 'stroke-line'} strokeWidth="1" />
+              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" className="tabular fill-muted">
                 {t === 0 ? '0' : secs(t)}
               </text>
             </g>
           ))}
           {days.map(({ k, d }) => (
-            <text key={k} x={x(k)} y={H - 8} textAnchor="middle" fontSize="11" fill="#696d7e">
+            <text key={k} x={x(k)} y={H - 8} textAnchor="middle" fontSize="11" className="fill-muted">
               {d.toLocaleDateString(undefined, { weekday: 'short' })}
             </text>
           ))}
@@ -267,16 +268,16 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
           ))}
           {lastK >= 0 && i == null && (
             <>
-              <circle cx={x(lastK)} cy={y(values[lastK]!)} r="5" fill="#8f63ff" stroke="#fff" strokeWidth="2" />
-              <text x={x(lastK) - 10} y={y(values[lastK]!) - 12} textAnchor="end" fontSize="12" fontWeight="600" fill="#16161a" stroke="#fff" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
+              <circle cx={x(lastK)} cy={y(values[lastK]!)} r="5" fill="#8f63ff" className="stroke-surface" strokeWidth="2" />
+              <text x={x(lastK) - 10} y={y(values[lastK]!) - 12} textAnchor="end" fontSize="12" fontWeight="600" className="fill-ink stroke-surface" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
                 {secs(values[lastK])}
               </text>
             </>
           )}
           {i != null && (
             <>
-              <line x1={x(i)} x2={x(i)} y1={pad.t} y2={y(0)} stroke="#c3c2b7" strokeWidth="1" />
-              {values[i] != null && <circle cx={x(i)} cy={y(values[i]!)} r="5" fill="#8f63ff" stroke="#fff" strokeWidth="2" />}
+              <line x1={x(i)} x2={x(i)} y1={pad.t} y2={y(0)} className="stroke-ink/25" strokeWidth="1" />
+              {values[i] != null && <circle cx={x(i)} cy={y(values[i]!)} r="5" fill="#8f63ff" className="stroke-surface" strokeWidth="2" />}
             </>
           )}
         </svg>
