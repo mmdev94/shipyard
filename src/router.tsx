@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@t
 import { lazyPage } from './lib/loadCode'
 import { attachRouter, isAppPath, scrollToSection } from './lib/route'
 import { scrollPageTo, stopGlide } from './lib/smooth'
+import { go, startCurtain } from './lib/curtain'
 import { isRef, isSite } from './lib/talk'
 import { NotFound, PageLoading, Shell } from './App'
 import { PageError } from './components/ChunkBoundary'
@@ -155,7 +156,9 @@ declare module '@tanstack/react-router' {
   }
 }
 
-attachRouter(router)
+// in-app navigation goes through the page-change curtain (lib/curtain)
+attachRouter(router, go)
+startCurtain(router as never)
 // a glide still going would fight the new page's scroll position
 router.subscribe('onBeforeNavigate', stopGlide)
 
@@ -183,7 +186,7 @@ export function routeLinks() {
       else scrollPageTo(0)
       return
     }
-    void router.navigate({ href: a.pathname + a.search + a.hash })
+    void go(a.pathname + a.search + a.hash)
   })
   let last = ''
   const preload = (e: Event) => {

@@ -5,6 +5,7 @@ import { SessionChip } from './Connect'
 import { useSession } from '../lib/github/client.ts'
 import { setActivityOpen } from '../lib/github/activity.ts'
 import { useRoute, type Route } from '../lib/route'
+import { focusAfterNavigation } from '../lib/curtain'
 
 type Page = Route['page']
 
@@ -26,7 +27,7 @@ const DOCS: { label: string; note: string; href: string; pages: Page[] }[] = [
 ]
 
 export const linkClass = (on: boolean) =>
-  `relative overflow-hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
+  `t-nav relative overflow-hidden rounded-full px-3.5 py-1.5 transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
 
 /**
  * A soft circle that grows from where the pointer comes in, and shrinks toward
@@ -137,8 +138,8 @@ function DocsMenu({ page }: { page: Page }) {
         <div ref={menu} style={{ transform: 'translateX(-50%)' }} className="absolute left-1/2 top-full z-50 mt-3 w-[330px] origin-top rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {DOCS.map((d) => (
             <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
-              <span className="block text-[14px] font-medium text-ink">{d.label}</span>
-              <span className="block text-[13px] leading-snug text-muted">{d.note}</span>
+              <span className="t-small block font-medium text-ink">{d.label}</span>
+              <span className="t-fine block">{d.note}</span>
             </a>
           ))}
         </div>
@@ -259,8 +260,8 @@ export function Nav() {
           {page !== 'home' && (
             <a
               href="/"
-              onClick={() => setTimeout(() => document.getElementById('repo')?.focus(), 80)}
-              className="btn-primary hidden px-4 py-2 text-[14px] sm:inline-flex"
+              onClick={() => focusAfterNavigation(() => document.getElementById('repo')?.focus())}
+              className="btn-primary hidden px-4 py-2 sm:inline-flex"
             >
               Check a repo
             </a>
@@ -298,15 +299,15 @@ export function Nav() {
         >
           <div className="mx-auto grid max-w-shell gap-1">
             {MAIN.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => setOpen(false)} className={`rounded-lg px-3 py-2.5 text-[16px] font-medium ${l.pages.includes(page) ? 'bg-bg2 text-ink' : 'text-ink2'}`}>
+              <a key={l.href} href={l.href} onClick={() => setOpen(false)} className={`t-title rounded-lg px-3 py-2.5 ${l.pages.includes(page) ? 'bg-bg2 text-ink' : 'text-ink2'}`}>
                 {l.label}
               </a>
             ))}
-            <p className="mt-3 px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Docs</p>
+            <p className="t-label mt-3 px-3">Docs</p>
             {DOCS.map((d) => (
               <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`rounded-lg px-3 py-2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
-                <span className="block text-[15px] font-medium text-ink2">{d.label}</span>
-                <span className="block text-[13px] text-muted">{d.note}</span>
+                <span className="t-small block font-medium text-ink2">{d.label}</span>
+                <span className="t-fine block">{d.note}</span>
               </a>
             ))}
           </div>
@@ -322,7 +323,7 @@ export function Nav() {
                   setOpen(false)
                   setActivityOpen(true)
                 }}
-                className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-[12px] font-medium text-muted hover:text-ink"
+                className="t-label shrink-0 rounded-lg border border-line px-2.5 py-1.5 hover:text-ink"
               >
                 Activity
               </button>

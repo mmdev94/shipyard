@@ -41,10 +41,13 @@ export default {
         badText: v('bad-text'),
         empty: v('empty'),
       },
+      // one family per role, each with its size-matched fallback (src/index.css);
+      // display and body stay as aliases while components move to the t-* roles
       fontFamily: {
-        display: ['Geist', 'system-ui', 'sans-serif'],
-        body: ['Geist', 'system-ui', 'sans-serif'],
-        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+        sans: ['Geist', '"Geist Fallback"', 'system-ui', 'sans-serif'],
+        display: ['Geist', '"Geist Fallback"', 'system-ui', 'sans-serif'],
+        body: ['Geist', '"Geist Fallback"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', '"Geist Mono Fallback"', 'ui-monospace', 'monospace'],
       },
       maxWidth: { shell: '1120px', frame: '1320px', prose: '640px' },
       transitionTimingFunction: { smooth: 'cubic-bezier(0.16,1,0.3,1)' },

@@ -105,8 +105,12 @@ type Nav = {
   history: { subscribe: (f: (a: { location: { pathname: string }; action: { type: string } }) => void) => () => void }
 }
 let nav: Nav | null = null
-export function attachRouter(r: Nav) {
+/** How in-app navigation happens once the curtain is wired (lib/curtain); the router's own until then. */
+type Go = (href: string, opts?: { replace?: boolean }) => Promise<void>
+let go: Go | null = null
+export function attachRouter(r: Nav, through?: Go) {
   nav = r
+  go = through ?? null
   trail.splice(0, trail.length, window.location.pathname)
   r.history.subscribe(({ location, action }) => {
     scrolling?.()
@@ -114,11 +118,33 @@ export function attachRouter(r: Nav) {
   })
 }
 
-/** Goes to an in-app path ("/track/a/b"). */
+/** Goes to an in-app path ("/track/a/b"), with the page-change curtain when it's another page. */
 export function navigateTo(path: string, opts: { replace?: boolean } = {}) {
-  if (nav) void nav.navigate({ href: path, replace: opts.replace })
+  if (go) void go(path, opts)
+  else if (nav) void nav.navigate({ href: path, replace: opts.replace })
   else window.location.assign(path)
 }
+
+/**
+ * Which page a path shows, as far as switching pages goes: home and a check
+ * (/check/…) are one page, so are a site and a message on it, and the
+ * template picker with one template chosen. Moving within one gets no curtain.
+ */
+export function pageKey(path: string): string {
+  const r = parseRoute(path)
+  switch (r.page) {
+    case 'site':
+      return `site/${r.site}`
+    case 'track':
+    case 'deploy':
+      return `${r.page}/${r.owner}/${r.repo}`
+    case 'proof-site':
+      return `proof-site/${r.slug}`
+    default:
+      return r.page
+  }
+}
+export const samePage = (a: string, b: string) => pageKey(a) === pageKey(b)
 
 // First parts of every path the app answers; anything else (files, /_store/…) isn't a page.
 const PAGES = new Set(['', 'check', 'track', 'deploy', 'rules', 'new', 'sites', 'showcase', 'site', 'roadmap', 'move', 'storage', 'moderate', 'motion', 'proof', 'clip', 'og'])
@@ -179,6 +205,16 @@ export function backLabel(r: Route): string {
 
 export function useRoute(): Route {
   const path = useRouterState({ select: (s) => s.location.pathname })
+  return useMemo(() => parseRoute(path), [path])
+}
+
+/**
+ * The page on screen: the router's location changes when a navigation
+ * starts, but the old page stays up until the new one has loaded. The frame
+ * picks home-or-page from this, so leaving home never shows an empty frame.
+ */
+export function useShownRoute(): Route {
+  const path = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname })
   return useMemo(() => parseRoute(path), [path])
 }
 

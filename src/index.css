@@ -1,17 +1,55 @@
-/* Geist (SIL Open Font License, public/fonts/OFL.txt), served by this site itself */
+/* Geist and Geist Mono (SIL Open Font License, public/fonts/OFL.txt), served by
+   this site. Each is split into a core file (Latin, punctuation, arrows) and an
+   ext file fetched only when a page shows such characters; scripts/subset-fonts.sh
+   makes them from fonts-src/. The fallbacks are sized to Geist's metrics, so
+   text doesn't jump when the real font arrives. */
 @font-face {
   font-family: Geist;
-  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  src: url('/fonts/Geist-core.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: 'Geist Mono';
-  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  src: url('/fonts/GeistMono-core.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+FEFF, U+FFFD, U+2500-259F;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica Neue');
+  size-adjust: 105.45%;
+  ascent-override: 95.31%;
+  descent-override: 27.98%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Mono Fallback';
+  src: local('Menlo'), local('DejaVu Sans Mono'), local('Liberation Mono'), local('Courier New');
+  size-adjust: 100%;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
 }
 
 @tailwind base;
@@ -20,6 +58,10 @@
 
 @layer base {
   :root {
+    --font-sans: Geist, 'Geist Fallback', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+    /* the page-change curtain (lib/curtain) */
+    --curtain: 117 76 255;
     color-scheme: light;
     --bg: 255 255 255;
     --bg2: 249 249 251;
@@ -51,6 +93,8 @@
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
+      /* a touch deeper than the dark accent: less glare over a dark page */
+      --curtain: 108 77 245;
       --bg: 10 10 12;
       --bg2: 17 17 20;
       --surface: 20 20 24;
@@ -81,12 +125,12 @@
   }
 
   * { box-sizing: border-box; }
-  html { -webkit-font-smoothing: antialiased; font-size: 16px; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-size: 100%; }
   body {
     margin: 0;
     background: rgb(var(--bg));
     color: rgb(var(--ink));
-    font-family: Geist, system-ui, sans-serif;
+    font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.6;
     letter-spacing: -0.006em;
@@ -95,37 +139,18 @@
   ::selection { background: rgb(var(--accent) / 0.22); }
   :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
   input, textarea, select { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
+  /* phones zoom into a field under 16px when it's focused */
+  @media (max-width: 639px) {
+    input, textarea, select { font-size: max(16px, 1em) !important; }
+  }
 }
 
 @layer utilities {
-  .font-display { font-family: Geist, system-ui, sans-serif; letter-spacing: -0.035em; }
-  .font-mono { font-family: 'Geist Mono', ui-monospace, monospace; letter-spacing: 0; }
+  .font-display { font-family: var(--font-sans); }
+  .font-mono { font-family: var(--font-mono); }
+  /* aligned figures for numbers that change or line up */
+  .tabular { font-variant-numeric: tabular-nums; }
 
-  /* a small label above a heading: a pill with a dot */
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.22rem 0.7rem 0.22rem 0.55rem;
-    border: 1px solid rgb(var(--line));
-    border-radius: 9999px;
-    background: rgb(var(--surface));
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-    font-family: Geist, system-ui, sans-serif;
-    font-weight: 500;
-    font-size: 0.78rem;
-    letter-spacing: 0;
-    text-transform: none;
-    color: rgb(var(--ink2));
-  }
-  .eyebrow::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: rgb(var(--accent));
-    box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18);
-  }
   .eyebrow-light { color: #e9e3ff; background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.14); }
 
   .card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 14px; }
@@ -183,28 +208,96 @@ html[data-motion-pref="off"] .fs-rise { opacity: 1 !important; }
 html[data-motion-pref="off"] .fs-ekg { stroke-dashoffset: 0 !important; }
 /* the brand ticker is content, not decoration — keep it scrolling */
 html[data-motion-pref="off"] .marquee { animation: marquee 9s linear infinite !important; }
+/* ── The page-change curtain (lib/curtain): columns that rise over the page ── */
+.curtain { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 9990; display: none; pointer-events: none; contain: strict; }
+.curtain:not([data-state="idle"]) { display: flex; }
+.curtain-col { flex: 1 1 0; height: 100%; background: rgb(var(--curtain)); outline: 1px solid rgb(var(--curtain)); pointer-events: auto; will-change: transform; transform: translateY(100%); }
+.curtain-label { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; color: #fff; pointer-events: none; }
+.curtain-mask { display: block; overflow: hidden; padding: 0.04em 0.06em 0.12em; }
+.curtain-name { display: block; font-family: var(--font-sans); font-weight: 450; font-size: clamp(2rem, 1.39rem + 2.5vw, 3.5rem); line-height: 1.05; letter-spacing: -0.04em; }
+.curtain-bar { display: block; width: 120px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 0.25); overflow: hidden; opacity: 0; }
+.curtain-bar i { display: block; width: 40%; height: 100%; background: #fff; animation: route-progress 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion-pref="on"]) .curtain { display: none !important; } }
+html[data-motion-pref="off"] .curtain { display: none !important; }
+/* the curtain moves focus to the new page's title: no ring for a mouse click */
+#main h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
 @keyframes route-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 
 /* ── Shared pieces ─────────────────────────────────────────────── */
 @layer components {
-  .page-title {
-    font-family: Geist, system-ui, sans-serif;
-    font-size: clamp(2rem, 4.2vw, 3.1rem);
+  /* ── Type roles ────────────────────────────────────────────────────────
+     One sans (Geist) at Regular for everything large, with tracking that
+     tightens as the size grows; Geist Mono, uppercase, for labels; few sizes.
+     Sizes are fluid between a 390px and a 1440px wide window, so the
+     hierarchy holds on a phone. Give a text element one t-* class and no
+     text-[..], font-*, tracking-* or leading-* beside it (colour and spacing
+     utilities are fine). Weights: 400 for anything large, 450 for t-h3, 500
+     for titles, buttons and labels; 600 only for the logo and the wordmark. */
+  .t-display { font-family: var(--font-sans); font-size: clamp(2.5rem, 1.386rem + 4.571vw, 5.5rem); font-weight: 400; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+  .t-h1, .page-title { font-family: var(--font-sans); font-size: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
+  .t-h2 { font-family: var(--font-sans); font-size: clamp(1.875rem, 1.457rem + 1.714vw, 3rem); font-weight: 400; line-height: 1.08; letter-spacing: -0.032em; text-wrap: balance; }
+  .t-h3 { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); font-weight: 450; line-height: 1.2; letter-spacing: -0.022em; }
+  .t-title { font-family: var(--font-sans); font-size: clamp(1.0625rem, 1.016rem + 0.19vw, 1.1875rem); font-weight: 500; line-height: 1.35; letter-spacing: -0.012em; }
+  .t-lead, .page-lead { font-family: var(--font-sans); font-size: clamp(1.0625rem, 0.993rem + 0.286vw, 1.25rem); font-weight: 400; line-height: 1.55; letter-spacing: -0.01em; color: rgb(var(--ink2)); text-wrap: pretty; }
+  .t-body { font-size: 1rem; line-height: 1.6; letter-spacing: -0.006em; }
+  .t-small { font-size: 0.875rem; line-height: 1.5; letter-spacing: -0.003em; }
+  .t-fine { font-size: 0.8125rem; line-height: 1.5; letter-spacing: 0; color: rgb(var(--muted)); }
+  .t-eyebrow, .eyebrow { font-family: var(--font-mono); font-size: clamp(0.75rem, 0.727rem + 0.095vw, 0.8125rem); font-weight: 400; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; font-feature-settings: 'case'; color: rgb(var(--ink2)); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 1px; background: rgb(var(--accent)); }
+  .t-label { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.05em; text-transform: uppercase; font-feature-settings: 'case'; color: rgb(var(--muted)); }
+  .t-index { font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1.4; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+  .t-code { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: 0; font-variant-ligatures: none; }
+  .t-stat { font-family: var(--font-sans); font-size: clamp(2rem, 1.629rem + 1.524vw, 3rem); font-weight: 400; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .t-quote { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.05rem + 1.333vw, 2.25rem); font-weight: 400; line-height: 1.25; letter-spacing: -0.022em; }
+  .t-nav { font-size: 0.875rem; font-weight: 450; line-height: 1.4; letter-spacing: -0.003em; }
+  .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
+  .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
+  /* the second, quieter clause of a two-part headline */
+  .t-dim { color: rgb(var(--muted)); }
+
+  /* the footer's giant wordmark: fills its box's width exactly at any size
+     ("MS COMPUTER" is 6.82em wide in Geist 600 at -0.05em), cut by the
+     footer's bottom edge; each letter fades from ink into the page */
+  .wordmark-box { container-type: inline-size; overflow: hidden; margin-top: 0.6rem; }
+  .t-wordmark {
+    display: flex;
+    font-family: var(--font-sans);
     font-weight: 600;
-    line-height: 1.06;
-    letter-spacing: -0.035em;
-    color: rgb(var(--ink));
-    margin-top: 0.9rem;
-    text-wrap: balance;
+    letter-spacing: -0.05em;
+    line-height: 0.8;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-size: 13.5vw;
+    font-size: calc(100cqw / 6.85);
+    margin-bottom: -0.1em;
+    user-select: none;
   }
-  .page-lead {
-    margin-top: 1rem;
-    max-width: 62ch;
-    font-size: 1.08rem;
-    line-height: 1.65;
-    color: rgb(var(--muted));
-    text-wrap: pretty;
+  .wordmark-char {
+    display: inline-block;
+    padding-bottom: 0.06em;
+    background: linear-gradient(180deg, rgb(var(--ink)) 8%, rgb(var(--ink) / 0.55) 55%, rgb(var(--ink) / 0.06) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .wordmark-space { display: inline-block; width: 0.26em; }
+  @media (hover: hover) {
+    .wordmark-char:hover {
+      transform: translateY(-5%);
+      background-image: linear-gradient(180deg, rgb(var(--accent)) 10%, rgb(var(--accent) / 0.55) 55%, rgb(var(--accent) / 0.08) 100%);
+    }
+  }
+
+  /* the home page's statement: words light up as the reader scrolls (Statement.tsx) */
+  .statement [data-w] { color: rgb(var(--muted)); transition: color 0.35s ease; }
+  .statement [data-w][data-on] { color: rgb(var(--ink)); }
+
+  /* a page's title and intro keep their spacing */
+  .page-title { margin-top: 1rem; color: rgb(var(--ink)); }
+  .page-lead { margin-top: 1.1rem; max-width: 34em; }
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -213,7 +306,9 @@ html[data-motion-pref="off"] .marquee { animation: marquee 9s linear infinite !i
     border-radius: 0.6rem;
     background-color: rgb(var(--accent));
     color: #fff;
+    font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.2;
   }
   .btn-secondary {
     display: inline-flex;
@@ -224,7 +319,9 @@ html[data-motion-pref="off"] .marquee { animation: marquee 9s linear infinite !i
     border: 1px solid rgb(var(--line));
     background: rgb(var(--surface));
     color: rgb(var(--ink));
+    font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.2;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
     transition: border-color 0.15s, background-color 0.15s;
   }

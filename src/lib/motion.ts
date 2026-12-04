@@ -34,8 +34,8 @@ const KINDS: [string, Kind][] = [
   ['[data-reveal="bars"]', 'bars'],
   ['[data-reveal="wave"]', 'wave'],
   ['[data-reveal="pop"]', 'pop'],
-  ['.page-title, h2.font-display, [data-reveal="title"]', 'title'],
-  ['.eyebrow, .page-lead, h2.font-display + p, [data-reveal="text"]', 'text'],
+  ['.t-display, .t-h1, .t-h2, .page-title, h2.font-display, [data-reveal="title"]', 'title'],
+  ['.t-eyebrow, .eyebrow, .t-lead, .page-lead, .t-h2 + p, h2.font-display + p, [data-reveal="text"]', 'text'],
   ['[data-reveal], .lift, article, figure', 'item'],
 ]
 const ALL = KINDS.map(([sel]) => sel).join(', ')
@@ -156,6 +156,22 @@ const seen = new WeakSet<Element>()
 /** Whether the engine has finished with an element: taken in, risen, and left alone since. */
 export const risen = (el: HTMLElement) => seen.has(el) && !el.hasAttribute('data-prep') && !el.style.opacity
 
+// While a page-change curtain covers the screen, what comes into view waits
+// here and plays when the curtain lifts (lib/curtain), so the new page's
+// titles rise as the columns clear them instead of unseen beneath.
+let held = false
+let waiting: HTMLElement[] = []
+let playNow: ((els: HTMLElement[], from: number) => void) | null = null
+export function holdReveals() {
+  held = true
+}
+export function releaseReveals(delay = 0) {
+  held = false
+  const els = waiting.filter((el) => el.isConnected)
+  waiting = []
+  if (els.length) playNow?.(els, delay)
+}
+
 let started = false
 export function startReveals() {
   if (started || typeof window === 'undefined' || reduced() || !('IntersectionObserver' in window)) return
@@ -168,14 +184,20 @@ export function startReveals() {
       for (const el of shown) io.unobserve(el)
       // reduced motion switched on since: just show them
       if (reduced()) return void shown.forEach(show)
-      // in reading order, all in one short wave
-      const each = stagger(shown.length)
-      shown.forEach((el, i) => play(el, kindOf(el), i * each))
+      if (held) return void waiting.push(...shown)
+      wave(shown, 0)
     },
     // as soon as any of it is on screen: a margin here left a card at the
     // bottom edge blank until the visitor scrolled
     { rootMargin: '0px' },
   )
+
+  // in reading order, all in one short wave
+  const wave = (els: HTMLElement[], from: number) => {
+    const each = stagger(els.length)
+    els.forEach((el, i) => play(el, kindOf(el), from + i * each))
+  }
+  playNow = wave
 
   const scan = () => {
     const fresh = [...document.querySelectorAll<HTMLElement>(`[data-motion] :is(${ALL})`)].filter(

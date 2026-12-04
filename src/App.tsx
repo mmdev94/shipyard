@@ -4,11 +4,12 @@ import { diffFindings, type Recheck } from './lib/recheck.ts'
 import { fetchSnapshot, headCommit, needsConnect } from './lib/checker/github.ts'
 import { useSession } from './lib/github/client.ts'
 import { Outlet, useRouterState } from '@tanstack/react-router'
-import { href, scrollToSection, useRoute } from './lib/route'
+import { href, scrollToSection, useShownRoute } from './lib/route'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { RecheckBar } from './components/Recheck'
 import { Features } from './components/Features'
+import { Statement } from './components/Statement'
 import { Guide } from './components/Guide'
 import { Gallery } from './components/Gallery'
 import { Faq } from './components/Faq'
@@ -312,6 +313,7 @@ function Home({ repo }: { repo?: string }) {
 
       {check.state === 'idle' && (
         <div className={FRAME} data-motion>
+          <Statement />
           <Features />
           <Guide />
           <Gallery />
@@ -325,7 +327,8 @@ function Home({ repo }: { repo?: string }) {
 
 /** The frame around every page: banner, navigation, the page, the closing panel. */
 export function Shell({ children }: { children?: ReactNode }) {
-  const route = useRoute()
+  // the page on screen (not the one being loaded), so leaving home never shows an empty frame
+  const route = useShownRoute()
   useSectionScroll()
 
   return (
@@ -337,16 +340,18 @@ export function Shell({ children }: { children?: ReactNode }) {
       <ReportDialog />
       {/* on a site's page it would sit on the chat; the page has its own link */}
       {route.page !== 'site' && <ReportButton />}
-      {route.page === 'home' && !children ? (
-        <Home repo={route.repo} />
-      ) : (
-        <div className={STACK} data-motion>
-          <ChunkBoundary key={route.page}>
-            <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
-          </ChunkBoundary>
-          <ConversionPanel />
-        </div>
-      )}
+      <main id="main">
+        {route.page === 'home' && !children ? (
+          <Home repo={route.repo} />
+        ) : (
+          <div className={STACK} data-motion>
+            <ChunkBoundary key={route.page}>
+              <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
+            </ChunkBoundary>
+            <ConversionPanel />
+          </div>
+        )}
+      </main>
     </>
   )
 }

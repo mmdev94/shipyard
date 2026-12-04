@@ -19,6 +19,7 @@ import { scrollToSection } from '../lib/route'
 import { scrollPageTo } from '../lib/smooth'
 import { openReport } from '../lib/report'
 import { setActivityOpen } from '../lib/github/activity'
+import { playCurtainDemo } from '../lib/curtain'
 import type { Reaction } from '../lib/talk'
 
 /**
@@ -32,12 +33,12 @@ function Stage({ id, title, where, children, actions }: { id?: string; title: st
     <div id={id} data-reveal className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-bg2/50 px-5 py-4">
         <div className="min-w-0 max-w-[62ch]">
-          <h2 className="text-[1.05rem] font-semibold text-ink">{title}</h2>
-          <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{where}</p>
+          <h2 className="t-title text-ink">{title}</h2>
+          <p className="t-small mt-1 text-muted">{where}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {actions}
-          <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5 text-[13px]">
+          <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5">
             ↻ Replay
           </button>
         </div>
@@ -77,7 +78,7 @@ function DemoNav() {
           ))}
         </nav>
       </div>
-      <p className="text-center text-[13.5px] text-muted">
+      <p className="t-small text-center text-muted">
         Point at a link: a soft circle grows from where the pointer comes in. Click one: the highlight stretches toward it, then snaps in.{' '}
         <button type="button" onClick={tour} className="font-medium text-accent underline underline-offset-4">
           Play through all five
@@ -114,7 +115,7 @@ function DemoReorder() {
         extra?.()
         setOrder(o)
       }}
-      className={`rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${order === o ? 'border-ink/30 bg-bg2 text-ink' : 'border-line text-muted hover:text-ink'}`}
+      className={`t-button rounded-full border px-3 py-1 transition-colors ${order === o ? 'border-ink/30 bg-bg2 text-ink' : 'border-line text-muted hover:text-ink'}`}
     >
       {label}
     </button>
@@ -131,7 +132,7 @@ function DemoReorder() {
         {list.map((s) => (
           <article key={s.title} className="lift overflow-hidden rounded-xl border border-line bg-surface shadow-card">
             <img src={s.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" />
-            <p className="px-3 py-2 text-[13.5px] font-medium text-ink">{s.title}</p>
+            <p className="t-small px-3 py-2 text-ink">{s.title}</p>
           </article>
         ))}
       </div>
@@ -164,7 +165,7 @@ function DemoProof() {
       <div className="mt-6 grid gap-3">
         {rows.map((x) => (
           <div key={x.url} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[160px_minmax(0,1fr)]">
-            <span className="truncate text-[14px] font-medium text-ink">{x.name}</span>
+            <span className="t-small truncate text-ink">{x.name}</span>
             <HourBars hours={s.hours} h={x.h} count={24} height={22} compact />
           </div>
         ))}
@@ -172,7 +173,7 @@ function DemoProof() {
       <div data-reveal className="mt-6 rounded-xl border border-line p-4">
         <LineChart hours={s.hours} values={line} label="Median time to first byte across all sites, per hour, last 7 days" />
       </div>
-      <button type="button" onClick={() => setWeek((w) => !w)} aria-expanded={week} className="btn-secondary mt-5 px-4 py-2 text-[14px]">
+      <button type="button" onClick={() => setWeek((w) => !w)} aria-expanded={week} className="btn-secondary mt-5 px-4 py-2">
         {week ? 'Close' : 'Open'} {rows[0]?.name}’s week
       </button>
       <Collapse open={week}>
@@ -195,10 +196,10 @@ function DemoReactions() {
   return (
     <div className={`${pad} flex flex-wrap items-center gap-3`}>
       <ReactionChips size="lg" list={list} names={(b) => b} onToggle={(e) => e === '🎉' && setN((x) => x + 1)} />
-      <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5 text-[13px]">
+      <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5">
         +1 🎉
       </button>
-      <button type="button" onClick={() => setN((x) => Math.max(0, x - 1))} className="btn-secondary px-3 py-1.5 text-[13px]">
+      <button type="button" onClick={() => setN((x) => Math.max(0, x - 1))} className="btn-secondary px-3 py-1.5">
         −1 🎉
       </button>
     </div>
@@ -227,12 +228,24 @@ export function Motion() {
             <DemoNav />
           </Stage>
 
+          <Stage
+            title="Page change"
+            where="Every move to another page: violet columns rise from below one after another, the new page loads underneath (its name shows if that takes a moment), then the columns carry on upward and the new page settles in. Not for a #section on the same page, not for browser Back on touch screens, never with reduced motion."
+            actions={
+              <button type="button" onClick={() => void playCurtainDemo()} className="btn-primary px-4 py-1.5">
+                Play the curtain
+              </button>
+            }
+          >
+            <div className={`${pad} t-small text-muted`}>Press “Play the curtain”, or just go to another page from the menu.</div>
+          </Stage>
+
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
             <Stage
               title="Logo"
               where="Top left on every page. Point at it: the two halves part and spring back. Each page change gives the lower half a small push."
               actions={
-                <button type="button" onClick={() => setNudge((n) => n + 1)} className="btn-secondary px-3 py-1.5 text-[13px]">
+                <button type="button" onClick={() => setNudge((n) => n + 1)} className="btn-secondary px-3 py-1.5">
                   Change page
                 </button>
               }
@@ -290,33 +303,42 @@ export function Motion() {
             </Stage>
             <Stage title="Buttons" where="Every main (violet) button: it leans a little toward the pointer, and squishes when pressed.">
               <div className={`${pad} flex flex-wrap items-center gap-3`}>
-                <button type="button" className="btn-primary px-5 py-2.5 text-[15px]">
+                <button type="button" className="btn-primary t-button-lg px-5 py-2.5">
                   Point at me
                 </button>
-                <button type="button" className="btn-primary px-5 py-2.5 text-[15px]">
+                <button type="button" className="btn-primary t-button-lg px-5 py-2.5">
                   Press me
                 </button>
               </div>
             </Stage>
           </div>
 
+          <Stage title="Footer wordmark" where="The bottom of every page: the platform’s name fills the footer’s width at any size; its letters rise out of the footer’s edge when it comes into view, it lifts the last bit as the page bottoms out, and a letter you point at lifts and turns violet.">
+            <div className={`${pad} t-small text-muted`}>
+              Scroll to the bottom of this page to see it.{' '}
+              <button type="button" onClick={() => scrollPageTo(document.documentElement.scrollHeight)} className="font-medium text-accentText underline underline-offset-4">
+                Glide to the footer
+              </button>
+            </div>
+          </Stage>
+
           <div className="grid gap-6 lg:grid-cols-2">
             <Stage title="Dialogs and drawers" where="Report a problem, the name picker in a site’s chat, the token activity drawer: they arrive instead of appearing.">
               <div className={`${pad} flex flex-wrap gap-3`}>
-                <button type="button" onClick={() => openReport()} className="btn-secondary px-4 py-2 text-[14px]">
+                <button type="button" onClick={() => openReport()} className="btn-secondary px-4 py-2">
                   Open a dialog
                 </button>
-                <button type="button" onClick={() => setActivityOpen(true)} className="btn-secondary px-4 py-2 text-[14px]">
+                <button type="button" onClick={() => setActivityOpen(true)} className="btn-secondary px-4 py-2">
                   Open the drawer
                 </button>
               </div>
             </Stage>
             <Stage title="Scrolling" where="Everywhere on a computer: the mouse wheel glides, and jumps to a section or to the top ease there. Phones keep their own scrolling.">
               <div className={`${pad} flex flex-wrap gap-3`}>
-                <button type="button" onClick={() => scrollPageTo(0)} className="btn-secondary px-4 py-2 text-[14px]">
+                <button type="button" onClick={() => scrollPageTo(0)} className="btn-secondary px-4 py-2">
                   Glide to the top
                 </button>
-                <button type="button" onClick={() => scrollToSection('motion-cards', true)} className="btn-secondary px-4 py-2 text-[14px]">
+                <button type="button" onClick={() => scrollToSection('motion-cards', true)} className="btn-secondary px-4 py-2">
                   Glide to the cards
                 </button>
               </div>

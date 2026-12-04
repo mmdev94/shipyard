@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 import { backLabel, previousPage } from '../lib/route'
+import { goBack } from '../lib/curtain'
 
 /** "← My sites", "← blog check"… — goes back to the page the visitor came from, or home. */
 export function BackLink() {
@@ -8,7 +9,7 @@ export function BackLink() {
   if (!prev) return null
   const onClick = (e: MouseEvent) => {
     e.preventDefault()
-    window.history.back()
+    void goBack()
   }
   return (
     <a href={prev.path} onClick={onClick} className="text-sm text-muted hover:text-ink">
