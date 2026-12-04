@@ -17,10 +17,11 @@ const SEV: Record<Severity, { label: string; dot: string; ring: string; text: st
   pass: { label: 'Passed', dot: 'bg-ok', ring: 'border-line bg-surface', text: 'text-success' },
 }
 
+// the badge's tone: deep enough for its small label (text-bg) in both themes
 const VERDICT = {
-  static: { badge: 'Ready', tone: 'bg-ok', bar: 'from-ok/15' },
-  dynamic: { badge: 'Ready', tone: 'bg-ok', bar: 'from-ok/15' },
-  fix: { badge: 'Almost', tone: 'bg-warn', bar: 'from-[#c98a1e]/15' },
+  static: { badge: 'Ready', tone: 'bg-success', bar: 'from-ok/15' },
+  dynamic: { badge: 'Ready', tone: 'bg-success', bar: 'from-ok/15' },
+  fix: { badge: 'Almost', tone: 'bg-warnText', bar: 'from-[#c98a1e]/15' },
   unsupported: { badge: 'Not yet', tone: 'bg-danger', bar: 'from-danger/12' },
 } as const
 
