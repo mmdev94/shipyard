@@ -168,7 +168,7 @@ type Find = { site: string; state: 'looking' } | { site: string; state: 'found';
  * for everyone once the probe has seen it live. Its picture is found on the
  * site when there is one; if not, they're asked for a screenshot.
  */
-function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site: string) => boolean; pictureOf: (site: string) => string | null }) {
+function AddSite({ store, known: has, pictureOf }: { store: Store | undefined; known: (site: string) => boolean; pictureOf: (site: string) => string | null }) {
   const [text, setText] = useState('')
   const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
@@ -213,6 +213,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
   const go = async (e: FormEvent) => {
     e.preventDefault()
     if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
+    if (!store) return
     setBusy(true)
     try {
       if (!has(site)) await store.put('sites', site, 1).catch(() => {})
@@ -241,7 +242,7 @@ function AddSite({ store, known: has, pictureOf }: { store: Store; known: (site:
           spellCheck={false}
           className="t-body rounded-lg min-w-0 flex-1 border border-line bg-bg px-4 py-3 outline-none transition-colors focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim() || busy || shrinking} className="btn-primary t-button-lg min-h-[48px] shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+        <button type="submit" disabled={!store || !text.trim() || busy || shrinking} className="btn-primary t-button-lg min-h-[48px] shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
           {busy ? 'Sharing…' : 'Share it'}
         </button>
       </div>
@@ -446,18 +447,20 @@ export function Showcase() {
             <option value="name">By name</option>
           </select>
         </div>
-        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} pictureOf={pictureOf} /></div>}
-        {error && (
-          <p className="t-small rounded-xl mt-5 border border-dangerLine bg-dangerSoft p-4 text-danger">
-            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
-          </p>
-        )}
+        {/* there while the store opens (sharing waits for it), so the cards below don't move down when it's ready */}
+        {store !== null && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} pictureOf={pictureOf} /></div>}
         <div ref={grid} className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => (
             <SiteCard key={p.site} p={p} st={st(p.site)} given={pictures.get(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}
+        {/* under the cards: it comes when GitHub answers, and mustn't push them down */}
+        {error && (
+          <p className="t-small rounded-xl mt-6 border border-dangerLine bg-dangerSoft p-4 text-danger">
+            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
+          </p>
+        )}
         {homeless.length > 0 && (
           <p className="t-small mt-6 text-muted">
             Tagged, but with no ms.computer address found: {homeless.map((l, i) => <span key={l.repoUrl}>{i ? ', ' : ''}<a href={l.repoUrl} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-accent">{l.owner}/{l.repo}</a></span>)}. Set it as the repo’s Website{homeless.some((l) => l.unchecked) ? ', or try again when GitHub’s hourly limit resets' : ''}.
