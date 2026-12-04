@@ -344,6 +344,8 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
 
   /* white text on violet (buttons, step numbers, badges) sits on the fill, not the text accent */
   .bg-accent.text-white { background-color: rgb(var(--accent-fill)); border-color: rgb(var(--accent-fill)); }
+  /* violet text on the violet tint (step numbers) takes the text violet, like the site's other tinted labels: the accent is 4.4:1 there in light */
+  .bg-accentSoft.text-accent { color: rgb(var(--accent-text)); }
   /* every filled accent button: a little depth and a soft glow */
   .btn-primary,
   a.bg-accent.text-white,
