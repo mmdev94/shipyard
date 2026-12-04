@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { openFixPr } from './fixpr.ts'
-import { toBase64 } from './deploy.ts'
+import sodium from 'libsodium-wrappers'
+import { mergePr, openAndMerge, openFixPr, type FixStep } from './fixpr.ts'
+import { repoCaller, toBase64 } from './deploy.ts'
 import { availableFixes } from '../fixes.ts'
+import { storeFix } from '../store.ts'
 import type { Report } from '../checker/types.ts'
 
 const TOKEN = 'github_pat_' + 'D'.repeat(40)
@@ -71,4 +73,183 @@ test('read-only tokens and already-fixed repos stop before writing anything', as
   // .env gone already, and .gitignore still needs the block → only .gitignore changes; still a PR
   const r = await openFixPr({ owner: 'me', repo: 'site', branch: 'main', token: TOKEN, fix, fetchImpl: fixed.fetchImpl })
   assert.deepEqual(r.changes.map((c) => c.path), ['.gitignore'])
+})
+
+// ── merging, and "Add storage and deploy" ────────────────────────────────────
+
+type Answer = { status: number; message?: string; sha?: string }
+
+/** A small GitHub for the one-click flow: the merge endpoint answers from a script. */
+async function fakeRepo(opts: { merges?: Answer[]; deployed?: boolean; push?: boolean; deny?: RegExp; deleteFails?: boolean } = {}) {
+  await sodium.ready
+  const kp = sodium.crypto_box_keypair()
+  const merges = [...(opts.merges ?? [{ status: 200, sha: 'merge1' }])]
+  const calls: { method: string; path: string; body?: any }[] = []
+  const secrets = new Map<string, string>()
+  const json = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status })
+  const fetchImpl = async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const path = url.replace('https://api.github.com/repos/me/site', '')
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined
+    calls.push({ method, path, body })
+    if (opts.deny?.test(`${method} ${path}`)) return json(403, { message: 'Resource not accessible by personal access token' })
+    if (method === 'GET' && path === '') return json(200, { permissions: { push: opts.push ?? true } })
+    if (path === '/actions/variables/MSCOMPUTER_TOML') return opts.deployed ? json(200, { value: 'x' }) : json(404, {})
+    if (path === '/actions/secrets/MSCOMPUTER_APP_SECRET') return opts.deployed ? json(200, {}) : json(404, {})
+    if (path === '/actions/secrets/public-key') return json(200, { key_id: 'k1', key: sodium.to_base64(kp.publicKey, sodium.base64_variants.ORIGINAL) })
+    if (method === 'PUT' && path === '/actions/secrets/SHIPYARD_SETUP_TOKEN') {
+      secrets.set('SHIPYARD_SETUP_TOKEN', new TextDecoder().decode(sodium.crypto_box_seal_open(sodium.from_base64(body.encrypted_value, sodium.base64_variants.ORIGINAL), kp.publicKey, kp.privateKey)))
+      return json(201)
+    }
+    if (path === '/git/ref/heads/main') return json(200, { object: { sha: 'head1' } })
+    if (method === 'GET' && path.startsWith('/contents/')) return json(404, { message: 'Not Found' })
+    if (path === '/git/commits/head1') return json(200, { tree: { sha: 'tree0' } })
+    if (method === 'POST' && path === '/git/trees') return json(201, { sha: 'tree1' })
+    if (method === 'POST' && path === '/git/commits') return json(201, { sha: 'commit1' })
+    if (method === 'POST' && path === '/git/refs') return json(201, {})
+    if (method === 'POST' && path === '/pulls') return json(201, { html_url: 'https://github.com/me/site/pull/12', number: 12 })
+    if (method === 'PUT' && path === '/pulls/12/merge') {
+      const a = merges.shift() ?? { status: 500, message: 'no more answers' }
+      return a.status === 200 ? json(200, { sha: a.sha, merged: true }) : json(a.status, { message: a.message })
+    }
+    if (method === 'DELETE' && path.startsWith('/git/refs/heads/')) return opts.deleteFails ? json(422, { message: 'Reference does not exist' }) : json(204)
+    return json(500, { message: `no route ${method} ${path}` })
+  }
+  return { calls, secrets, fetchImpl, waits: [] as number[] }
+}
+
+const storeReport = {
+  repo: { owner: 'me', repo: 'site', branch: 'main', url: '' },
+  verdict: { kind: 'static' },
+  findings: [],
+  paths: ['index.html'],
+  detection: { mode: 'static', packageManager: 'none', hasLockfile: false, nodeVersion: '22', buildCommand: '', outputDir: '.', workingDir: '.' },
+} as unknown as Report
+const addStorage = () => storeFix(storeReport, { 'core.mjs': '// core\n', 'client.mjs': '// client\n' }, ['notes'], 'own')
+
+test('merge: squashed and pinned to the commit opened, then its branch is deleted', async () => {
+  const f = await fakeRepo()
+  const r = await mergePr(repoCaller('me', 'site', TOKEN, f.fetchImpl), { number: 12, branch: 'shipyard/add-storage', sha: 'commit1' })
+  assert.deepEqual(r, { merged: true, sha: 'merge1', method: 'squash' })
+  assert.deepEqual(f.calls.find((c) => c.method === 'PUT')!.body, { merge_method: 'squash', sha: 'commit1' })
+  assert.deepEqual(f.calls.at(-1), { method: 'DELETE', path: '/git/refs/heads/shipyard/add-storage', body: undefined })
+})
+
+test('merge: a way the repo switched off moves on to the next — merge commit, then rebase', async () => {
+  const f = await fakeRepo({
+    merges: [
+      { status: 405, message: 'Squash merges are not allowed on this repository.' },
+      { status: 405, message: 'Merge commits are not allowed on this repository.' },
+      { status: 200, sha: 'rebased1' },
+    ],
+  })
+  const r = await mergePr(repoCaller('me', 'site', TOKEN, f.fetchImpl), { number: 12, branch: 'shipyard/add-storage' })
+  assert.deepEqual(r, { merged: true, sha: 'rebased1', method: 'rebase' })
+  assert.deepEqual(f.calls.filter((c) => c.method === 'PUT').map((c) => c.body.merge_method), ['squash', 'merge', 'rebase'])
+  const none = await fakeRepo({ merges: ['Squash merges', 'Merge commits', 'Rebase merges'].map((w) => ({ status: 405, message: `${w} are not allowed on this repository.` })) })
+  const refused = await mergePr(repoCaller('me', 'site', TOKEN, none.fetchImpl), { number: 12, branch: 'b' })
+  assert.deepEqual(refused, { merged: false, why: 'refused', message: 'Rebase merges are not allowed on this repository.' })
+})
+
+test('merge: “not mergeable yet” and a moved base are tried again after a short wait', async () => {
+  const f = await fakeRepo({
+    merges: [
+      { status: 405, message: 'Pull Request is not mergeable' },
+      { status: 405, message: 'Base branch was modified. Review and try the merge again.' },
+      { status: 200, sha: 'merge2' },
+    ],
+  })
+  const waits: number[] = []
+  const r = await mergePr(repoCaller('me', 'site', TOKEN, f.fetchImpl), { number: 12, branch: 'b' }, { sleep: async (ms) => void waits.push(ms) })
+  assert.deepEqual(r, { merged: true, sha: 'merge2', method: 'squash' })
+  assert.deepEqual(waits, [1500, 3000])
+  const stuck = await fakeRepo({ merges: Array(4).fill({ status: 405, message: 'Pull Request is not mergeable' }) })
+  const never = await mergePr(repoCaller('me', 'site', TOKEN, stuck.fetchImpl), { number: 12, branch: 'b' }, { sleep: async () => {} })
+  assert.deepEqual(never, { merged: false, why: 'conflict', message: 'Pull Request is not mergeable' })
+  assert.equal(stuck.calls.filter((c) => c.method === 'PUT').length, 4)
+  assert.ok(!stuck.calls.some((c) => c.method === 'DELETE'), 'an open pull request keeps its branch')
+})
+
+test('merge: a branch that needs a review or checks stops there, with the pull request left open', async () => {
+  for (const message of [
+    'At least 1 approving review is required by reviewers with write access.',
+    'Required status check "build" is expected.',
+    'Repository rule violations found\n\nWaiting on code owner review from @me.',
+  ]) {
+    const f = await fakeRepo({ merges: [{ status: 405, message }] })
+    const r = await mergePr(repoCaller('me', 'site', TOKEN, f.fetchImpl), { number: 12, branch: 'b' }, { sleep: async () => {} })
+    assert.deepEqual(r, { merged: false, why: 'review', message })
+    assert.equal(f.calls.length, 1, 'no retries, no branch deleted')
+  }
+  const moved = await fakeRepo({ merges: [{ status: 409, message: 'Head branch was modified. Review and try the merge again.' }] })
+  assert.equal((await mergePr(repoCaller('me', 'site', TOKEN, moved.fetchImpl), { number: 12, branch: 'b', sha: 'x' })).merged, false)
+  // anything else is a real error for the caller to explain
+  const denied = await fakeRepo({ deny: /PUT \/pulls/ })
+  await assert.rejects(mergePr(repoCaller('me', 'site', TOKEN, denied.fetchImpl), { number: 12, branch: 'b' }), /not accessible/)
+})
+
+test('merge: a branch that is already gone (or can’t be deleted) doesn’t undo the merge', async () => {
+  const f = await fakeRepo({ deleteFails: true })
+  const r = await mergePr(repoCaller('me', 'site', TOKEN, f.fetchImpl), { number: 12, branch: 'shipyard/add-storage' })
+  assert.equal(r.merged, true)
+})
+
+test('one click: access, setup secret, commit, pull request, merge — in that order', async () => {
+  const f = await fakeRepo()
+  const seen: FixStep[][] = []
+  const fix = addStorage()
+  const r = await openAndMerge({ owner: 'me', repo: 'site', branch: 'main', token: TOKEN, fix, fetchImpl: f.fetchImpl, sleep: async () => {} }, (s) => seen.push(s))
+  assert.equal(r.kind, 'merged')
+  assert.ok(r.kind === 'merged' && r.firstDeploy && r.pr.number === 12 && r.pr.branch === 'shipyard/add-storage' && r.pr.sha === 'commit1')
+  const last = seen.at(-1)!
+  assert.deepEqual(last.map((s) => [s.id, s.state]), [['access', 'done'], ['secret', 'done'], ['commit', 'done'], ['pr', 'done'], ['merge', 'done']])
+  assert.equal(last[4].label, 'Merge it into main')
+  assert.match(last[2].note!, /^4 files on shipyard\/add-storage\.$/)
+  assert.match(last[4].note!, /^Squash-merged as merge1\.$/)
+  // each step was "doing" before it was done, one at a time
+  const doing = seen.map((s) => s.filter((x) => x.state === 'doing').map((x) => x.id)).filter((d) => d.length)
+  assert.deepEqual(doing.flat(), ['access', 'secret', 'commit', 'pr', 'merge'])
+  assert.ok(seen.every((s) => s.filter((x) => x.state === 'doing').length <= 1))
+  // the setup secret is the token itself, sealed with the repo's key
+  assert.equal(f.secrets.get('SHIPYARD_SETUP_TOKEN'), TOKEN)
+  const order = f.calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`)
+  assert.deepEqual(order, ['PUT /actions/secrets/SHIPYARD_SETUP_TOKEN', 'POST /git/trees', 'POST /git/commits', 'POST /git/refs', 'POST /pulls', 'PUT /pulls/12/merge', 'DELETE /git/refs/heads/shipyard/add-storage'])
+  const body = f.calls.find((c) => c.path === '/pulls')!.body.body as string
+  assert.doesNotMatch(body, /nothing changes until you do/, 'the description doesn’t promise a review that one click skips')
+  assert.match(body, /Merged as soon as it was opened/)
+  assert.ok(!f.calls.some((c) => /\/git\/refs\/heads\/main$/.test(c.path) && c.method !== 'GET'), 'never writes to main directly')
+})
+
+test('one click: deployed before → the secret step is skipped; a needed review stops it, and trying again only merges', async () => {
+  const f = await fakeRepo({ deployed: true, merges: [{ status: 405, message: 'At least 1 approving review is required by reviewers with write access.' }, { status: 200, sha: 'merge3' }] })
+  let steps: FixStep[] = []
+  const input = { owner: 'me', repo: 'site', branch: 'main', token: TOKEN, fix: addStorage(), fetchImpl: f.fetchImpl, sleep: async () => {} }
+  const r = await openAndMerge(input, (s) => (steps = s))
+  assert.ok(r.kind === 'open' && r.why === 'review' && !r.firstDeploy)
+  assert.deepEqual(steps.map((s) => s.state), ['done', 'skip', 'done', 'done', 'wait'])
+  assert.match(steps[1].note!, /Already deployed before/)
+  assert.equal(steps[4].note, 'main needs a review (or checks) first.')
+  assert.ok(!f.calls.some((c) => c.path === '/actions/secrets/SHIPYARD_SETUP_TOKEN' && c.method === 'PUT'))
+  // once it's approved: the same pull request is merged, nothing new is opened
+  const before = f.calls.length
+  const again = await openAndMerge({ ...input, resume: { pr: (r as { pr: any }).pr, steps, firstDeploy: false } }, (s) => (steps = s))
+  assert.equal(again.kind, 'merged')
+  assert.deepEqual(f.calls.slice(before).map((c) => `${c.method} ${c.path}`), ['PUT /pulls/12/merge', 'DELETE /git/refs/heads/shipyard/add-storage'])
+  assert.deepEqual(steps.map((s) => s.state), ['done', 'skip', 'done', 'done', 'done'])
+})
+
+test('one click: a read-only token stops at the first step; a merge GitHub refuses leaves the pull request open', async () => {
+  const ro = await fakeRepo({ push: false })
+  let steps: FixStep[] = []
+  const r = await openAndMerge({ owner: 'me', repo: 'site', branch: 'main', token: TOKEN, fix: addStorage(), fetchImpl: ro.fetchImpl }, (s) => (steps = s))
+  assert.equal(r.kind, 'failed')
+  assert.deepEqual(steps.map((s) => s.state), ['error', 'todo', 'todo', 'todo', 'todo'])
+  assert.match(steps[0].note!, /only read this repo/)
+  assert.ok(!ro.calls.some((c) => c.method !== 'GET'))
+
+  const denied = await fakeRepo({ deny: /^PUT \/pulls\/12\/merge$/ })
+  const d = await openAndMerge({ owner: 'me', repo: 'site', branch: 'main', token: TOKEN, fix: addStorage(), fetchImpl: denied.fetchImpl }, (s) => (steps = s))
+  assert.ok(d.kind === 'open' && d.why === 'error' && d.pr.url === 'https://github.com/me/site/pull/12')
+  assert.equal(steps[4].state, 'error')
+  assert.match(d.kind === 'open' ? d.message : '', /can’t merge pull requests here/)
 })

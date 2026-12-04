@@ -10,10 +10,11 @@ import { explain, gh, type FetchLike } from './client.ts'
 import { b64decode, b64encode, encryptSecret } from './sealedbox.ts'
 import { WORKFLOW_PATH } from '../setup.ts'
 
-export type StepState = 'todo' | 'doing' | 'done' | 'skip' | 'error'
+// wait: it stopped where GitHub needs a person (a review, required checks) — not a failure
+export type StepState = 'todo' | 'doing' | 'done' | 'skip' | 'error' | 'wait'
 export type StepId = 'access' | 'secret' | 'workflow' | 'start'
-export interface Step {
-  id: StepId
+export interface Step<Id extends string = StepId> {
+  id: Id
   label: string
   state: StepState
   note?: string

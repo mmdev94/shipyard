@@ -1,5 +1,5 @@
 import { detect } from './detect.ts'
-import { fetchSnapshot, parseRepoInput, type RepoRef } from './github.ts'
+import { fetchSnapshot, GitHubError, parseRepoInput, type RepoRef } from './github.ts'
 import { detectHost, HOST_LABEL, type HostSetup } from './hosts.ts'
 import { NOT_SITE_NOUN, type NotSiteKind } from './projectkind.ts'
 import { evaluate, type Progress } from './rules.ts'
@@ -8,6 +8,13 @@ import type { Detection, Finding, Report, RepoSnapshot, Verdict } from './types.
 
 export { parseRepoInput, GitHubError } from './github.ts'
 export type * from './types.ts'
+
+/** Why a check didn't finish, in words; for GitHub's hourly limit, when it resets. */
+export function checkErrorText(e: unknown): string {
+  return e instanceof GitHubError && e.rateLimitReset
+    ? `${e.message} It resets at ${e.rateLimitReset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+    : (e as Error).message || 'Something went wrong reading the repo.'
+}
 
 export function verdictFor(detection: Detection, findings: Finding[]): Verdict {
   // "Ready" is a promise: only make it when Shipyard can really deploy the repo
