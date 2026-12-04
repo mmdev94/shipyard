@@ -73,6 +73,8 @@
     --muted: 99 99 112;
     --line: 228 228 234;
     --accent: 117 76 255;
+    /* the violet under white text (filled buttons, badges); in light it is the accent */
+    --accent-fill: 117 76 255;
     --accent-hover: 99 58 240;
     --accent-soft: 243 239 255;
     --accent-text: 99 58 240;
@@ -105,8 +107,12 @@
       --ink2: 214 214 220;
       --muted: 150 150 162;
       --line: 42 42 50;
-      --accent: 131 94 255;
-      --accent-hover: 150 118 255;
+      /* text needs a lighter violet on a dark page than white text needs under it:
+         accent text is 4.5:1 or more on every dark surface, tinted rows too; the
+         fill (the curtain's violet) gives white text 5.2:1, and hover deepens it */
+      --accent: 145 112 255;
+      --accent-fill: 108 77 245;
+      --accent-hover: 99 58 240;
       --accent-soft: 34 27 58;
       --accent-text: 172 150 255;
       --ok: 74 222 128;
@@ -302,7 +308,7 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
     justify-content: center;
     gap: 0.4rem;
     border-radius: 0.6rem;
-    background-color: rgb(var(--accent));
+    background-color: rgb(var(--accent-fill));
     color: #fff;
     font-size: 0.875rem;
     font-weight: 500;
@@ -328,6 +334,8 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
   .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
 
+  /* white text on violet (buttons, step numbers, badges) sits on the fill, not the text accent */
+  .bg-accent.text-white { background-color: rgb(var(--accent-fill)); border-color: rgb(var(--accent-fill)); }
   /* every filled accent button: a little depth and a soft glow */
   .btn-primary,
   a.bg-accent.text-white,
