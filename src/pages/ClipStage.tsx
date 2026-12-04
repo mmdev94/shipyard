@@ -31,7 +31,7 @@ function EndCard() {
     <div className="grid h-full place-items-center bg-dark text-center text-white">
       <div>
         <p className="font-display text-[44px] font-semibold tracking-[-0.03em]">Try it — no account, nothing to install.</p>
-        <p className="font-mono mt-6 inline-block bg-accent px-6 py-3 text-[26px]">shipyard-h0413.ms.computer</p>
+        <p className="font-mono mt-6 inline-block bg-accentFill px-6 py-3 text-[26px]">shipyard-h0413.ms.computer</p>
         <p className="mt-6 text-[20px] text-white/60">Free · open source · first version — feedback welcome</p>
       </div>
     </div>
