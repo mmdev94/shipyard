@@ -222,18 +222,21 @@ function resolved(): Promise<void> {
 
 /**
  * Moves focus to the new page's title, so the keyboard and screen readers
- * start there. A title that comes with the page's data (/proof) gets it when
- * it arrives, unless the visitor has moved on meanwhile. Never behind a dialog.
+ * start there; or, when the address names a section (/#faq), to that
+ * section's heading, where the page scrolls to. A title that comes with the
+ * page's data (/proof) gets it when it arrives, unless the visitor has moved
+ * on meanwhile. Never behind a dialog.
  */
 function focusTitle() {
   const m = document.getElementById('main')
   if (!m) return
   const put = () => {
-    const h1 = m.querySelector<HTMLElement>('h1')
-    if (!h1) return false
+    const el = section() ?? m.querySelector<HTMLElement>('h1')
+    if (!el) return false
     if (document.querySelector('dialog[open], [aria-modal="true"]')) return true
-    if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1')
-    h1.focus({ preventScroll: true })
+    // focusable from here, but not a tab stop (a link or a field already is)
+    if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
+    el.focus({ preventScroll: true })
     return true
   }
   if (put()) return
@@ -252,6 +255,18 @@ function focusTitle() {
   }
   const timer = setTimeout(end, 10_000)
   wait.observe(m, { childList: true, subtree: true })
+}
+
+/** The section the address names ("/#faq"): its heading, else the section itself. */
+function section(): HTMLElement | null {
+  let id = ''
+  try {
+    id = decodeURIComponent(window.location.hash.slice(1))
+  } catch {
+    return null
+  }
+  const el = id ? document.getElementById(id) : null
+  return el && (el.querySelector<HTMLElement>('h1, h2, h3') ?? el)
 }
 
 /** Goes to an in-app path: with the curtain when it's another page. */
