@@ -44,11 +44,14 @@ function Wordmark() {
       if (!el || reduced()) return
       const row = el.firstElementChild as HTMLElement
       const chars = el.querySelectorAll<HTMLElement>('[data-char]')
-      gsap.set(chars, { yPercent: 100 })
+      // no CSS transform transition while GSAP owns the letters (it would slide
+      // them down before they rise, and lag every frame of the rise); the
+      // stylesheet's comes back with clearProps, for the pointed-at lift
+      gsap.set(chars, { yPercent: 100, transition: 'color 0.35s ease' })
       const rise = () =>
         reduced()
-          ? gsap.set(chars, { clearProps: 'transform' })
-          : gsap.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, clearProps: 'transform' })
+          ? gsap.set(chars, { clearProps: 'transform,transition' })
+          : gsap.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,transition' })
       const io = new IntersectionObserver(
         ([e]) => {
           if (!e.isIntersecting) return
@@ -64,15 +67,24 @@ function Wordmark() {
       const follow = () => {
         cancelAnimationFrame(raf)
         raf = requestAnimationFrame(() => {
-          const r = el.getBoundingClientRect()
-          lift(reduced() ? 0 : (1 - gsap.utils.clamp(0, 1, (window.innerHeight - r.top) / r.height)) * 24)
+          // where it sits in the page, not on screen: the page-change curtain
+          // slides #main up and back with no scroll event to follow it
+          let top = -window.scrollY
+          for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop
+          const h = el.offsetHeight
+          if (h) lift(reduced() ? 0 : (1 - gsap.utils.clamp(0, 1, (window.innerHeight - top) / h)) * 24)
         })
       }
       follow()
       window.addEventListener('scroll', follow, { passive: true })
       window.addEventListener('resize', follow, { passive: true })
+      // the page above it changes height without a scroll: another page, data
+      // arriving, a panel opening (the footer stays mounted between pages)
+      const ro = new ResizeObserver(follow)
+      ro.observe(document.body)
       return () => {
         io.disconnect()
+        ro.disconnect()
         cancelAnimationFrame(raf)
         window.removeEventListener('scroll', follow)
         window.removeEventListener('resize', follow)
@@ -131,8 +143,10 @@ export function ConversionPanel() {
           </div>
         ))}
       </div>
-      {/* the same column as the links above, so the word lines up with them */}
-      <div className="mx-auto mt-[clamp(4.5rem,3.39rem+4.57vw,7.5rem)] max-w-shell">
+      {/* the same column as the links above, so the word lines up with them;
+          label and word are one decoration (the footer's text names
+          ms.computer already), so screen readers and print skip both */}
+      <div aria-hidden="true" className="mx-auto mt-[clamp(4.5rem,3.39rem+4.57vw,7.5rem)] max-w-shell print:hidden">
         <p className="eyebrow">Built for</p>
         <Wordmark />
       </div>

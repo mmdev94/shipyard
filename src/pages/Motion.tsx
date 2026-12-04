@@ -20,14 +20,16 @@ import { scrollPageTo } from '../lib/smooth'
 import { openReport } from '../lib/report'
 import { setActivityOpen } from '../lib/github/activity'
 import { playCurtainDemo } from '../lib/curtain'
+import { reduced } from '../lib/motionPref'
 import type { Reaction } from '../lib/talk'
 
 /**
  * One frame per animation on the site: where it's used, what it does, and the
  * real thing to try. "Replay" builds the demo again, so it plays as if it had
- * just come into view.
+ * just come into view; only where it has an entrance to replay (`replay`),
+ * the others play from their own buttons or the pointer.
  */
-function Stage({ id, title, where, children, actions }: { id?: string; title: string; where: string; children: ReactNode; actions?: ReactNode }) {
+function Stage({ id, title, where, children, actions, replay = true }: { id?: string; title: string; where: string; children: ReactNode; actions?: ReactNode; replay?: boolean }) {
   const [n, setN] = useState(0)
   return (
     <div id={id} data-reveal className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
@@ -36,12 +38,16 @@ function Stage({ id, title, where, children, actions }: { id?: string; title: st
           <h2 className="t-title text-ink">{title}</h2>
           <p className="t-small mt-1 text-muted">{where}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          {actions}
-          <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5">
-            ↻ Replay
-          </button>
-        </div>
+        {(actions || replay) && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {actions}
+            {replay && (
+              <button type="button" onClick={() => setN((x) => x + 1)} className="btn-secondary px-3 py-1.5">
+                ↻ Replay
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <div key={n}>{children}</div>
     </div>
@@ -210,40 +216,51 @@ function DemoReactions() {
 
 export function Motion() {
   const [nudge, setNudge] = useState(0)
+  // "Play the curtain" pressed while animations are off: say so on the stage instead
+  const [still, setStill] = useState(false)
+  const playCurtain = () => {
+    const off = reduced()
+    setStill(off)
+    if (!off) void playCurtainDemo()
+  }
   return (
     <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <span className="eyebrow">Motion</span>
         <h1 className="page-title">Every animation on Shipyard</h1>
         <p className="page-lead">
-          All of the site’s motion in one place, each piece as it runs on its own page. Everything plays once, when it first comes into view; press Replay to see a
-          piece again. Short and calm: things rise into place and settle, and nothing ever waits on an animation to be clicked.
+          All of the site’s motion in one place, each piece as it runs on its own page. Everything plays once, when it first comes into view; press Replay, or a
+          piece’s own button, to see it again. Short and calm: things rise into place and settle, and nothing ever waits on an animation to be clicked.
         </p>
         <div className="mt-6">
           <MotionStatus />
         </div>
 
         <div className="mt-10 grid gap-6">
-          <Stage title="Menu" where="The menu at the top of every page (desktop). On Docs pages the highlight sits on Docs.">
+          <Stage title="Menu" where="The menu at the top of every page (desktop). On Docs pages the highlight sits on Docs." replay={false}>
             <DemoNav />
           </Stage>
 
           <Stage
             title="Page change"
             where="Every move to another page: violet columns rise from below one after another, the new page loads underneath (its name shows if that takes a moment), then the columns carry on upward and the new page settles in. Not for a #section on the same page, not for browser Back on touch screens, never with reduced motion."
+            replay={false}
             actions={
-              <button type="button" onClick={() => void playCurtainDemo()} className="btn-primary px-4 py-1.5">
+              <button type="button" onClick={playCurtain} className="btn-primary px-4 py-1.5">
                 Play the curtain
               </button>
             }
           >
-            <div className={`${pad} t-small text-muted`}>Press “Play the curtain”, or just go to another page from the menu.</div>
+            <div aria-live="polite" className={`${pad} t-small text-muted`}>
+              {still ? 'Animations are off in this browser — turn them on in the footer to see it.' : 'Press “Play the curtain”, or just go to another page from the menu.'}
+            </div>
           </Stage>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
             <Stage
               title="Logo"
               where="Top left on every page. Point at it: the two halves part and spring back. Each page change gives the lower half a small push."
+              replay={false}
               actions={
                 <button type="button" onClick={() => setNudge((n) => n + 1)} className="btn-secondary px-3 py-1.5">
                   Change page
@@ -273,7 +290,7 @@ export function Motion() {
 
           <Stage title="Home headline" where="The home page: the headline rises word by word, its second line sweeps its colours, then the rest settles in.">
             <div className="relative overflow-hidden">
-              <Hero busy={false} />
+              <Hero busy={false} titleAs="h2" />
             </div>
           </Stage>
 
@@ -298,10 +315,10 @@ export function Motion() {
           </Stage>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Stage title="Reactions" where="A site’s page and its chat: the emoji pops when its count changes.">
+            <Stage title="Reactions" where="A site’s page and its chat: the emoji pops when its count changes." replay={false}>
               <DemoReactions />
             </Stage>
-            <Stage title="Buttons" where="Every main (violet) button: it leans a little toward the pointer, and squishes when pressed.">
+            <Stage title="Buttons" where="Every main (violet) button: it leans a little toward the pointer, and squishes when pressed." replay={false}>
               <div className={`${pad} flex flex-wrap items-center gap-3`}>
                 <button type="button" className="btn-primary t-button-lg px-5 py-2.5">
                   Point at me
@@ -313,7 +330,11 @@ export function Motion() {
             </Stage>
           </div>
 
-          <Stage title="Footer wordmark" where="The bottom of every page: the platform’s name fills the footer’s width at any size; its letters rise out of the footer’s edge when it comes into view, it lifts the last bit as the page bottoms out, and a letter you point at lifts and turns violet.">
+          <Stage
+            title="Footer wordmark"
+            where="The bottom of every page: the platform’s name fills the footer’s width at any size; its letters rise out of the footer’s edge when it comes into view, it lifts the last bit as the page bottoms out, and a letter you point at lifts and turns violet."
+            replay={false}
+          >
             <div className={`${pad} t-small text-muted`}>
               Scroll to the bottom of this page to see it.{' '}
               <button type="button" onClick={() => scrollPageTo(document.documentElement.scrollHeight)} className="font-medium text-accentText underline underline-offset-4">
@@ -323,7 +344,7 @@ export function Motion() {
           </Stage>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Stage title="Dialogs and drawers" where="Report a problem, the name picker in a site’s chat, the token activity drawer: they arrive instead of appearing.">
+            <Stage title="Dialogs and drawers" where="Report a problem, the name picker in a site’s chat, the token activity drawer: they arrive instead of appearing." replay={false}>
               <div className={`${pad} flex flex-wrap gap-3`}>
                 <button type="button" onClick={() => openReport()} className="btn-secondary px-4 py-2">
                   Open a dialog
@@ -333,7 +354,7 @@ export function Motion() {
                 </button>
               </div>
             </Stage>
-            <Stage title="Scrolling" where="Everywhere on a computer: the mouse wheel glides, and jumps to a section or to the top ease there. Phones keep their own scrolling.">
+            <Stage title="Scrolling" where="Everywhere on a computer: the mouse wheel glides, and jumps to a section or to the top ease there. Phones keep their own scrolling." replay={false}>
               <div className={`${pad} flex flex-wrap gap-3`}>
                 <button type="button" onClick={() => scrollPageTo(0)} className="btn-secondary px-4 py-2">
                   Glide to the top

@@ -286,7 +286,6 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   }
   @media (prefers-reduced-motion: reduce) { html:not([data-motion-pref="on"]) .wordmark-char { transform: none !important; } }
   html[data-motion-pref="off"] .wordmark-char { transform: none !important; }
-  @media print { .wordmark { display: none; } }
 
   /* the home page's statement: words light up as the reader scrolls (Statement.tsx) */
   .statement [data-w] { color: rgb(var(--muted)); transition: color 0.35s ease; }
