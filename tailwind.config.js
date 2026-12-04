@@ -16,6 +16,8 @@ export default {
         muted: v('muted'),
         line: v('line'),
         accent: v('accent'),
+        // the violet under white text (src/index.css: .btn-primary and .bg-accent.text-white use it too)
+        accentFill: v('accent-fill'),
         accentHover: v('accent-hover'),
         accentSoft: v('accent-soft'),
         accentText: v('accent-text'),
