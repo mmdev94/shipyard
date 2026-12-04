@@ -41,7 +41,7 @@ export const CONNECT_PERMISSIONS = [
   ['secrets', 'write', 'save the one-time setup secret, then delete it'],
   ['actions_variables', 'write', 'read whether an app already exists'],
   ['actions', 'write', 'start, redeploy and take down runs'],
-  ['pull_requests', 'write', 'open “Fix it for me” pull requests (only when you click it)'],
+  ['pull_requests', 'write', 'open “Fix it for me” and “Add storage” pull requests, and merge the one-click storage one (only when you click it)'],
 ] as const
 
 /**
@@ -64,7 +64,7 @@ export function tokenName(now = new Date()): string {
 export function connectTokenUrl(owner?: string, keepDays: number | null = null, now = new Date()): string {
   const q = new URLSearchParams({
     name: tokenName(now),
-    description: 'Lets Shipyard on ms.computer commit a deploy workflow, open pull requests and manage its Actions secrets. Kept in your browser only.',
+    description: 'Lets Shipyard on ms.computer commit a deploy workflow, open and merge the pull requests you ask for, and manage its Actions secrets. Kept in your browser only.',
     expires_in: String(tokenDays(keepDays)),
     ...(owner ? { target_name: owner } : {}),
   })
