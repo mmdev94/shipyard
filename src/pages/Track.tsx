@@ -189,7 +189,9 @@ export function Track({ owner, repo }: { owner: string; repo: string }) {
           <div>
             <span className="eyebrow">Deploy tracker</span>
             <h1 className="page-title">
-              {owner}/<span className="text-accent">{repo}</span>
+              {/* on a phone a long name breaks after the slash first */}
+              {owner}/<wbr />
+              <span className="text-accent">{repo}</span>
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
