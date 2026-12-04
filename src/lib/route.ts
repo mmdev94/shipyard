@@ -37,6 +37,7 @@ export type Route =
   | { page: 'motion' }
   | { page: 'clip'; id: string }
   | { page: 'og' }
+  | { page: 'notfound' }
 
 const SEG = /^[A-Za-z0-9_.-]+$/
 
@@ -66,7 +67,10 @@ export function parseRoute(path: string): Route {
     return { page: 'deploy', owner: parts[1], repo: parts[2] }
   }
   if (parts[0] === 'check' && parts.length >= 3) return { page: 'home', repo: parts.slice(1).join('/') }
-  return { page: 'home' }
+  // the home page; a short /check/… and the old roadmap address land there too
+  if (!parts.length || parts[0] === 'check' || parts[0] === 'roadmap') return { page: 'home' }
+  // not a page: no menu link is "current" for it
+  return { page: 'notfound' }
 }
 
 function safeDecode(s: string) {
@@ -200,6 +204,8 @@ export function backLabel(r: Route): string {
       return `Deploy ${r.repo}`
     case 'home':
       return r.repo ? `${r.repo.split('/')[1] ?? r.repo} check` : 'Shipyard'
+    case 'notfound':
+      return 'Not found'
   }
 }
 
