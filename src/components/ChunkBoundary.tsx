@@ -22,11 +22,21 @@ export function reloadForNewVersion(): boolean {
   return true
 }
 
-export class ChunkBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
+/**
+ * Catches a page that fails to render. `resetKey` (the page) clears the error
+ * when the visitor moves on, without remounting the page underneath: a key
+ * change would mount the new page twice (once before the frame's route caught
+ * up, once after), losing anything it reads once, like a shared idea's draft.
+ */
+export class ChunkBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: unknown }> {
   state: { error: unknown } = { error: null }
 
   static getDerivedStateFromError(error: unknown) {
     return { error }
+  }
+
+  componentDidUpdate(prev: { resetKey?: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null })
   }
 
   componentDidCatch(error: unknown) {

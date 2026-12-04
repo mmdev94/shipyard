@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { gsap, reduced } from '../lib/motion'
 import { Logo } from './Logo'
 import { SessionChip } from './Connect'
@@ -102,7 +102,7 @@ export function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.R
   }, [])
 }
 
-function DocsMenu({ page }: { page: Page }) {
+function DocsMenu({ page, onPick }: { page: Page; onPick: (p: Page, e: RMouseEvent) => void }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const on = DOCS.some((d) => d.pages.includes(page))
@@ -137,7 +137,7 @@ function DocsMenu({ page }: { page: Page }) {
       {open && (
         <div ref={menu} style={{ transform: 'translateX(-50%)' }} className="absolute left-1/2 top-full z-50 mt-3 w-[330px] origin-top rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {DOCS.map((d) => (
-            <a key={d.href} href={d.href} onClick={() => setOpen(false)} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
+            <a key={d.href} href={d.href} onClick={(e) => (setOpen(false), d.pages[0] && onPick(d.pages[0], e))} className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-bg2 ${d.pages.includes(page) ? 'bg-bg2' : ''}`}>
               <span className="t-small block font-medium text-ink">{d.label}</span>
               <span className="t-fine block">{d.note}</span>
             </a>
@@ -213,7 +213,20 @@ function useMobileMenu(open: boolean) {
 
 export function Nav() {
   const session = useSession()
-  const { page } = useRoute()
+  const { page: at } = useRoute()
+  // the page a click is taking us to: the highlight moves at once, so it glides
+  // while the page-change curtain rises instead of unseen beneath it
+  const [going, setGoing] = useState<Page | null>(null)
+  useEffect(() => setGoing(null), [at])
+  useEffect(() => {
+    if (!going) return
+    const t = setTimeout(() => setGoing(null), 6000)
+    return () => clearTimeout(t)
+  }, [going])
+  const pick = (p: Page, e: RMouseEvent) => {
+    if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setGoing(p)
+  }
+  const page = going ?? at
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [page])
   const nav = useRef<HTMLElement>(null)
@@ -247,13 +260,13 @@ export function Nav() {
           {MAIN.map((l) => {
             const on = l.pages.includes(page)
             return (
-              <a key={l.href} href={l.href} data-on={on} aria-current={on ? 'page' : undefined} {...hoverProps} className={linkClass(on)}>
+              <a key={l.href} href={l.href} data-on={on} aria-current={l.pages.includes(at) ? 'page' : undefined} onClick={(e) => pick(l.pages[0], e)} {...hoverProps} className={linkClass(on)}>
                 <Hover />
                 {l.label}
               </a>
             )
           })}
-          <DocsMenu page={page} />
+          <DocsMenu page={page} onPick={pick} />
         </nav>
         <span className="ml-auto flex shrink-0 items-center gap-3 justify-self-end">
           <SessionChip />

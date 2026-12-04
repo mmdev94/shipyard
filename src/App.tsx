@@ -345,7 +345,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           <Home repo={route.repo} />
         ) : (
           <div className={STACK} data-motion>
-            <ChunkBoundary key={route.page}>
+            <ChunkBoundary resetKey={route.page}>
               <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
             </ChunkBoundary>
             <ConversionPanel />

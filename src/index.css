@@ -258,39 +258,35 @@ html[data-motion-pref="off"] .curtain { display: none !important; }
   /* the second, quieter clause of a two-part headline */
   .t-dim { color: rgb(var(--muted)); }
 
-  /* the footer's giant wordmark: fills its box's width exactly at any size
-     ("MS COMPUTER" is 6.82em wide in Geist 600 at -0.05em), cut by the
-     footer's bottom edge; each letter fades from ink into the page */
-  .wordmark-box { container-type: inline-size; overflow: hidden; margin-top: 0.6rem; }
-  .t-wordmark {
+  /* the footer's giant wordmark (ConversionPanel): its ink runs edge to edge
+     across the column at any width (font-size = column / measured ink width),
+     standing on the footer's bottom edge and fading toward it; one mask for
+     the fade, so a pointed-at letter's colour can change smoothly */
+  .wordmark { container-type: inline-size; margin-top: clamp(0.5rem, 0.36rem + 0.57vw, 0.875rem); -webkit-user-select: none; user-select: none; }
+  .wordmark-row {
     display: flex;
+    white-space: nowrap;
     font-family: var(--font-sans);
     font-weight: 600;
     letter-spacing: -0.05em;
-    line-height: 0.8;
-    text-transform: uppercase;
-    white-space: nowrap;
-    font-size: 13.5vw;
-    font-size: calc(100cqw / 6.85);
-    margin-bottom: -0.1em;
-    user-select: none;
+    line-height: 1;
+    font-size: min(calc((100vw - 4rem) / var(--k)), calc(70rem / var(--k)));
+    font-size: calc(100cqi / var(--k));
+    /* capitals stand right on the edge; the first letter's side bearing is pulled in */
+    margin: 0 0 -0.145em calc(var(--lsb) * -1em);
+    color: rgb(var(--ink));
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.55) 62%, rgb(0 0 0 / 0.12) 86%);
+    mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.55) 62%, rgb(0 0 0 / 0.12) 86%);
   }
-  .wordmark-char {
-    display: inline-block;
-    padding-bottom: 0.06em;
-    background: linear-gradient(180deg, rgb(var(--ink)) 8%, rgb(var(--ink) / 0.55) 55%, rgb(var(--ink) / 0.06) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .wordmark-space { display: inline-block; width: 0.26em; }
+  .wordmark-char { display: inline-block; flex: none; transition: color 0.35s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  .wordmark-gap { flex: none; width: 0.186em; }
   @media (hover: hover) {
-    .wordmark-char:hover {
-      transform: translateY(-5%);
-      background-image: linear-gradient(180deg, rgb(var(--accent)) 10%, rgb(var(--accent) / 0.55) 55%, rgb(var(--accent) / 0.08) 100%);
-    }
+    .wordmark-char:hover { color: rgb(var(--accent)); transform: translateY(-0.07em); }
+    .wordmark-char:hover + .wordmark-char, .wordmark-char:has(+ .wordmark-char:hover) { transform: translateY(-0.03em); }
   }
+  @media (prefers-reduced-motion: reduce) { html:not([data-motion-pref="on"]) .wordmark-char { transform: none !important; } }
+  html[data-motion-pref="off"] .wordmark-char { transform: none !important; }
+  @media print { .wordmark { display: none; } }
 
   /* the home page's statement: words light up as the reader scrolls (Statement.tsx) */
   .statement [data-w] { color: rgb(var(--muted)); transition: color 0.35s ease; }

@@ -170,7 +170,11 @@ export function releaseReveals(delay = 0) {
   const els = waiting.filter((el) => el.isConnected)
   waiting = []
   if (els.length) playNow?.(els, delay)
+  for (const f of afterHold.splice(0)) gsap.delayedCall(delay, f)
 }
+/** Runs now, or when the page-change curtain lifts if it's covering the screen. */
+const afterHold: (() => void)[] = []
+export const whenRevealsFree = (fn: () => void) => void (held ? afterHold.push(fn) : fn())
 
 let started = false
 export function startReveals() {

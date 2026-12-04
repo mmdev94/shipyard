@@ -1,6 +1,6 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { openReport } from '../lib/report.ts'
-import { gsap, reduced, useGSAP } from '../lib/motion'
+import { gsap, reduced, useGSAP, whenRevealsFree } from '../lib/motion'
 import { Logo } from './Logo'
 import { MotionSwitch } from './MotionSwitch'
 
@@ -18,14 +18,23 @@ const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
   },
 ]
 
-const WORD = 'MS COMPUTER'
+/**
+ * The giant word, as measured in Geist 600 (ink width in em, the first
+ * letter's side bearing, and the kerning that separate letter boxes lose).
+ * For a giant "Shipyard" instead: { word: 'Shipyard', k: 3.81, lsb: 0.052,
+ * kern: { Sh: 0.009, hi: -0.006, ip: 0.006, py: -0.028, ya: -0.027, ar: -0.002, rd: -0.04 } }
+ * with a raised baseline (its p and y have descenders).
+ */
+const MARK = { word: 'MS COMPUTER', k: 6.76, lsb: 0.08, kern: { MS: -0.016, OM: 0.009, MP: -0.016, TE: -0.022, ER: -0.005 } as Record<string, number> }
 
 /**
- * The platform's name across the whole footer, sized to fill its width at any
- * screen size (container query units), cut by the footer's bottom edge. When it
- * first comes into view its letters rise out of that edge one after another,
- * and as the page bottoms out it drifts the last bit up. Pointing at a letter
- * lifts it. Decoration only: the words are in the footer's text already.
+ * The platform's name across the footer's columns, its ink running edge to
+ * edge at any width (container query units), standing on the footer's bottom
+ * edge and fading toward it. When it first comes into view (after the page
+ * curtain has lifted and the font is in) its letters rise out of that edge one
+ * after another, and it lifts the last bit as the page bottoms out. Pointing at
+ * a letter turns it violet and lifts it, its neighbours a little. Decoration
+ * only: the words are in the footer's text already.
  */
 function Wordmark() {
   const box = useRef<HTMLDivElement>(null)
@@ -33,52 +42,57 @@ function Wordmark() {
     () => {
       const el = box.current
       if (!el || reduced()) return
+      const row = el.firstElementChild as HTMLElement
       const chars = el.querySelectorAll<HTMLElement>('[data-char]')
-      const word = el.firstElementChild as HTMLElement
-      gsap.set(chars, { yPercent: 110 })
+      gsap.set(chars, { yPercent: 100 })
+      const rise = () =>
+        reduced()
+          ? gsap.set(chars, { clearProps: 'transform' })
+          : gsap.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, clearProps: 'transform' })
       const io = new IntersectionObserver(
         ([e]) => {
           if (!e.isIntersecting) return
           io.disconnect()
-          gsap.to(chars, { yPercent: 0, duration: 1.25, ease: 'expo.out', stagger: { each: 0.045 }, clearProps: 'transform' })
+          void document.fonts.ready.then(() => whenRevealsFree(rise))
         },
-        { threshold: 0.15 },
+        { threshold: 0.2 },
       )
       io.observe(el)
       // the last bit of scrolling lifts it into place
+      const lift = gsap.quickSetter(row, 'yPercent')
       let raf = 0
-      const drift = () => {
+      const follow = () => {
         cancelAnimationFrame(raf)
         raf = requestAnimationFrame(() => {
           const r = el.getBoundingClientRect()
-          const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / (r.height + 160)))
-          gsap.set(word, { y: (1 - p) * 0.22 * r.height })
+          lift(reduced() ? 0 : (1 - gsap.utils.clamp(0, 1, (window.innerHeight - r.top) / r.height)) * 24)
         })
       }
-      drift()
-      window.addEventListener('scroll', drift, { passive: true })
-      window.addEventListener('resize', drift, { passive: true })
+      follow()
+      window.addEventListener('scroll', follow, { passive: true })
+      window.addEventListener('resize', follow, { passive: true })
       return () => {
         io.disconnect()
         cancelAnimationFrame(raf)
-        window.removeEventListener('scroll', drift)
-        window.removeEventListener('resize', drift)
+        window.removeEventListener('scroll', follow)
+        window.removeEventListener('resize', follow)
       }
     },
     { scope: box },
   )
+  const letters = [...MARK.word]
   return (
-    <div ref={box} aria-hidden="true" className="wordmark-box">
-      <div className="t-wordmark">
-        {[...WORD].map((c, i) =>
-          c === ' ' ? (
-            <span key={i} className="wordmark-space" />
-          ) : (
-            <span key={i} data-char className="wordmark-char">
+    <div ref={box} aria-hidden="true" className="wordmark" style={{ '--k': MARK.k, '--lsb': MARK.lsb } as CSSProperties}>
+      <div className="wordmark-row">
+        {letters.map((c, i) => {
+          if (c === ' ') return <span key={i} className="wordmark-gap" />
+          const kern = MARK.kern[c + (letters[i + 1] ?? '')]
+          return (
+            <span key={i} data-char className="wordmark-char" style={kern ? { marginRight: `${kern}em` } : undefined}>
               {c}
             </span>
-          ),
-        )}
+          )
+        })}
       </div>
     </div>
   )
@@ -117,8 +131,9 @@ export function ConversionPanel() {
           </div>
         ))}
       </div>
-      <div className="mx-auto mt-16 max-w-frame md:mt-24">
-        <p className="t-eyebrow">Built for</p>
+      {/* the same column as the links above, so the word lines up with them */}
+      <div className="mx-auto mt-[clamp(4.5rem,3.39rem+4.57vw,7.5rem)] max-w-shell">
+        <p className="eyebrow">Built for</p>
         <Wordmark />
       </div>
     </footer>
