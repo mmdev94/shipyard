@@ -116,7 +116,12 @@ function DocsMenu({ page, onPick }: { page: Page; onPick: (p: Page, e: RMouseEve
   useEffect(() => {
     if (!open) return
     const away = (e: Event) => box.current && !box.current.contains(e.target as Node) && setOpen(false)
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    // Escape closes it; the focus, if it was in the menu, goes back to "Docs"
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (box.current?.contains(document.activeElement)) box.current.querySelector('button')?.focus()
+      setOpen(false)
+    }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', key)
     return () => {
@@ -125,7 +130,8 @@ function DocsMenu({ page, onPick }: { page: Page; onPick: (p: Page, e: RMouseEve
     }
   }, [open])
   return (
-    <div ref={box} className="relative">
+    // tabbing out of it closes it too
+    <div ref={box} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)} className="relative">
       <button type="button" data-on={on} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} {...hoverProps} className={`${linkClass(on || open)} inline-flex items-center gap-1`}>
         <Hover />
         Docs

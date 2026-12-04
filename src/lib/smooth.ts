@@ -32,8 +32,12 @@ export function startSmoothScroll() {
 
 /** Scrolls the page to `y`: eased, or straight there. */
 export function scrollPageTo(y: number, smooth = true) {
-  if (lenis) lenis.scrollTo(y, { immediate: !smooth, duration: 1.05, easing: easeOut, force: true })
-  else window.scrollTo({ top: y, behavior: smooth && !reduced() ? 'smooth' : 'auto' })
+  if (lenis) {
+    // measured now: Lenis re-measures a page a moment after it changes, and
+    // would stop at the old page's end (a new page's #section, mid-curtain)
+    lenis.resize()
+    lenis.scrollTo(y, { immediate: !smooth, duration: 1.05, easing: easeOut, force: true })
+  } else window.scrollTo({ top: y, behavior: smooth && !reduced() ? 'smooth' : 'auto' })
 }
 
 /** How long an eased jump takes, so code that checks on it afterwards can wait. */

@@ -198,4 +198,27 @@ export function routeLinks() {
   document.addEventListener('mouseover', preload, { passive: true })
   document.addEventListener('focusin', preload)
   document.addEventListener('touchstart', preload, { passive: true })
+  preloadPages()
+}
+
+/** The pages the menu and the footer link to, most visited first. */
+const MENU_PAGES = ['/showcase', '/new', '/sites', '/proof', '/rules', '/storage', '/move', '/motion']
+
+/**
+ * Once the first page is in and the browser has nothing else to do, the code
+ * of the menu's pages is fetched, one after another, so a click later doesn't
+ * hold the curtain while it downloads. Not on a connection that asks to save
+ * data, or a slow one.
+ */
+function preloadPages() {
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  if (net?.saveData || /2g$/.test(net?.effectiveType ?? '')) return
+  const idle = (fn: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 1000))
+  const queue = [...MENU_PAGES]
+  const next = () => {
+    const path = queue.shift()
+    if (path) void router.preloadRoute({ href: path } as never).catch(() => {}).finally(() => idle(next))
+  }
+  if (document.readyState === 'complete') idle(next)
+  else window.addEventListener('load', () => idle(next), { once: true })
 }

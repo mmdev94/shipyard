@@ -185,11 +185,11 @@ function useWatch(active: boolean, report: Report | null, checkAgain: () => Prom
   return { state, resume, connected: Boolean(session) }
 }
 
-/** While a page's code loads, if that takes more than a blink: the shape of a page, not a word. Same height as a short page, so the footer doesn't jump. */
+/** While a page's code loads, if that takes more than a blink: the shape of a page, not a word. A screen tall (under the header), so the footer waits below and isn't pushed out when the page arrives. */
 export function PageLoading() {
   return (
     <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14" aria-busy="true" aria-label="Loading the page">
-      <div className="mx-auto min-h-[50vh] max-w-shell animate-pulse">
+      <div className="mx-auto min-h-[calc(100svh-4rem)] max-w-shell animate-pulse">
         <div className="h-3 w-24 rounded bg-line/70" />
         <div className="mt-5 h-9 w-2/3 max-w-xl rounded bg-line/70" />
         <div className="mt-4 h-4 w-full max-w-2xl rounded bg-line/50" />
@@ -209,12 +209,12 @@ export function NotFound() {
   return (
     <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto min-h-[40vh] max-w-shell">
-        <p className="font-mono text-sm text-muted">404</p>
+        <span className="eyebrow">404</span>
         <h1 className="page-title">There’s no page here.</h1>
-        <p className="mt-3 max-w-[60ch] text-muted">The link may be old or mistyped.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a href={href.home} className="rounded-lg border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-accentHover">Check a repo</a>
-          <a href={href.showcase} className="rounded-lg border border-line px-5 py-3 font-semibold hover:border-ink/30">Showcase</a>
+        <p className="page-lead">The link may be old or mistyped.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href={href.home} className="btn-primary t-button-lg px-5 py-3">Check a repo</a>
+          <a href={href.showcase} className="btn-secondary t-button-lg px-5 py-3">Showcase</a>
         </div>
       </div>
     </section>
@@ -314,7 +314,6 @@ function Home({ repo }: { repo?: string }) {
           <Faq />
         </div>
       )}
-      <ConversionPanel />
     </>
   )
 }
@@ -343,10 +342,15 @@ export function Shell({ children }: { children?: ReactNode }) {
             <ChunkBoundary resetKey={route.page}>
               <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
             </ChunkBoundary>
-            <ConversionPanel />
           </div>
         )}
       </main>
+      {/* after <main>, so it's the page's footer (contentinfo) and not part of
+          its content; its words rise in like the page's (data-motion), and the
+          page-change curtain moves it with the page (lib/curtain) */}
+      <div id="footer" data-motion>
+        <ConversionPanel />
+      </div>
     </>
   )
 }
