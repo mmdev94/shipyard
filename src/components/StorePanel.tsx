@@ -1,10 +1,14 @@
 import { useId, useState } from 'react'
 import type { Report } from '../lib/checker/index.ts'
 import { storeKind } from '../lib/store.ts'
+import type { WorkflowConfig } from '../lib/workflow.ts'
 import { AddStorage } from './AddStorage'
 
-/** "Add storage", on a repo's check results: data that outlives a redeploy, in one click or a reviewed pull request. */
-export function StorePanel({ report }: { report: Report }) {
+/**
+ * "Add storage", on a repo's check results: data that outlives a redeploy, in one click or a reviewed pull request.
+ * `cfg`: the deploy settings as edited on the page, which the workflow it adds follows.
+ */
+export function StorePanel({ report, cfg }: { report: Report; cfg?: WorkflowConfig }) {
   // Decided once. After "Add storage and deploy" the next check (the page
   // watches the branch) finds the store; the panel stays, with the code to paste.
   const [offer] = useState(() => Boolean(storeKind(report)) && !report.detection.store)
@@ -34,7 +38,7 @@ export function StorePanel({ report }: { report: Report }) {
       </button>
       {seen && (
         <div id={id} hidden={!open} className="border-t border-line px-5 py-5">
-          <AddStorage report={report} />
+          <AddStorage report={report} settings={cfg} shown={open} />
         </div>
       )}
     </div>

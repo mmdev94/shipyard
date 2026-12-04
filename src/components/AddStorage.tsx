@@ -4,11 +4,12 @@ import { readRepoFile } from '../lib/checker/github.ts'
 import type { FileChange, Read } from '../lib/fixes.ts'
 import { explain, useSession } from '../lib/github/client.ts'
 import { ensureSetupSecret, repoCaller } from '../lib/github/deploy.ts'
-import { fixSteps, openAndMerge, readAtHead, type FixStep, type OneClickFixResult } from '../lib/github/fixpr.ts'
+import { fixSteps, mergeOutcome, openAndMerge, readAtHead, settledOnGitHub, type FixStep, type OneClickFixResult } from '../lib/github/fixpr.ts'
 import { href } from '../lib/route'
 import { WORKFLOW_PATH } from '../lib/setup'
 import { parseCollections, serverSnippet, storeFix, storeKind, storeSnippet, type StoreUse } from '../lib/store.ts'
 import { loadStoreFiles } from '../lib/templateFiles.ts'
+import type { WorkflowConfig } from '../lib/workflow.ts'
 import { zip } from '../lib/zip.ts'
 import { Collapse } from './Collapse'
 import { ConnectGitHub } from './Connect'
@@ -103,8 +104,22 @@ type Download = { state: 'idle' } | { state: 'busy' } | { state: 'done'; name: s
  * (the Storage page). On the check page itself it's left out. `onBusy`: told
  * while a pull request is being opened or merged, so the page can hold off
  * anything that would take this away meanwhile (checking another repo).
+ * `settings`: the deploy settings as edited on the check page. `shown`: false
+ * while the panel it's in is closed.
  */
-export function AddStorage({ report, fullCheck, onBusy }: { report: Report; fullCheck?: string; onBusy?: (busy: boolean) => void }) {
+export function AddStorage({
+  report,
+  fullCheck,
+  onBusy,
+  settings,
+  shown,
+}: {
+  report: Report
+  fullCheck?: string
+  onBusy?: (busy: boolean) => void
+  settings?: WorkflowConfig
+  shown?: boolean
+}) {
   const session = useSession()
   const { owner, repo, branch } = report.repo
   const kind = storeKind(report)
@@ -133,8 +148,8 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
   const read = useMemo(() => checkedReader(report), [report])
   const fix = useMemo(() => {
     const n = parseCollections(text)
-    return lib && n ? storeFix(report, lib, n, mode) : null
-  }, [lib, text, mode, report])
+    return lib && n ? storeFix(report, lib, n, mode, settings) : null
+  }, [lib, text, mode, report, settings])
 
   // A dry run at the checked commit before anything is offered: some repos
   // can't take it (a site served by Caddy), and that should show before a click.
@@ -142,7 +157,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
   useEffect(() => {
     if (!lib || !kind) return
     let live = true
-    const probe = storeFix(report, lib, ['notes'], 'own')
+    const probe = storeFix(report, lib, ['notes'], 'own', settings)
     // the files it looks at, fetched side by side rather than one after another
     for (const p of [WORKFLOW_PATH, ...Object.keys(lib).map((n) => `${probe.use.dir}shipyard-store/${n}`), `${probe.use.dir}store.config.json`]) read(p).catch(() => undefined)
     probe.build(read).then(
@@ -152,7 +167,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
     return () => {
       live = false
     }
-  }, [lib, kind, report, read])
+  }, [lib, kind, report, read, settings])
 
   // one click
   const [want, setWant] = useState<null | 'start' | 'merge'>(null)
@@ -175,10 +190,16 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
     onBusy?.(working)
   }, [working, onBusy])
   useEffect(() => () => onBusy?.(false), [onBusy])
-  // the button that started it is gone once it ends: the result takes the focus, so the keyboard isn't left nowhere
+  // The button that started a run is disabled while it goes, then gone (merged, open) or back (failed, closed).
+  // When a run the visitor started ends, the focus goes to what's there, so the keyboard isn't left nowhere.
   const resultBox = useRef<HTMLDivElement>(null)
+  const oneButton = useRef<HTMLButtonElement>(null)
+  const focusNext = useRef(false)
   useEffect(() => {
-    if (result?.kind === 'merged' || result?.kind === 'open') resultBox.current?.focus()
+    if (!result || !focusNext.current) return
+    focusNext.current = false
+    if (result.kind === 'merged' || result.kind === 'open') resultBox.current?.focus()
+    else oneButton.current?.focus()
   }, [result])
 
   const go = async (token: string, mergeOnly: boolean) => {
@@ -192,26 +213,63 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
     try {
       const r = await openAndMerge({ owner, repo, branch, token, fix, resume }, setSteps)
       // what the pull request set up, for the code to paste (a re-check can't change it now)
-      if (r.kind !== 'failed') setUsed({ ...fix.use })
+      if (r.kind === 'merged' || r.kind === 'open') setUsed({ ...fix.use })
+      focusNext.current = true
       setResult(r)
     } finally {
       setRunning(false)
       busy.current = false
     }
   }
+  // Clicked before GitHub was connected: it carries on once a token is in, through the form shown for it. Only
+  // because of that click — a token pasted elsewhere on the page, or a session from another tab, starts nothing.
+  const viaHere = useRef(false)
   const oneClick = (mergeOnly = false) => {
     if (reviewBusy) return
     // one way at a time: an open preview closes
     setReviewKey((k) => k + 1)
     setReviewing(false)
-    if (!session) return setWant(mergeOnly ? 'merge' : 'start')
+    if (!session) {
+      viaHere.current = false
+      return setWant(mergeOnly ? 'merge' : 'start')
+    }
     void go(session.token, mergeOnly)
   }
-  // Clicked before GitHub was connected: carry on once a token is in. Only
-  // because of that click — a session appearing alone never starts anything.
   useEffect(() => {
-    if (want && session) void go(session.token, want === 'merge')
+    if (!want || !session) return
+    if (viaHere.current) void go(session.token, want === 'merge')
+    else setWant(null) // connected some other way: the button is there to press
   }, [want, session]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the panel it's in was closed: a click still waiting for GitHub is dropped
+  useEffect(() => {
+    if (shown === false) setWant(null)
+  }, [shown])
+
+  // The check page checks the branch again when it moves (every 30 s while connected): a pull request left open
+  // may have been merged or closed on GitHub since. Asked, and shown — never merged from here without a click.
+  const commit = report.repo.commit
+  const lastCommit = useRef(commit)
+  useEffect(() => {
+    if (lastCommit.current === commit) return
+    lastCommit.current = commit
+    if (result?.kind !== 'open' || !session || busy.current) return
+    const open = result
+    let live = true
+    settledOnGitHub(repoCaller(owner, repo, session.token), open.pr.number).then(
+      (m) => {
+        if (!live || !m || busy.current) return
+        const o = mergeOutcome(m, open.pr, branch, open.firstDeploy)
+        setSteps((s) => s && s.map((x) => (x.id === 'merge' ? { ...x, state: o.state, note: o.note } : x)))
+        // the focus was in the box this replaces (on “Try merging again”, say): it goes to what replaces it, never taken from elsewhere
+        focusNext.current = Boolean(resultBox.current?.contains(document.activeElement))
+        setResult(o.result)
+      },
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [commit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = async () => {
     if (!fix) return
@@ -254,7 +312,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
   if (!engaged && dry.state === 'no') return <Cant reason={dry.reason} fullCheck={fullCheck} />
   if (!engaged && (!lib || dry.state === 'busy')) {
     return (
-      <p role="status" className="t-small flex items-center gap-2.5 text-muted">
+      <p role="status" className="t-small flex items-center gap-2.5 text-muted [overflow-wrap:anywhere]">
         <span aria-hidden className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent" />
         Reading {owner}/{repo} to prepare the files…
       </p>
@@ -263,7 +321,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
 
   // the options can't change under a run, or while one waits for GitHub to be connected
   const locked = running || reviewBusy || want !== null || result?.kind === 'merged' || result?.kind === 'open' || reviewPr !== null
-  const others = !running && !want && (result === null || result.kind === 'failed')
+  const others = !running && !want && (result === null || result.kind === 'failed' || result.kind === 'closed')
   const doing = steps?.find((s) => s.state === 'doing')
   const failedStep = steps?.find((s) => s.state === 'error')
   // what a screen reader hears as it goes
@@ -275,15 +333,17 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
       ? `Storage added: pull request ${result.pr.number} is merged into ${branch}.`
       : result?.kind === 'open'
         ? `Pull request ${result.pr.number} is open, but not merged.`
-        : result?.kind === 'failed'
-          ? `Stopped. ${failedStep?.note ?? ''}`
-          : want && !session
-            ? 'Connect GitHub first. Adding storage carries on by itself once it’s connected.'
-            : dl.state === 'done'
-              ? `Downloaded ${dl.name}.`
-              : dl.state === 'error'
-                ? dl.text
-                : ''
+        : result?.kind === 'closed'
+          ? `Pull request ${result.pr.number} was closed on GitHub without being merged.`
+          : result?.kind === 'failed'
+            ? `Stopped. ${failedStep?.note ?? ''}`
+            : want && !session
+              ? 'Connect GitHub with the form below. Adding storage carries on by itself once you do.'
+              : dl.state === 'done'
+                ? `Downloaded ${dl.name}.`
+                : dl.state === 'error'
+                  ? dl.text
+                  : ''
 
   // what the zip holds, from the dry run when there was one: the workflow is new, or replaces the repo's own
   const dir = dry.state === 'ok' ? dry.use.dir : (fix?.use.dir ?? '')
@@ -378,6 +438,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
             !(result?.kind === 'merged' || result?.kind === 'open') && (
               <>
                 <button
+                  ref={oneButton}
                   type="button"
                   onClick={() => oneClick()}
                   disabled={!fix || running || reviewBusy}
@@ -385,9 +446,12 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
                 >
                   {running ? 'Adding storage…' : result?.kind === 'failed' ? 'Try again' : 'Add storage and deploy'}
                 </button>
-                <p className="t-small mt-2.5 max-w-[62ch] text-muted">
+                <p className="t-small mt-2.5 max-w-[62ch] text-muted [overflow-wrap:anywhere]">
                   Opens a pull request on <span className="t-code text-ink2">{owner}/{repo}</span> and merges it into{' '}
-                  <span className="t-code text-ink2">{branch}</span>. The app redeploys with storage.
+                  <span className="t-code text-ink2">{branch}</span>
+                  {firstDeploy
+                    ? ', which deploys the app for the first time, with storage. Until that deploy is done, your token is kept as an encrypted repo secret.'
+                    : '. The app redeploys with storage.'}
                 </p>
               </>
             )
@@ -406,11 +470,24 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
           )}
 
           {want && !session && (
-            <div className="mt-5 space-y-2.5">
+            // a token connected through this form is what carries the click on
+            <div
+              className="mt-5 space-y-2.5"
+              onSubmit={() => {
+                viaHere.current = true
+              }}
+            >
               <ConnectGitHub owner={owner} title="Connect GitHub to add storage in one click" compact />
               <p className="t-fine">
-                Once it’s connected, adding storage carries on by itself.{' '}
-                <button type="button" onClick={() => setWant(null)} className="underline underline-offset-2 hover:text-ink">
+                Once you connect here, adding storage carries on by itself.{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWant(null)
+                    oneButton.current?.focus()
+                  }}
+                  className="underline underline-offset-2 hover:text-ink"
+                >
                   Not now
                 </button>
               </p>
@@ -449,13 +526,13 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
                 ) : (
                   <>The pull request is open, but it couldn’t be merged from here. {result.why === 'error' ? result.message : `GitHub says: “${result.message}”`}</>
                 )}{' '}
-                <a href={result.pr.url} target="_blank" rel="noopener" className="text-accent underline underline-offset-4 hover:text-accentHover">
+                <a href={result.pr.url} target="_blank" rel="noopener" className="text-accentText underline underline-offset-4 hover:text-ink">
                   Merge #{result.pr.number} on GitHub ↗
                 </a>
               </p>
               <p className="t-small mt-1.5 text-muted">
                 Merging it {result.firstDeploy ? 'deploys' : 'redeploys'} the app with storage —{' '}
-                <a href={href.track(owner, repo)} className="text-accent underline underline-offset-2">
+                <a href={href.track(owner, repo)} className="text-accentText underline underline-offset-2 hover:text-ink">
                   follow it in the tracker
                 </a>
                 .
@@ -475,8 +552,8 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
                 Stuck even after following that?{' '}
                 <ReportLink preset={{ error: failedStep?.note, details: [`Repo: ${owner}/${repo}`, `Add storage, failed step: ${failedStep?.label ?? '?'}`] }} />
               </p>
-              {/* the token may be the problem: here it can be swapped */}
-              <ConnectGitHub owner={owner} title="Connect GitHub to add storage in one click" compact />
+              {/* the token may be the problem: here it can be swapped (unless “Try again” already shows a form for it) */}
+              {!want && <ConnectGitHub owner={owner} title="Connect GitHub to add storage in one click" compact />}
             </div>
           )}
 
@@ -512,7 +589,7 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
               done={
                 <>
                   Merging it {firstDeploy ? 'deploys' : 'redeploys'} the app with storage —{' '}
-                  <a href={href.track(owner, repo)} className="text-accent underline underline-offset-4">
+                  <a href={href.track(owner, repo)} className="text-accentText underline underline-offset-4 hover:text-ink">
                     follow it in the tracker
                   </a>
                   .
@@ -537,7 +614,25 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
           >
             {dl.state === 'busy' ? 'Preparing the zip…' : 'Download the files (.zip)'}
           </button>
-          <p className="t-small mt-2 max-w-[68ch] text-muted">
+          {/* first, when it comes first: the zip's workflow can't set an app up, so a push before that run stops */}
+          {firstDeploy && (
+            <p className="t-small mt-2 max-w-[68ch] text-muted">
+              First deploy?{' '}
+              {fullCheck ? (
+                <>
+                  Deploy it once from{' '}
+                  <a href={fullCheck} className="text-accent underline underline-offset-2">
+                    its check page
+                  </a>{' '}
+                  before you push these files
+                </>
+              ) : (
+                'Deploy it once with the steps below before you push these files'
+              )}
+              ; until then, a push’s run stops at “Setup token missing”.
+            </p>
+          )}
+          <p className={`t-small max-w-[68ch] text-muted ${firstDeploy ? 'mt-1' : 'mt-2'}`}>
             Unzip it in the repo’s root folder — it adds{' '}
             {adds.map((a, i) => (
               <Fragment key={a}>
@@ -547,22 +642,6 @@ export function AddStorage({ report, fullCheck, onBusy }: { report: Report; full
             ))}
             {updatesFlow && `, and replaces ${WORKFLOW_WORDS} with one that keeps the data`} — then commit and push.
           </p>
-          {firstDeploy && (
-            <p className="t-small mt-1 max-w-[68ch] text-muted">
-              First deploy?{' '}
-              {fullCheck ? (
-                <>
-                  Deploy it once from{' '}
-                  <a href={fullCheck} className="text-accent underline underline-offset-2">
-                    its check page
-                  </a>
-                  ; that sets the app up.
-                </>
-              ) : (
-                'Deploy it once with the steps below; that sets the app up.'
-              )}
-            </p>
-          )}
           {dl.state === 'done' && (
             <>
               <p className="t-small mt-3 text-success">

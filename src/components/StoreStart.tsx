@@ -122,7 +122,7 @@ export function StoreStart() {
 
       {check.state === 'running' && (
         <div className="mt-5">
-          <p className="t-fine font-mono text-muted">
+          <p className="t-fine font-mono text-muted [overflow-wrap:anywhere]">
             {check.label}
             {check.total ? ` — ${check.done} of ${check.total} files` : '…'}
           </p>
@@ -161,7 +161,8 @@ function Checked({ report, askedBranch, onBusy }: { report: Report; askedBranch?
   const fullCheck = href.check(owner, repo, askedBranch)
   return (
     <div data-reveal className="mt-6 border-t border-line pt-6">
-      <p className="t-small mb-5 text-muted">
+      {/* names can be longer than a phone is wide, with nowhere to break: they break anywhere rather than run out */}
+      <p className="t-small mb-5 text-muted [overflow-wrap:anywhere]">
         Checked{' '}
         <a href={report.repo.url} target="_blank" rel="noopener" className="t-code text-ink2 hover:text-accent">
           {owner}/{repo}
@@ -171,10 +172,10 @@ function Checked({ report, askedBranch, onBusy }: { report: Report; askedBranch?
       </p>
       {report.detection.store ? (
         <div className="rounded-lg border border-ok/40 bg-successSoft px-4 py-3.5">
-          <p className="t-small text-ink">
+          <p className="t-small text-ink [overflow-wrap:anywhere]">
             <span className="t-code">{owner}/{repo}</span> already has Shipyard Store.
           </p>
-          <a href={href.track(owner, repo)} className="t-button mt-2.5 inline-block text-accent underline underline-offset-4 hover:text-accentHover">
+          <a href={href.track(owner, repo)} className="t-button mt-2.5 inline-block text-accentText underline underline-offset-4 hover:text-ink">
             Open its tracker →
           </a>
         </div>

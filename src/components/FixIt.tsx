@@ -135,7 +135,7 @@ export function FixIt({
       {state.kind === 'done' ? (
         <p className="t-small rounded-lg border border-ok/40 bg-successSoft px-4 py-3">
           Opened{' '}
-          <a href={state.url} target="_blank" rel="noopener" className="text-accent underline underline-offset-4">
+          <a href={state.url} target="_blank" rel="noopener" className="text-accentText underline underline-offset-4 hover:text-ink">
             pull request #{state.number} ↗
           </a>
           . {done ?? 'Review and merge it on GitHub, then check the repo again.'}

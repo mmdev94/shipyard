@@ -21,7 +21,8 @@ export function StepList({ steps }: { steps: Step<string>[] }) {
           >
             {s.state === 'doing' ? <span className="h-2 w-2 animate-ping rounded-full bg-surface" /> : ICON[s.state]}
           </span>
-          <span className="min-w-0">
+          {/* a long owner/repo or branch name breaks rather than runs out of its row */}
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             <span className={`t-small block ${s.state === 'todo' ? 'text-muted' : 'text-ink'}`}>
               {s.label}
               <span className="sr-only"> ({SAY[s.state]})</span>
