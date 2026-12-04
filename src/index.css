@@ -62,8 +62,8 @@
     --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
     /* the page-change curtain (lib/curtain) */
     --curtain: 117 76 255;
-    /* lightness of people's name colours in chat */
-    --name-l: 34%;
+    /* lightness of people's name colours in chat: 4.5:1 for every hue, also on a highlighted row */
+    --name-l: 27%;
     color-scheme: light;
     --bg: 255 255 255;
     --bg2: 249 249 251;
