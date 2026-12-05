@@ -10,6 +10,7 @@ import { useTalk } from '../lib/useTalk.ts'
 import { statusIndex, statusOfSite } from '../lib/siteStatus.ts'
 import { useSummary } from '../lib/watch/data'
 import { HealthLine } from '../components/talk/status'
+import { SECRET_FIELD } from '../lib/secretField'
 
 const when = (t: number) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const btn = 't-button min-h-[44px] border px-4 disabled:opacity-45'
@@ -36,7 +37,7 @@ function SignIn() {
       <h2 className="t-title">Sign in as a moderator</h2>
       <p className="t-small mt-1.5 text-muted">For the site’s team. The code is checked in this browser against the moderator keys the site lists, and kept in this tab only: reloading signs you out.</p>
       <label htmlFor="mod-code" className="t-label mt-4 block">Moderator code</label>
-      <input id="mod-code" type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} className="font-mono t-body rounded-lg mt-1.5 w-full border border-line px-3.5 py-3 outline-none focus:border-accent" />
+      <input id="mod-code" {...SECRET_FIELD} value={code} onChange={(e) => setCode(e.target.value)} className="secret font-mono t-body rounded-lg mt-1.5 w-full border border-line px-3.5 py-3 outline-none focus:border-accent" />
       {error && <p className="t-small mt-2 text-danger" role="alert">{error}</p>}
       <button type="submit" disabled={busy || !code.trim()} className={`${btn} mt-4 border-accent bg-accent text-white hover:bg-accentHover`}>{busy ? 'Checking…' : 'Sign in'}</button>
     </form>

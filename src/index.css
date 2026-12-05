@@ -161,6 +161,11 @@
 }
 
 @layer utilities {
+  /* a pasted secret shown as dots, in a plain text field (lib/secretField: not a password field) */
+  .secret:not(:placeholder-shown) {
+    -webkit-text-security: disc;
+  }
+
   .font-display { font-family: var(--font-sans); }
   .font-mono { font-family: var(--font-mono); }
   /* aligned figures for numbers that change or line up */

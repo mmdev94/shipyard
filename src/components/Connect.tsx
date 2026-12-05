@@ -6,6 +6,7 @@ import { CONNECT_PERMISSIONS, connectTokenUrl, tokenDays } from '../lib/setup'
 import { gsap, reduced } from '../lib/motion'
 import { useRoute } from '../lib/route'
 import { ActivityButton } from './Activity'
+import { SECRET_FIELD } from '../lib/secretField'
 
 // ── words ───────────────────────────────────────────────────────────────────
 
@@ -188,13 +189,11 @@ function TokenForm({
           <span aria-hidden className="font-mono mr-2 text-accent">2</span>Paste it here:
           <input
             ref={field}
-            type="password"
+            {...SECRET_FIELD}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="github_pat_…"
-            autoComplete="off"
-            spellCheck={false}
-            className="rounded-lg font-mono t-small mt-2 block w-full min-w-0 border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent"
+            className="secret rounded-lg font-mono t-small mt-2 block w-full min-w-0 border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent"
             aria-label="GitHub token"
           />
         </li>
