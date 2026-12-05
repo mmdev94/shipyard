@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DAY, idbKeys, keepPref, makeKeeper, NoAnswer, parseDays, PREF_KEY, RECORD_KEY, setKeepPref, Unreadable, untilText, type KeyStore, type StorageLike } from './keep.ts'
+import { DAY, idbKeys, keepPref, keepPrefOr, makeKeeper, NoAnswer, parseDays, PREF_KEY, RECORD_KEY, setKeepPref, Unreadable, untilText, type KeyStore, type StorageLike } from './keep.ts'
 import { canKeepHere, checkTime, followOtherTab, gh, restore, sessionReady, sessionState, setKeeper, signIn, signOut, type FetchLike } from './client.ts'
 import { activitySnapshot } from './activity.ts'
 import { connectTokenUrl, tokenDays, tokenName } from '../setup.ts'
@@ -151,6 +151,18 @@ test('the choice: whole days from 1 to 90, remembered as a plain preference', ()
   const blocked: StorageLike = { getItem: () => { throw new Error('SecurityError') }, setItem: () => { throw new Error('SecurityError') }, removeItem: () => {} }
   assert.equal(keepPref(blocked), 0)
   assert.doesNotThrow(() => setKeepPref(15, blocked))
+})
+
+test('a browser that has never chosen starts from the given days; a past choice wins, “this tab” too', () => {
+  const s = memStorage()
+  assert.equal(keepPrefOr(15, s.storage), 15, 'never chosen: the first-time default')
+  setKeepPref(null, s.storage)
+  assert.equal(keepPrefOr(15, s.storage), 0, 'chose this tab before: this tab')
+  setKeepPref(1, s.storage)
+  assert.equal(keepPrefOr(15, s.storage), 1)
+  const blocked: StorageLike = { getItem: () => { throw new Error('SecurityError') }, setItem: () => {}, removeItem: () => {} }
+  assert.equal(keepPrefOr(15, blocked), 15, 'storage blocked: the first-time default')
+  assert.equal(keepPrefOr(15, null), 15)
 })
 
 test('the kept-until line reads like “Sat 19 Dec, 14:05”', () => {

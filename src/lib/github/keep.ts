@@ -265,6 +265,15 @@ export function keepPref(storage: StorageLike | null = safeLocalStorage()): numb
   }
 }
 
+/** The last choice in this browser, or `first` when it has never chosen (a first connect starts from 15 days). */
+export function keepPrefOr(first: number, storage: StorageLike | null = safeLocalStorage()): number {
+  try {
+    return storage?.getItem(PREF_KEY) == null ? first : keepPref(storage)
+  } catch {
+    return first
+  }
+}
+
 export function setKeepPref(days: number | null, storage: StorageLike | null = safeLocalStorage()): void {
   try {
     storage?.setItem(PREF_KEY, String(days && days > 0 ? days : 0))

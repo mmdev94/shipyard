@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type FocusEvent as RFocusEvent } from 'react'
 import { canKeepHere, endedOnItsOwn, signIn, signOut, useNotice, useRestoring, useSession, type Notice, type Session } from '../lib/github/client.ts'
 import { isWrite, setActivityOpen, useActivity } from '../lib/github/activity.ts'
-import { DAY, keepPref, MAX_DAYS, parseDays, setKeepPref, untilText } from '../lib/github/keep.ts'
+import { DAY, keepPrefOr, MAX_DAYS, parseDays, setKeepPref, untilText } from '../lib/github/keep.ts'
 import { CONNECT_PERMISSIONS, connectTokenUrl, tokenDays } from '../lib/setup'
 import { gsap, reduced } from '../lib/motion'
 import { useRoute } from '../lib/route'
@@ -71,10 +71,15 @@ function useCanKeep(): boolean | null {
   return can
 }
 
+/** A browser that has never chosen starts from this many days. */
+const FIRST_DAYS = 15
+
 /**
- * The three steps: how long to stay connected, make a token on GitHub (its
- * expiry follows that choice), paste it. Replacing a token is the same form:
- * the current token stays in use until GitHub accepts the new one.
+ * The three steps: make a token on GitHub, paste it, and say how long Shipyard
+ * keeps it, right by the button that connects, which names that choice
+ * ("Connect for 15 days"). The token's expiry on GitHub follows the choice too.
+ * Replacing a token is the same form: the current token stays in use until
+ * GitHub accepts the new one.
  */
 function TokenForm({
   owner,
@@ -93,14 +98,14 @@ function TokenForm({
   focusFirst?: boolean
 }) {
   const id = useId()
-  const [{ choice, custom }, setPick] = useState(() => choiceFor(initialDays === undefined ? keepPref() : initialDays))
+  const [{ choice, custom }, setPick] = useState(() => choiceFor(initialDays === undefined ? keepPrefOr(FIRST_DAYS) : initialDays))
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const canKeep = useCanKeep()
-  const group = useRef<HTMLFieldSetElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (focusFirst) group.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
+    if (focusFirst) field.current?.focus()
   }, [focusFirst])
   // A form that can be cancelled takes the check under way with it, however it
   // goes (Cancel, the dialog's Close or Escape, Disconnect meanwhile), at once:
@@ -119,6 +124,12 @@ function TokenForm({
   const invalid = picked === 'custom' && customDays === null
   const days = picked === 'tab' ? null : picked === 'custom' ? customDays : Number(picked)
   const lives = tokenDays(days)
+  // the days the token was made for, when its link was opened from here: a longer
+  // choice afterwards still ends when GitHub expires the token, so the form says so
+  const [madeFor, setMadeFor] = useState<number | null>(null)
+  const outlived = days != null && madeFor != null && days > madeFor
+  const forDays = days ? (days === 1 ? '1 day' : `${days} days`) : null
+  const action = mode === 'replace' ? (forDays ? `Use it for ${forDays}` : 'Use it in this tab only') : forDays ? `Connect for ${forDays}` : 'Connect for this tab only'
 
   const pick = (c: Choice, text = custom) => {
     setPick({ choice: c, custom: text })
@@ -153,9 +164,44 @@ function TokenForm({
     <form onSubmit={submit} noValidate>
       <ol className="t-small space-y-4 text-ink2">
         <li>
-          <fieldset ref={group} aria-describedby={invalid ? `${id}-days-error` : `${id}-hint`}>
+          <span aria-hidden className="font-mono mr-2 text-accent">1</span>
+          <a href={connectTokenUrl(owner, days)} target="_blank" rel="noopener" onClick={() => setMadeFor(lives)} onAuxClick={() => setMadeFor(lives)} className="text-accent underline underline-offset-4">
+            Create a token on GitHub ↗
+          </a>{' '}
+          — it’s prefilled and expires in {lives} days. Under <em>Repository access</em> choose the repos to deploy, then <em>Generate token</em>.
+          <details className="t-small mt-1.5 text-muted">
+            <summary className="cursor-pointer">What it can do</summary>
+            <ul className="mt-2 space-y-1">
+              {CONNECT_PERMISSIONS.map(([p, lvl, why]) => (
+                <li key={p}>
+                  <code className="t-code text-ink2">{p}: {lvl}</code> — {why}
+                </li>
+              ))}
+              <li>
+                No account settings and no Administration, so it can’t delete or rename repos. It expires in {lives} days
+                {(days ?? 0) < 7 ? ' — never sooner, as a first deploy’s run uses it too' : ''}.
+              </li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <span aria-hidden className="font-mono mr-2 text-accent">2</span>Paste it here:
+          <input
+            ref={field}
+            type="password"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="github_pat_…"
+            autoComplete="off"
+            spellCheck={false}
+            className="rounded-lg font-mono t-small mt-2 block w-full min-w-0 border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent"
+            aria-label="GitHub token"
+          />
+        </li>
+        <li>
+          <fieldset aria-describedby={invalid ? `${id}-days-error` : `${id}-hint`}>
             <legend className="t-small text-ink2">
-              <span aria-hidden className="font-mono mr-2 text-accent">1</span>Stay connected
+              <span aria-hidden className="font-mono mr-2 text-accent">3</span>How long should Shipyard keep you connected?
             </legend>
             {/* phones: the four choices in one even row (two on the narrowest), the days field under them */}
             <div className="mt-2 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
@@ -202,61 +248,29 @@ function TokenForm({
                 {days
                   ? `Kept in this browser, encrypted, until ${when(Date.now() + days * DAY)} — then deleted. Disconnect deletes it at once.`
                   : 'Gone when you refresh or close this tab.'}
+                {outlived && ` The token you made expires on GitHub in ${madeFor} days, so it ends then — make a new one from the link above for longer.`}
               </p>
             )}
             {locked && <p className="t-fine mt-1">This browser can’t keep it safely — it stays in this tab.</p>}
           </fieldset>
         </li>
-        <li>
-          <span aria-hidden className="font-mono mr-2 text-accent">2</span>
-          <a href={connectTokenUrl(owner, days)} target="_blank" rel="noopener" className="text-accent underline underline-offset-4">
-            Create a token on GitHub ↗
-          </a>{' '}
-          — it’s prefilled and expires in {lives} days. Under <em>Repository access</em> choose the repos to deploy, then <em>Generate token</em>.
-          <details className="t-small mt-1.5 text-muted">
-            <summary className="cursor-pointer">What it can do</summary>
-            <ul className="mt-2 space-y-1">
-              {CONNECT_PERMISSIONS.map(([p, lvl, why]) => (
-                <li key={p}>
-                  <code className="t-code text-ink2">{p}: {lvl}</code> — {why}
-                </li>
-              ))}
-              <li>
-                No account settings and no Administration, so it can’t delete or rename repos. It expires in {lives} days
-                {(days ?? 0) < 7 ? ' — never sooner, as a first deploy’s run uses it too' : ''}.
-              </li>
-            </ul>
-          </details>
-        </li>
-        <li>
-          <span aria-hidden className="font-mono mr-2 text-accent">3</span>Paste it here:
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input
-              type="password"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="github_pat_…"
-              autoComplete="off"
-              spellCheck={false}
-              className="rounded-lg font-mono t-small min-w-0 flex-1 border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent"
-              aria-label="GitHub token"
-            />
-            <button type="submit" disabled={busy || invalid || !value.trim()} className="t-button rounded-lg border border-accent bg-accent px-5 py-2.5 text-white hover:bg-accentHover disabled:opacity-60">
-              {busy ? 'Checking…' : mode === 'replace' ? 'Use this token' : 'Connect'}
-            </button>
-            {onCancel && (
-              <button type="button" onClick={cancel} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 text-ink2 hover:border-ink/30">
-                Cancel
-              </button>
-            )}
-          </div>
-          {error && (
-            <p role="alert" className="t-small mt-2 text-danger">
-              {error}
-            </p>
-          )}
-        </li>
       </ol>
+      {/* the button says what it will do: connect, and for how long */}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button type="submit" disabled={busy || invalid || !value.trim()} className="t-button rounded-lg border border-accent bg-accent px-5 py-2.5 text-white hover:bg-accentHover disabled:opacity-60">
+          {busy ? 'Checking…' : action}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={cancel} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 text-ink2 hover:border-ink/30">
+            Cancel
+          </button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="t-small mt-2 text-danger">
+          {error}
+        </p>
+      )}
     </form>
   )
 }
