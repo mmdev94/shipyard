@@ -5,7 +5,7 @@
 //
 // It serves ./public (or $STORE_PUBLIC) the way ms.computer's static hosting
 // does, and the store at /_store. store.config.json names the app and its
-// collections.
+// collections; "singlePage": true serves index.html for the app's own paths.
 
 import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -24,7 +24,12 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg',
 }
 
-export function staticSite(dir) {
+/**
+ * singlePage: the site routes in the browser (/showcase, /site/x…), so a page
+ * that isn't a file is index.html, with 200. Only for a browser asking for a
+ * page: a missing script or image is still a 404.
+ */
+export function staticSite(dir, { singlePage = false } = {}) {
   const root = realpathSync(dir)
   // Text is sent compressed, and each file is compressed once.
   const zipped = new Map()
@@ -64,7 +69,8 @@ export function staticSite(dir) {
   return (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end()
     const pathname = String(req.url).split('?', 1)[0]
-    const hit = find(pathname)
+    const page = singlePage && /\btext\/html\b/.test(req.headers.accept ?? '') && !pathname.startsWith('/.')
+    const hit = find(pathname) ?? (page ? file(join(root, 'index.html')) : null)
     const f = hit ?? file(join(root, '404.html'))
     if (!f) return void res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
     const etag = `"${f.st.size.toString(16)}-${Math.floor(f.st.mtimeMs).toString(16)}"`
@@ -112,8 +118,9 @@ if (main()) {
     console.error(`Shipyard Store: ${dir}/index.html isn’t there. Put the site in ./${dir}.`)
     process.exit(1)
   }
-  const store = createStore(readConfig())
-  const site = staticSite(dir)
+  const config = readConfig()
+  const store = createStore(config)
+  const site = staticSite(dir, { singlePage: config.singlePage })
   const server = createServer(async (req, res) => {
     try {
       if (!(await store.handle(req, res))) site(req, res)

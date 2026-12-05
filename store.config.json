@@ -1,6 +1,15 @@
 {
   "app": "shipyard",
-  "collections": { "deploys": "own", "people": "own", "posts": "own", "reacts": "own", "here": "own", "sites": "own" },
+  "singlePage": true,
+  "collections": {
+    "deploys": "own",
+    "people": "own",
+    "posts": "own",
+    "reacts": "own",
+    "here": "own",
+    "sites": "own",
+    "pictures": "own"
+  },
   "admins": [
     "BJ1UdhCpgmts8MgugQpbY4-QBmNKXFtBiKO9ovAPsL_OmtMQEJ_EqQrNy1FPHw4ijmsSRrzChikhr7mmomtBjT4"
   ]

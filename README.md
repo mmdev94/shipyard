@@ -4,7 +4,7 @@
 
 **GitHub → [ms.computer](https://ms.computer), on every push.** Paste a repo — public, or private with GitHub connected — and Shipyard tells you whether it runs on ms.computer and why, scans it for leaked keys, and sets up the GitHub Action that deploys it every time you push. Static sites (including Jekyll, Hugo, MkDocs and Zola), Node, Python and Go servers. Then it helps you run it: tracker, roll back, pull request previews, fixes as pull requests, moving a site from GitHub Pages, Netlify or Vercel, and a showcase.
 
-**Live:** https://shipyard-h0413.ms.computer · **Roadmap:** https://shipyard-h0413.ms.computer/#/roadmap
+**Live:** https://shipyard-h0413.ms.computer · **Why ms.computer:** https://shipyard-h0413.ms.computer/proof · **What changed:** [CHANGELOG.md](CHANGELOG.md)
 
 ![Shipyard in 30 seconds: check a repo, turn on auto-deploy, push and it's live](media/shipyard-ad.gif)
 
@@ -15,7 +15,7 @@ There is no account. Checks and deploys run in your browser and in your own GitH
 | | |
 |---|---|
 | **Check** | Rule-based, in the browser. Detects the framework, build command and output folder; checks every ms.computer limit (static output, no database, no egress, no runtime env vars, file sizes…); scans for leaked keys. Each finding cites the rule and links to the file and line. Checks are pinned to a commit and re-run when you push. |
-| **Deploy** | Three ways: one click (a short-lived token held in the tab only), a terminal script for the GitHub CLI (no token touches the page), or by hand on GitHub's own pages. |
+| **Deploy** | Three ways: one click (a short-lived token kept in the tab, or encrypted in the browser for the days you choose), a terminal script for the GitHub CLI (no token touches the page), or by hand on GitHub's own pages. |
 | **Storage** | ms.computer has no database. [Shipyard Store](shipyard-store) gives apps one anyway: data in the app's three replicas and its visitors' browsers, signed by its author, carried across every redeploy. One pull request adds it. |
 | **Templates** | A page, a React app or an Astro blog, committed to a new repo and live in about three minutes. |
 | **Track** | Each run step by step, the failure reason in plain words (from public run annotations), the full log, and the live address. |
@@ -40,7 +40,7 @@ Shipyard deploys itself with its own workflow, so the button above gives you you
 ## How it stays trustworthy
 
 - **Nothing to trust in between.** Your token goes only to GitHub's API. The Content-Security-Policy blocks every host except GitHub and ms.computer sites (the proof page's speed test, and the list of deploys), and Shipyard's only server keeps that list.
-- **Tokens stay in the tab.** One-click deploy uses a fine-grained token you paste, held in memory — no cookies, no storage, gone on refresh. *What Shipyard did with your token* lists every call made with it, in plain words.
+- **You choose how long a token stays.** One-click deploy uses a fine-grained token you paste. By default it's held in the tab's memory and gone on refresh; or it's kept in the browser, encrypted, for the 1 to 90 days you pick — deleted when the time is up, and at once on *Disconnect*. Never in cookies or the URL. *Replace token* swaps in a new one, and *What Shipyard did with your token* lists every call made with it, in plain words.
 - **Or no token at all.** Terminal mode runs with your own `gh` login on your machine; by-hand mode uses GitHub's pages.
 - **The setup token deletes itself.** The first deploy needs one to store the app's key as a repo secret; the workflow deletes it right after.
 - **Signed builds.** Every file this site serves is signed at build time ([build provenance](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)). *Verify this page* on the home page checks the files you're running; for an independent check:

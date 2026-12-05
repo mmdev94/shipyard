@@ -19,7 +19,7 @@ const STATUS: Record<Status, { label: string; dot: string; text: string }> = {
 export function StatusPill({ status, className = '' }: { status: Status; className?: string }) {
   const s = STATUS[status]
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${s.text} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 t-label ${s.text} ${className}`}>
       <span className="relative inline-flex h-2.5 w-2.5">
         {status !== 'unknown' && <span className={`beacon absolute inset-0 rounded-full ${s.dot}`} />}
         <span className={`relative h-2.5 w-2.5 rounded-full ${s.dot}`} />
@@ -39,10 +39,10 @@ export function ServedBy({ upstream, up }: { upstream: string | null | undefined
 
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'good' | 'bad' }) {
   return (
-    <div className="border border-line bg-white p-5">
-      <p className="text-[13px] font-semibold text-muted">{label}</p>
-      <p className={`font-display tabular mt-1 text-[2rem] font-semibold leading-tight tracking-[-0.02em] ${tone === 'bad' ? 'text-badText' : 'text-ink'}`}>{value}</p>
-      {note && <p className="mt-1 text-[13px] leading-snug text-muted">{note}</p>}
+    <div data-reveal className="rounded-xl border border-line bg-surface p-5">
+      <p className="t-label text-muted">{label}</p>
+      <p data-count className={`tabular mt-1 t-stat ${tone === 'bad' ? 'text-badText' : 'text-ink'}`}>{value}</p>
+      {note && <p className="mt-1 t-fine text-muted">{note}</p>}
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function Stat({ label, value, note, tone }: { label: string; value: React
 export function Receipt({ run, children }: { run: { url: string } | null; children?: ReactNode }) {
   if (!run) return <span className="text-muted">{children ?? 'measured locally (not a public run)'}</span>
   return (
-    <a href={run.url} target="_blank" rel="noopener" className="font-mono text-accent underline underline-offset-2 hover:text-accent2">
+    <a href={run.url} target="_blank" rel="noopener" className="font-mono text-accent underline underline-offset-2 hover:text-accentText">
       {children ?? 'see the run ↗'}
     </a>
   )

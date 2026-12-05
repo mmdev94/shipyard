@@ -1,8 +1,8 @@
 // Bare pages for exporting media from the same components the site plays:
-//   #/clip/<id>  one guide clip at 960×600; the recorder calls
+//   /clip/<id>  one guide clip at 960×600; the recorder calls
 //                window.__clip.set(ms) for each frame
-//   #/clip/title, #/clip/end   title and end cards for the ad
-//   #/og         the 1200×630 link-preview image
+//   /clip/title, /clip/end   title and end cards for the ad
+//   /og         the 1200×630 link-preview image
 import { useEffect, useState } from 'react'
 import { CLIPS } from '../components/clips/clips'
 import { Check, H, W } from '../components/clips/kit'
@@ -31,7 +31,7 @@ function EndCard() {
     <div className="grid h-full place-items-center bg-dark text-center text-white">
       <div>
         <p className="font-display text-[44px] font-semibold tracking-[-0.03em]">Try it — no account, nothing to install.</p>
-        <p className="font-mono mt-6 inline-block bg-accent px-6 py-3 text-[26px]">shipyard-h0413.ms.computer</p>
+        <p className="font-mono mt-6 inline-block bg-accentFill px-6 py-3 text-[26px]">shipyard-h0413.ms.computer</p>
         <p className="mt-6 text-[20px] text-white/60">Free · open source · first version — feedback welcome</p>
       </div>
     </div>
@@ -53,7 +53,7 @@ export function ClipStage({ id }: { id: string }) {
     document.body.style.margin = '0'
   }, [clip])
   return (
-    <div id="stage" className="relative overflow-hidden bg-white" style={{ width: W, height: H }}>
+    <div id="stage" className="relative overflow-hidden bg-surface" style={{ width: W, height: H }}>
       {id === 'title' ? <TitleCard /> : id === 'end' ? <EndCard /> : clip ? clip.render(t) : <p className="p-8">No clip “{id}”.</p>}
     </div>
   )
@@ -63,7 +63,7 @@ export function ClipStage({ id }: { id: string }) {
 export function OgCard() {
   const clip = CLIPS.check
   return (
-    <div id="stage" className="relative flex overflow-hidden bg-[#eef0f5]" style={{ width: 1200, height: 630 }}>
+    <div id="stage" className="relative flex overflow-hidden bg-bg2" style={{ width: 1200, height: 630 }}>
       <div className="absolute left-[22px] top-[112px]" style={{ width: W, height: H, transform: 'scale(0.62)', transformOrigin: '0 0' }}>
         <div className="relative bg-transparent" style={{ width: W, height: H }}>{clip.render(clip.duration, true)}</div>
       </div>

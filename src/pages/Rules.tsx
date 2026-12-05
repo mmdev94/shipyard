@@ -23,54 +23,55 @@ const ROWS: Row[] = [
   { applies: 'Dynamic', rule: RULES.smoke, check: 'Python: works out the command ms.computer will start the app with. Without a Procfile it always tries main:app — so an app in app.py, or a Flask app without gunicorn, fails. Go: checks there’s one main package that serves HTTP.' },
 ]
 
-const TONE = { Static: 'bg-[#eaf7f0] text-[#13804a]', Dynamic: 'bg-accentSoft text-accent2', Both: 'bg-bg2 text-ink2' }
+const TONE = { Static: 'bg-successSoft text-success', Dynamic: 'bg-accentSoft text-accentText', Both: 'bg-bg2 text-ink2' }
 
 export function Rules() {
   const secrets = Array.from(new Set(SECRET_PATTERNS.map((p) => p.label)))
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <Reveal className="mt-6 max-w-[760px]">
           <span className="eyebrow">The rules</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             What runs on ms.computer — and how Shipyard checks it.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
-            Every check maps to a limit in ms.computer's own deploy guide (<code className="font-mono text-[14px]">mscomputer docs agents</code>).
+          <p className="page-lead">
+            Every check maps to a limit in ms.computer's own deploy guide (<code className="t-code">mscomputer docs agents</code>).
             Shipyard reads your repo's files and applies plain, citable rules — no AI guessing, so the same repo always gets the same answer.
           </p>
         </Reveal>
 
-        <div className="mt-12 grid gap-px border border-line bg-line">
+        <div className="rounded-lg mt-12 grid gap-px border border-line bg-line">
           <div className="hidden grid-cols-[110px_1fr_1fr] bg-bg2 md:grid">
             {['Applies to', 'ms.computer rule', 'What Shipyard looks for'].map((h) => (
-              <span key={h} className="font-mono px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-muted">{h}</span>
+              <span key={h} className="t-label px-5 py-3 text-muted">{h}</span>
             ))}
           </div>
-          {ROWS.map((r) => (
-            <div key={r.rule} className="grid gap-2 bg-white px-5 py-5 md:grid-cols-[110px_1fr_1fr] md:gap-0 md:px-0 md:py-0">
+          {ROWS.map((r, i) => (
+            // a rule can head more than one row
+            <div key={`${r.rule}-${i}`} className="grid gap-2 bg-surface px-5 py-5 md:grid-cols-[110px_1fr_1fr] md:gap-0 md:px-0 md:py-0">
               <span className="md:px-5 md:py-5">
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${TONE[r.applies]}`}>{r.applies}</span>
+                <span className={`t-label rounded-full px-2.5 py-1 ${TONE[r.applies]}`}>{r.applies}</span>
               </span>
-              <p className="font-semibold leading-snug text-ink md:px-5 md:py-5">{r.rule}</p>
-              <p className="text-[15px] leading-relaxed text-muted md:px-5 md:py-5">{r.check}</p>
+              <p className="t-title text-ink md:px-5 md:py-5">{r.rule}</p>
+              <p className="t-small text-muted md:px-5 md:py-5">{r.check}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-14 grid gap-10 md:grid-cols-2">
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Secrets it recognises</h2>
-            <p className="mt-2 text-muted">Deployed images are public to every miner, so a key in the repo is a key on the internet.</p>
+            <h2 className="t-h2">Secrets it recognises</h2>
+            <p className="t-lead mt-2 text-muted">Deployed images are public to every miner, so a key in the repo is a key on the internet.</p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {secrets.map((s) => (
-                <li key={s} className="font-mono border border-line bg-bg2 px-3 py-1.5 text-[12.5px] text-ink2">{s}</li>
+                <li key={s} className="rounded-lg font-mono t-fine border border-line bg-bg2 px-3 py-1.5 text-ink2">{s}</li>
               ))}
             </ul>
           </div>
           <div>
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">What it can't see</h2>
+            <h2 className="t-h2">What it can't see</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-muted">
               <li>Private repos — it only reads what GitHub shows anyone.</li>
               <li>Very large repos: it reads the 160 files most likely to matter (configs, servers, entry points).</li>

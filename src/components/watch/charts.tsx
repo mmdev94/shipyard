@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { hourLabel, secs } from '../../lib/watch/data'
+import { hourLabel, pct, secs } from '../../lib/watch/data'
 import type { Hour } from '../../lib/watch/model'
 
 // ── hour bars: one cell per hour, coloured by how many checks were good ──────
@@ -29,7 +29,7 @@ function useWidth<T extends HTMLElement>() {
 function Tip({ x, width, children }: { x: number; width: number; children: React.ReactNode }) {
   const left = Math.max(0, Math.min(width - 220, x - 110))
   return (
-    <div className="pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-white p-2.5 text-[12.5px] leading-snug shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
+    <div className="rounded-lg pointer-events-none absolute bottom-full z-20 mb-2 w-[220px] border border-line bg-surface p-2.5 t-fine shadow-[0_12px_30px_-12px_rgba(20,16,30,.35)]" style={{ left }}>
       {children}
     </div>
   )
@@ -51,6 +51,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
     <div className="relative">
       <div
         ref={ref}
+        data-reveal="bars"
         className="flex cursor-crosshair touch-none items-stretch"
         style={{ height, gap }}
         onPointerMove={pick}
@@ -65,7 +66,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
       </div>
       {i != null && width > 0 && (
         <Tip x={((i + 0.5) / hs.length) * width} width={width}>
-          <p className="font-semibold text-ink">{hourLabel(labels[i])}</p>
+          <p className="text-ink">{hourLabel(labels[i])}</p>
           <p className="mt-1 text-ink2">{CELL_WORDS[cellOf(cur)]}</p>
           {cur && (
             <p className="tabular mt-0.5 text-muted">
@@ -76,7 +77,7 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
         </Tip>
       )}
       {!compact && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 t-fine text-muted">
           {(['good', 'some', 'bad', 'none'] as Cell[]).map((c) => (
             <span key={c} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-[2px] ${CELL[c]}`} />
@@ -85,6 +86,113 @@ export function HourBars({ hours, h, count = h.length, height = 28, compact = fa
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// ── the week: one row per day, one cell per hour (local time) ───────────────
+
+type Day = { key: string; label: string; date: string; cells: ({ h: Hour; at: string } | undefined)[]; up: number; n: number }
+
+function daysOf(hours: string[], h: Hour[]): Day[] {
+  const days: Day[] = []
+  hours.forEach((at, i) => {
+    const d = new Date(at)
+    const key = d.toDateString()
+    let day = days[days.length - 1]
+    if (!day || day.key !== key) {
+      day = {
+        key,
+        label: d.toLocaleDateString(undefined, { weekday: 'short' }),
+        date: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        cells: Array.from({ length: 24 }, () => undefined),
+        up: 0,
+        n: 0,
+      }
+      days.push(day)
+    }
+    day.cells[d.getHours()] = { h: h[i] ?? null, at }
+    day.up += h[i]?.[1] ?? 0
+    day.n += h[i]?.[0] ?? 0
+  })
+  // the oldest day is often a sliver of an hour or two; the week reads better without it
+  return days.length > 7 ? days.slice(-7) : days
+}
+
+const dayTone = (v: number | null) => (v == null ? 'text-muted' : v >= 0.99 ? 'text-goodText' : v >= 0.95 ? 'text-warnText' : 'text-badText')
+
+/** Seven rows, newest at the bottom. Hover (or tap) an hour for its numbers. */
+export function WeekGrid({ hours, h }: { hours: string[]; h: Hour[] }) {
+  const days = daysOf(hours, h)
+  const [cur, setCur] = useState<{ at: string; h: Hour } | null>(null)
+  const ticks = [0, 6, 12, 18]
+  return (
+    <div onPointerLeave={() => setCur(null)}>
+      <div className="grid grid-cols-[48px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 pb-1.5 sm:gap-x-3 t-label text-muted">
+        <span />
+        <div className="relative h-3.5">
+          {ticks.map((t) => (
+            <span key={t} className="tabular absolute -translate-x-0" style={{ left: `${(t / 24) * 100}%` }}>
+              {String(t).padStart(2, '0')}
+              <span className="hidden sm:inline">:00</span>
+            </span>
+          ))}
+        </div>
+        <span className="text-right">up</span>
+      </div>
+      <div data-reveal="wave" className="grid gap-1.5">
+        {days.map((d) => {
+          const v = d.n ? d.up / d.n : null
+          return (
+            <div
+              key={d.key}
+              className="grid grid-cols-[48px_minmax(0,1fr)_46px] sm:grid-cols-[64px_minmax(0,1fr)_58px] items-center gap-x-2 sm:gap-x-3"
+            >
+              <span>
+                <span className="block t-label text-ink">{d.label}</span>
+                <span className="block truncate t-fine text-muted">{d.date}</span>
+              </span>
+              <div className="flex h-6 gap-px sm:gap-[3px]">
+                {d.cells.map((c, k) => (
+                  <span
+                    key={k}
+                    data-cell
+                    onPointerEnter={() => c && setCur(c)}
+                    onPointerDown={() => c && setCur(c)}
+                    className={`min-w-0 flex-1 rounded-[3px] transition-transform duration-150 ${
+                      c ? `${CELL[cellOf(c.h)]} hover:scale-y-125` : 'border border-dashed border-line'
+                    } ${cur && c && cur.at === c.at ? 'ring-2 ring-ink/70 ring-offset-1 ring-offset-surface' : ''}`}
+                  />
+                ))}
+              </div>
+              <span className={`tabular text-right t-small ${dayTone(v)}`}>{pct(v)}</span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="tabular mt-3 min-h-[20px] t-fine text-muted" aria-live="polite">
+        {cur ? (
+          <>
+            <span className="text-ink">{hourLabel(cur.at)}</span> · {CELL_WORDS[cellOf(cur.h)]}
+            {cur.h && (
+              <>
+                {' '}· {cur.h[1]} of {cur.h[0]} checks up · median {secs(cur.h[2])}
+                {cur.h[1] > 0 && <> · {cur.h[3]} by miners</>}
+              </>
+            )}
+          </>
+        ) : (
+          <span className="inline-flex flex-wrap gap-x-4 gap-y-1">
+            {(['good', 'some', 'bad', 'none'] as Cell[]).map((c) => (
+              <span key={c} className="inline-flex items-center gap-1.5">
+                <span className={`h-2.5 w-2.5 rounded-[2px] ${CELL[c]}`} />
+                {c === 'good' ? 'all up' : c === 'some' ? 'some checks failed' : c === 'bad' ? 'mostly down' : 'no check'}
+              </span>
+            ))}
+            <span>Your local time. Hover or tap an hour for its numbers.</span>
+          </span>
+        )}
+      </p>
     </div>
   )
 }
@@ -138,16 +246,17 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
     <div ref={ref} className="relative">
       {width > 0 && (
         <svg width={width} height={H} role="img" aria-label={label} className="touch-none" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setI(null)}>
+          {/* greys and the label's halo from the theme's tokens, so the chart reads in dark mode too */}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? '#c3c2b7' : '#e1e0d9'} strokeWidth="1" />
-              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#696d7e" className="tabular">
+              <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'stroke-ink/25' : 'stroke-line'} strokeWidth="1" />
+              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" className="tabular fill-muted">
                 {t === 0 ? '0' : secs(t)}
               </text>
             </g>
           ))}
           {days.map(({ k, d }) => (
-            <text key={k} x={x(k)} y={H - 8} textAnchor="middle" fontSize="11" fill="#696d7e">
+            <text key={k} x={x(k)} y={H - 8} textAnchor="middle" fontSize="11" className="fill-muted">
               {d.toLocaleDateString(undefined, { weekday: 'short' })}
             </text>
           ))}
@@ -155,27 +264,27 @@ export function LineChart({ hours, values, label }: { hours: string[]; values: (
             <path key={k} d={d} fill="#8f63ff" opacity="0.1" />
           ))}
           {segs.map((d, k) => (
-            <path key={k} d={d} fill="none" stroke="#8f63ff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <path key={k} data-draw d={d} fill="none" stroke="#8f63ff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           ))}
           {lastK >= 0 && i == null && (
             <>
-              <circle cx={x(lastK)} cy={y(values[lastK]!)} r="5" fill="#8f63ff" stroke="#fff" strokeWidth="2" />
-              <text x={x(lastK) - 10} y={y(values[lastK]!) - 12} textAnchor="end" fontSize="12" fontWeight="600" fill="#16161a" stroke="#fff" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
+              <circle cx={x(lastK)} cy={y(values[lastK]!)} r="5" fill="#8f63ff" className="stroke-surface" strokeWidth="2" />
+              <text x={x(lastK) - 10} y={y(values[lastK]!) - 12} textAnchor="end" fontSize="12" fontWeight="600" className="fill-ink stroke-surface" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">
                 {secs(values[lastK])}
               </text>
             </>
           )}
           {i != null && (
             <>
-              <line x1={x(i)} x2={x(i)} y1={pad.t} y2={y(0)} stroke="#c3c2b7" strokeWidth="1" />
-              {values[i] != null && <circle cx={x(i)} cy={y(values[i]!)} r="5" fill="#8f63ff" stroke="#fff" strokeWidth="2" />}
+              <line x1={x(i)} x2={x(i)} y1={pad.t} y2={y(0)} className="stroke-ink/25" strokeWidth="1" />
+              {values[i] != null && <circle cx={x(i)} cy={y(values[i]!)} r="5" fill="#8f63ff" className="stroke-surface" strokeWidth="2" />}
             </>
           )}
         </svg>
       )}
       {i != null && (
         <Tip x={x(i)} width={width}>
-          <p className="font-semibold text-ink">{hourLabel(hours[i])}</p>
+          <p className="text-ink">{hourLabel(hours[i])}</p>
           <p className="tabular mt-1 text-ink2">{values[i] == null ? 'No answers to time' : `Median ${secs(values[i])}`}</p>
         </Tip>
       )}
@@ -199,7 +308,7 @@ export function Phases({ dns, connect, tls, ttfb }: { dns: number | null; connec
           <span key={p.label} title={`${p.label}: ${secs(p.ms)}`} className="first:rounded-l-[3px] last:rounded-r-[3px]" style={{ flex: p.ms, background: p.c }} />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 t-fine text-muted">
         {parts.map((p) => (
           <span key={p.label} className="tabular inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[2px]" style={{ background: p.c }} />

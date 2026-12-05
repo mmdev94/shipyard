@@ -7,9 +7,9 @@ import { href } from '../lib/route'
 import { FixIt } from './FixIt'
 
 const CHIP: Record<MoveItem['status'], { label: string; cls: string }> = {
-  kept: { label: 'Kept', cls: 'bg-[#eaf7f0] text-[#13804a]' },
-  changed: { label: 'Changes', cls: 'bg-[#fff3dc] text-[#8f6113]' },
-  lost: { label: 'Not coming', cls: 'bg-[#fdecea] text-[#9d2b25]' },
+  kept: { label: 'Kept', cls: 'bg-successSoft text-success' },
+  changed: { label: 'Changes', cls: 'bg-warnSoft text-warnText' },
+  lost: { label: 'Not coming', cls: 'bg-dangerSoft text-danger' },
 }
 
 const MODES: { id: MoveMode; title: string; blurb: string }[] = [
@@ -37,12 +37,12 @@ export function MovePanel({ report }: { report: Report }) {
   const hasRules = (s.redirects.length > 0 || s.headers.length > 0) && report.detection.mode === 'static'
 
   return (
-    <div className="border border-accent/50 bg-white">
+    <div className="rounded-lg border border-accent/50 bg-surface">
       <div className="border-b border-line bg-accentSoft/40 px-5 py-4">
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">Move my site</span>
-        <h3 className="font-display mt-1.5 text-[1.35rem] font-semibold tracking-[-0.02em]">Moving from {host}? Here’s what comes along.</h3>
-        <p className="mt-1 text-[14px] text-muted">
-          Read from {s.sources.length ? s.sources.map((x, i) => <span key={x}>{i ? ', ' : ''}<code className="font-mono text-[12.5px] text-ink2">{x}</code></span>) : 'the repo'} — settings in {host}’s dashboard aren’t visible from here.
+        <span className="t-label text-accent">Move my site</span>
+        <h3 className="t-h3 mt-1.5 text-balance">Moving from {host}? Here’s what comes along.</h3>
+        <p className="t-small mt-1 text-muted">
+          Read from {s.sources.length ? s.sources.map((x, i) => <span key={x}>{i ? ', ' : ''}<code className="t-code text-ink2">{x}</code></span>) : 'the repo'} — settings in {host}’s dashboard aren’t visible from here.
         </p>
       </div>
 
@@ -57,13 +57,13 @@ export function MovePanel({ report }: { report: Report }) {
               role="radio"
               aria-checked={mode === m.id}
               onClick={() => setMode(m.id)}
-              className={`border px-3.5 py-3 text-left ${mode === m.id ? 'border-accent bg-accentSoft/50' : 'border-line hover:border-ink/30'}`}
+              className={`rounded-lg border px-3.5 py-3 text-left ${mode === m.id ? 'border-accent bg-accentSoft/50' : 'border-line hover:border-ink/30'}`}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-ink">{m.title}</span>
-                <span className="font-mono text-[11px] text-muted">{lost ? `${lost} not coming` : 'everything comes'}</span>
+                <span className="t-title text-ink">{m.title}</span>
+                <span className="t-fine font-mono text-muted">{lost ? `${lost} not coming` : 'everything comes'}</span>
               </span>
-              <span className="mt-1 block text-[12.5px] leading-snug text-muted">{m.blurb}</span>
+              <span className="t-small mt-1 block text-muted">{m.blurb}</span>
             </button>
           )
         })}
@@ -74,20 +74,20 @@ export function MovePanel({ report }: { report: Report }) {
         {items.map((i) => (
           <li key={i.what} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-4">
             <span className="flex shrink-0 items-start gap-2 sm:w-[210px]">
-              <span className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] ${CHIP[i.status].cls}`}>{CHIP[i.status].label}</span>
-              <span className="text-[14px] font-semibold text-ink">{i.what}</span>
+              <span className={`t-label mt-0.5 shrink-0 rounded px-1.5 py-0.5 ${CHIP[i.status].cls}`}>{CHIP[i.status].label}</span>
+              <span className="t-title text-ink">{i.what}</span>
             </span>
-            <span className="text-[13.5px] leading-relaxed text-muted">{i.detail.split('`').map((part, n) => (n % 2 ? <code key={n} className="font-mono text-[12.5px] text-ink2">{part}</code> : part))}</span>
+            <span className="t-small text-muted">{i.detail.split('`').map((part, n) => (n % 2 ? <code key={n} className="t-code text-ink2">{part}</code> : part))}</span>
           </li>
         ))}
       </ul>
 
       <div className="border-t border-line px-5 py-4">
         {blocked ? (
-          <p className="text-[14px] text-muted">The check found something ms.computer can’t run yet (see <em>Must fix</em> below), so there’s no move pull request for this repo.</p>
+          <p className="t-small text-muted">The check found something ms.computer can’t run yet (see <em>Must fix</em> below), so there’s no move pull request for this repo.</p>
         ) : (
           <>
-            <p className="mb-3 text-[14px] text-muted">{fix.summary}</p>
+            <p className="t-small mb-3 text-muted">{fix.summary}</p>
             <FixIt
               key={mode}
               fix={fix}
@@ -100,7 +100,7 @@ export function MovePanel({ report }: { report: Report }) {
               done={
                 <>
                   Merging it deploys the site —{' '}
-                  <a href={href.track(owner, repo)} className="font-semibold text-accent underline underline-offset-4">
+                  <a href={href.track(owner, repo)} className="text-accent underline underline-offset-4">
                     follow it in the tracker
                   </a>
                   . When it’s live, compare both sites, then turn off the old one.

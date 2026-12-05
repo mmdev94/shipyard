@@ -1,6 +1,7 @@
 // Every GitHub API call made with the visitor's token, in this tab, in plain
 // words — so "what did Shipyard do with my token?" has an exact answer.
-// Kept in memory only, like the token itself.
+// Kept in this tab's memory only — even when the token itself is kept in the
+// browser for some days, its log starts over on refresh.
 import { useSyncExternalStore } from 'react'
 
 export interface Activity {
@@ -86,7 +87,11 @@ export function describe(method: string, rawPath: string): string {
   if (rest === '/git/commits') return `Created the commit in ${repo}`
   if (rest === '/git/refs') return `Created a new branch in ${repo} for the fix`
   if (rest === '/pulls') return `Opened a pull request in ${repo}`
-  if ((r = /^\/git\/refs\/heads\/(.+)$/.exec(rest))) return `Moved branch “${d(r[1])}” of ${repo} to that commit`
+  if ((r = /^\/pulls\/(\d+)\/merge$/.exec(rest))) return `Merged pull request #${r[1]} in ${repo}`
+  if ((r = /^\/git\/refs\/heads\/(.+)$/.exec(rest))) {
+    if (method === 'DELETE') return `Deleted branch “${d(r[1])}” of ${repo}, merged and done with`
+    return `Moved branch “${d(r[1])}” of ${repo} to that commit`
+  }
   if (/\/dispatches$/.test(rest)) return `Started the deploy workflow in ${repo}`
   if (/^\/actions\/workflows\/[^/]+\/runs$/.test(rest)) return `Checked ${repo}’s deploy runs`
   if (/^\/actions\/workflows\/[^/]+$/.test(rest)) return `Checked that ${repo} has the deploy workflow`

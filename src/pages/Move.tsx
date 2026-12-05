@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BackLink } from '../components/BackLink'
 import { parseRepoInput } from '../lib/checker/index.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 
 const HOSTS = [
   { name: 'Netlify', reads: 'netlify.toml, _redirects, _headers', keeps: 'build command, publish folder, Node version, redirects, headers' },
@@ -31,18 +31,18 @@ export function Move() {
       setError('That doesn’t look like a GitHub repo — try owner/repo or a github.com link.')
       return
     }
-    window.location.hash = href.check(ref.owner, ref.repo, ref.branch)
+    navigateTo(href.check(ref.owner, ref.repo, ref.branch))
   }
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[780px]">
           <span className="eyebrow">Move my site</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             On GitHub Pages, Netlify or Vercel? Move it in one pull request.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Shipyard reads your host’s settings from the repo, keeps what ms.computer can do, tells you plainly what it can’t,
             and opens one pull request. Merging it deploys the site — your old host keeps running until you switch it off.
           </p>
@@ -60,22 +60,22 @@ export function Move() {
             placeholder="owner/repo"
             autoComplete="off"
             spellCheck={false}
-            className="font-mono min-w-0 flex-1 border border-line bg-white px-4 py-4 text-[15px] outline-none focus:border-accent sm:border-r-0"
+            className="rounded-lg font-mono t-body min-w-0 flex-1 border border-line bg-surface px-4 py-4 outline-none focus:border-accent sm:border-r-0"
           />
-          <button type="submit" className="border border-accent bg-accent px-7 py-4 font-semibold text-white hover:bg-[#7d4ff0]">
+          <button type="submit" className="t-button-lg rounded-lg border border-accent bg-accent px-7 py-4 text-white hover:bg-accentHover">
             See the move plan →
           </button>
         </form>
-        {error && <p className="mt-3 text-sm text-[#c43d3d]">{error}</p>}
+        {error && <p className="t-small mt-3 text-danger">{error}</p>}
 
         <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
           {HOSTS.map((h) => (
-            <div key={h.name} className="border border-line bg-white p-5">
-              <p className="font-display text-xl font-semibold">{h.name}</p>
-              <p className="mt-3 text-[13px] uppercase tracking-[0.1em] text-muted">Reads</p>
-              <p className="font-mono mt-1 text-[13px] text-ink2">{h.reads}</p>
-              <p className="mt-3 text-[13px] uppercase tracking-[0.1em] text-muted">Keeps</p>
-              <p className="mt-1 text-[14px] text-ink2">{h.keeps}</p>
+            <div key={h.name} className="rounded-xl border border-line bg-surface p-5">
+              <p className="t-title">{h.name}</p>
+              <p className="t-label mt-3 text-muted">Reads</p>
+              <p className="font-mono t-fine mt-1 text-ink2">{h.reads}</p>
+              <p className="t-label mt-3 text-muted">Keeps</p>
+              <p className="t-small mt-1 text-ink2">{h.keeps}</p>
             </div>
           ))}
         </div>
@@ -89,23 +89,37 @@ export function Move() {
             <li key={t} className="flex gap-3">
               <span className="font-mono text-accent">{i + 1}</span>
               <span>
-                <span className="block font-semibold">{t}</span>
-                <span className="mt-1 block text-[15px] text-muted">{d}</span>
+                <span className="t-title block">{t}</span>
+                <span className="t-body mt-1 block text-muted">{d}</span>
               </span>
             </li>
           ))}
         </ol>
 
         <div className="mt-16">
-          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">What a moved site can count on</h2>
-          <p className="mt-2 max-w-[64ch] text-muted">Measured on a live ms.computer site, not taken from docs.</p>
-          <div className="mt-6 overflow-x-auto border border-line">
-            <table className="w-full min-w-[560px] text-left text-[14px]">
-              <thead className="bg-bg2 text-[12px] uppercase tracking-[0.08em] text-muted">
+          <h2 className="t-h2">What a moved site can count on</h2>
+          <p className="t-lead mt-2 max-w-[64ch] text-muted">Measured on a live ms.computer site, not taken from docs.</p>
+          {/* phones: each fact with its two answers under it, so nothing scrolls sideways */}
+          <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line sm:hidden">
+            {FACTS.map(([what, a, b]) => (
+              <li key={what} className="t-small px-4 py-3.5">
+                <p className="text-ink2">{what}</p>
+                <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted">
+                  <dt className="t-label pt-0.5">Static</dt>
+                  <dd>{a}</dd>
+                  <dt className="t-label pt-0.5">Exact rules</dt>
+                  <dd>{b}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-lg mt-6 hidden overflow-x-auto border border-line sm:block">
+            <table className="t-small w-full min-w-[560px] text-left">
+              <thead className="bg-bg2 text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-semibold"> </th>
-                  <th className="px-4 py-3 font-semibold">Static</th>
-                  <th className="px-4 py-3 font-semibold">Exact rules</th>
+                  <th className="t-label px-4 py-3"> </th>
+                  <th className="t-label px-4 py-3">Static</th>
+                  <th className="t-label px-4 py-3">Exact rules</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

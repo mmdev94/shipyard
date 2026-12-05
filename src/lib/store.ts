@@ -5,7 +5,7 @@
 import type { Report } from './checker/types.ts'
 import { configFromReport } from './github/copy.ts'
 import { WORKFLOW_PATH } from './setup.ts'
-import { generateWorkflow, normalizePath, readWorkflowConfig } from './workflow.ts'
+import { generateWorkflow, normalizePath, readWorkflowConfig, type WorkflowConfig } from './workflow.ts'
 import type { FileChange, Fix } from './fixes.ts'
 
 export type StoreKind = 'static' | 'node'
@@ -78,7 +78,28 @@ ${kind === 'node' ? `\n**In the server** (the one part this pull request can’t
 Opened with [Shipyard](https://github.com/mmdev94/shipyard). Review the diff before merging — nothing changes until you do.`
 }
 
-export function storeFix(report: Report, lib: Record<string, string>, names: string[], mode: 'own' | 'shared'): Fix {
+/** How the app uses the store once the change is in: what its page (and a Node server) are given. */
+export interface StoreUse {
+  app: string
+  modes: Record<string, string>
+  /** a static site with a build step imports the library from the repo */
+  bundled: boolean
+  kind: StoreKind
+  /** the app's folder in the repo: "" at the root, else like "web/" */
+  dir: string
+}
+
+/** The fix, plus how the app will use the store — updated by build() from what it read, like prBody. */
+export interface StoreFix extends Fix {
+  use: StoreUse
+}
+
+/**
+ * `edited`: the deploy settings as edited on the check page (“What Shipyard
+ * found”). A repo with no workflow yet gets them in place of the check's own
+ * guess — the same settings the deploy panel there would commit.
+ */
+export function storeFix(report: Report, lib: Record<string, string>, names: string[], mode: 'own' | 'shared', edited?: WorkflowConfig): StoreFix {
   const kind = storeKind(report)
   const modes = Object.fromEntries(names.map((n) => [n, mode]))
   const app = appNameOf(report.repo.repo)
@@ -86,20 +107,22 @@ export function storeFix(report: Report, lib: Record<string, string>, names: str
     kind: (cfg.mode === 'static' ? 'static' : 'node') as StoreKind,
     bundled: cfg.mode === 'static' && Boolean(cfg.buildCommand),
     at: (p: string) => normalizePath(`${cfg.workingDir}/${p}`) + (p.endsWith('/') ? '/' : ''),
+    dir: normalizePath(cfg.workingDir) === '.' ? '' : `${normalizePath(cfg.workingDir)}/`,
   })
-  const first = from(report.detection)
-  const fix: Fix = {
+  const first = from(edited ?? report.detection)
+  const fix: StoreFix = {
     id: 'add-storage',
     title: 'Add storage',
     summary: `One pull request: the store (${Object.keys(lib).length} small files, no dependencies), its settings, and a deploy workflow that carries the data across every redeploy.${kind === 'static' ? ' The site is then served by the store’s small server instead of static hosting.' : ''}`,
     prTitle: 'Add storage (Shipyard Store)',
     prBody: prBody(first.kind, first.bundled, first.at, app, modes),
+    use: { app, modes, bundled: first.bundled, kind: first.kind, dir: first.dir },
     async build(read) {
       const had = await read(WORKFLOW_PATH)
       // The repo's own deploy settings, when it has some, say where the app is.
-      const own = (had ? readWorkflowConfig(had)?.config : null) ?? configFromReport(report)
+      const own = (had ? readWorkflowConfig(had)?.config : null) ?? edited ?? configFromReport(report)
       if (own.caddyfile) throw new Error('This site is served by Caddy with its own rules, which the store’s server can’t apply. Storage for those isn’t supported yet.')
-      const { kind, bundled, at } = from(own)
+      const { kind, bundled, at, dir } = from(own)
       const out: FileChange[] = []
       const add = async (path: string, after: string) => {
         const before = await read(path)
@@ -120,6 +143,7 @@ export function storeFix(report: Report, lib: Record<string, string>, names: str
         }
       }
       fix.prBody = prBody(kind, bundled, at, says.app, says.modes)
+      fix.use = { app: says.app, modes: says.modes, bundled, kind, dir }
       await add(WORKFLOW_PATH, generateWorkflow({ ...own, store: true }))
       return out
     },

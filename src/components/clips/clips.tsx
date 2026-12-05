@@ -24,12 +24,12 @@ const check: Clip = {
             </h3>
           </div>
           <div className="absolute left-[176px] top-[150px] flex h-[52px] w-[560px]">
-            <div className={`flex flex-1 items-center border ${t > 400 && !done ? 'border-accent' : 'border-line'} bg-white`}>
+            <div className={`rounded-lg flex flex-1 items-center border ${t > 400 && !done ? 'border-accent' : 'border-line'} bg-surface`}>
               <span className="font-mono pl-4 text-[15px] text-muted">github.com/</span>
               <span className="font-mono text-[15px] text-ink">{typed(REPO, t, 500, 2000)}</span>
               {t > 400 && t < 2900 && Math.floor(t / 450) % 2 === 0 && <span className="ml-px h-5 w-px bg-ink" />}
             </div>
-            <span className={`grid w-[150px] place-items-center font-semibold text-white ${clicked && t < 3300 ? 'bg-[#7d4ff0]' : 'bg-accent'}`}>Check repo →</span>
+            <span className={`grid w-[150px] place-items-center font-semibold text-white ${clicked && t < 3300 ? 'bg-accentHover' : 'bg-accent'}`}>Check repo →</span>
           </div>
           {reading && (
             <div className="absolute left-[176px] top-[240px] w-[560px] text-center">
@@ -40,7 +40,7 @@ const check: Clip = {
             </div>
           )}
           {done && (
-            <div className="absolute left-[176px] top-[230px] w-[560px] border border-ok/40 bg-[#f3fbf6] p-5" style={appear(t, 4100)}>
+            <div className="rounded-xl absolute left-[176px] top-[230px] w-[560px] border border-ok/40 bg-successSoft p-5" style={appear(t, 4100)}>
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-ok px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white">Ready</span>
                 <span className="font-mono text-[13px] text-muted">{REPO} @ main</span>
@@ -86,17 +86,17 @@ const deploy: Clip = {
                 ['Terminal', 'GitHub CLI — no token here'],
                 ['By hand', 'Four GitHub pages'],
               ].map(([a, b], i) => (
-                <div key={a} className={`border px-4 py-2.5 ${i === 0 ? 'border-accent shadow-[inset_0_-3px_0_#8f63ff]' : 'border-line'}`}>
+                <div key={a} className={`rounded-lg border px-4 py-2.5 ${i === 0 ? 'border-accent shadow-[inset_0_-3px_0_#8f63ff]' : 'border-line'}`}>
                   <p className="font-semibold text-ink">{a}</p>
                   <p className="text-[12px] text-muted">{b}</p>
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-center justify-between border border-ok/40 bg-[#f3fbf6] px-4 py-2.5 text-[14px]">
+            <div className="rounded-lg mt-4 flex items-center justify-between border border-ok/40 bg-successSoft px-4 py-2.5 text-[14px]">
               <span>
                 Connected as <strong>you</strong> <span className="text-muted">· token held in this tab only</span>
               </span>
-              <span className={`px-4 py-2 text-[13px] font-semibold text-white ${t >= 1700 && t < 2100 ? 'bg-[#7d4ff0]' : 'bg-accent'}`}>Deploy to ms.computer</span>
+              <span className={`px-4 py-2 text-[13px] font-semibold text-white ${t >= 1700 && t < 2100 ? 'bg-accentHover' : 'bg-accent'}`}>Deploy to ms.computer</span>
             </div>
             {t >= 2000 && (
               <ol className="mt-4 space-y-2.5" style={appear(t, 2000)}>
@@ -109,7 +109,7 @@ const deploy: Clip = {
               </ol>
             )}
             {t >= 6600 && (
-              <p className="mt-4 text-[14px] font-semibold text-[#13804a]" style={appear(t, 6600)}>
+              <p className="mt-4 text-[14px] font-semibold text-success" style={appear(t, 6600)}>
                 Done — opening the tracker…
               </p>
             )}
@@ -149,13 +149,13 @@ const push: Clip = {
             {t > 2700 && <p className="text-white/50">&nbsp;&nbsp; 9b0a1c3..4f1c2e9 main → main</p>}
           </div>
         </Window>
-        <Window url="shipyard-h0413.ms.computer/#/track/you/my-site" style={{ left: 420, top: 16, width: 516, height: 504 }}>
+        <Window url="shipyard-h0413.ms.computer/track/you/my-site" style={{ left: 420, top: 16, width: 516, height: 504 }}>
           <div className="p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">Deploy tracker</p>
             <p className="font-display mt-1 text-[24px] font-medium tracking-[-0.02em]">
               you/<span className="text-accent">my-site</span>
             </p>
-            <div className="mt-3 border border-line">
+            <div className="rounded-lg mt-3 border border-line">
               <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
                 <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white ${t < 2900 ? 'bg-muted' : live ? 'bg-ok' : 'bg-accent'}`}>
                   {t < 2900 ? 'waiting' : live ? 'success' : 'deploying'}
@@ -170,7 +170,7 @@ const push: Clip = {
                 </div>
               ))}
             </div>
-            <div className={`mt-3 border p-4 transition-colors ${live ? 'border-ok/50 bg-[#f3fbf6]' : 'border-line bg-bg2'}`}>
+            <div className={`rounded-lg mt-3 border p-4 transition-colors ${live ? 'border-ok/50 bg-successSoft' : 'border-line bg-bg2'}`}>
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Live site</p>
               {live ? (
                 <p className="mt-1.5 flex items-center gap-2 text-[17px] font-semibold" style={appear(t, 6700)}>
@@ -205,40 +205,40 @@ const fix: Clip = {
               <span className="rounded-full bg-[#d99a2b] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-white">Almost</span>
               <span className="font-display text-[24px] font-medium tracking-[-0.02em]">Needs one fix first</span>
             </div>
-            <div className="mt-4 border border-[#f1c2bd] bg-[#fff6f5] p-4">
+            <div className="rounded-xl mt-4 border border-dangerLine bg-dangerSoft p-4">
               <div className="flex items-center gap-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#e0453a]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-danger" />
                 <span className="font-semibold">A .env file is committed</span>
                 <span className="ml-auto rounded-full bg-accentSoft px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-accent2">fixable</span>
               </div>
               <p className="mt-1.5 pl-5 text-[13px] text-muted">Anyone can read it — and every ms.computer miner could too.</p>
               {!open && (
-                <span className={`ml-5 mt-3 inline-block px-3.5 py-2 text-[13px] font-semibold text-white ${t >= 1150 ? 'bg-[#7d4ff0]' : 'bg-accent'}`}>Fix it for me →</span>
+                <span className={`ml-5 mt-3 inline-block px-3.5 py-2 text-[13px] font-semibold text-white ${t >= 1150 ? 'bg-accentHover' : 'bg-accent'}`}>Fix it for me →</span>
               )}
               {open && (
-                <div className="ml-5 mt-3 space-y-2 border border-accent/40 bg-white p-3" style={appear(t, 1500)}>
-                  <div className="border border-line text-[12px]">
+                <div className="rounded-lg ml-5 mt-3 space-y-2 border border-accent/40 bg-surface p-3" style={appear(t, 1500)}>
+                  <div className="rounded-lg border border-line text-[12px]">
                     <p className="font-mono flex justify-between border-b border-line bg-bg2 px-3 py-1">
                       <span>.env</span>
-                      <span className="text-[#b3302a]">deleted</span>
+                      <span className="text-danger">deleted</span>
                     </p>
                   </div>
-                  <div className="border border-line text-[12px]" style={appear(t, 2100)}>
+                  <div className="rounded-lg border border-line text-[12px]" style={appear(t, 2100)}>
                     <p className="font-mono flex justify-between border-b border-line bg-bg2 px-3 py-1">
                       <span>.gitignore</span>
                       <span className="text-muted">changed</span>
                     </p>
                     <p className="font-mono px-3 py-0.5 text-muted">node_modules</p>
                     {['# Local secrets — never commit these', '.env', '.env.*'].map((l, i) => (
-                      <p key={l} className="font-mono bg-[#e9f9ef] px-3 py-0.5 text-[#13643a]" style={appear(t, 2400 + i * 250)}>
+                      <p key={l} className="font-mono bg-successSoft px-3 py-0.5 text-success" style={appear(t, 2400 + i * 250)}>
                         + {l}
                       </p>
                     ))}
                   </div>
                   {!opened ? (
-                    <span className={`inline-block px-3.5 py-2 text-[13px] font-semibold text-white ${t >= 4300 ? 'bg-[#7d4ff0]' : 'bg-accent'}`}>Open a pull request</span>
+                    <span className={`inline-block px-3.5 py-2 text-[13px] font-semibold text-white ${t >= 4300 ? 'bg-accentHover' : 'bg-accent'}`}>Open a pull request</span>
                   ) : (
-                    <p className="border border-ok/40 bg-[#f3fbf6] px-3 py-2 text-[13px]" style={appear(t, 5000)}>
+                    <p className="rounded-lg border border-ok/40 bg-successSoft px-3 py-2 text-[13px]" style={appear(t, 5000)}>
                       Opened <span className="font-semibold text-accent underline">pull request #4 ↗</span> — merge it and you’re ready.
                     </p>
                   )}

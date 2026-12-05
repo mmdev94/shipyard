@@ -1,62 +1,186 @@
+/* Geist and Geist Mono (SIL Open Font License, public/fonts/OFL.txt), served by
+   this site. Each is split into a core file (Latin, punctuation, arrows) and an
+   ext file fetched only when a page shows such characters; scripts/subset-fonts.sh
+   makes them from fonts-src/. The fallbacks are sized to Geist's metrics, so
+   text doesn't jump when the real font arrives. */
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-core.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-core.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+FEFF, U+FFFD, U+2500-259F;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica Neue');
+  size-adjust: 105.45%;
+  ascent-override: 95.31%;
+  descent-override: 27.98%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Mono Fallback';
+  src: local('Menlo'), local('DejaVu Sans Mono'), local('Liberation Mono'), local('Courier New');
+  size-adjust: 100%;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  * { box-sizing: border-box; }
-  html { -webkit-font-smoothing: antialiased; font-size: 16px; }
+  :root {
+    --font-sans: Geist, 'Geist Fallback', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+    /* the page-change curtain (lib/curtain) */
+    --curtain: 117 76 255;
+    /* lightness of people's name colours in chat: 4.5:1 for every hue, also on a highlighted row */
+    --name-l: 27%;
+    color-scheme: light;
+    --bg: 255 255 255;
+    --bg2: 249 249 251;
+    --surface: 255 255 255;
+    --ink: 12 12 16;
+    --ink2: 44 44 52;
+    --muted: 99 99 112;
+    --line: 228 228 234;
+    --accent: 117 76 255;
+    /* the violet under white text (filled buttons, badges): a little deeper than the
+       accent, so a label stays 4.5:1 under a button's sheen too */
+    --accent-fill: 108 77 245;
+    --accent-hover: 99 58 240;
+    --accent-soft: 243 239 255;
+    --accent-text: 99 58 240;
+    --ok: 22 163 74;
+    --warn: 202 138 4;
+    --warn-text: 146 96 10;
+    --warn-soft: 255 249 235;
+    --danger: 185 28 28;
+    --danger-soft: 254 243 242;
+    --danger-line: 252 205 202;
+    --success: 21 128 61;
+    --success-soft: 240 253 244;
+    --success-line: 187 240 206;
+    --good: 22 163 74;
+    --bad: 220 38 38;
+    --good-text: 21 128 61;
+    --bad-text: 185 28 28;
+    --empty: 228 228 234;
+    /* the middle of the hero headline's gradient (.text-gradient): 3:1 over the aurora at its deepest */
+    --gradient-violet: 124 58 237;
+    --gradient-blue: 37 99 235;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      /* a touch deeper than the dark accent: less glare over a dark page */
+      --curtain: 108 77 245;
+      --name-l: 72%;
+      --bg: 10 10 12;
+      --bg2: 17 17 20;
+      --surface: 20 20 24;
+      --ink: 244 244 246;
+      --ink2: 214 214 220;
+      --muted: 150 150 162;
+      --line: 42 42 50;
+      /* text needs a lighter violet on a dark page than white text needs under it:
+         accent text is 4.5:1 or more on every dark surface, tinted rows too; the
+         fill (the curtain's violet) gives white text 5.2:1, and hover deepens it */
+      --accent: 145 112 255;
+      --accent-fill: 108 77 245;
+      --accent-hover: 99 58 240;
+      --accent-soft: 34 27 58;
+      --accent-text: 172 150 255;
+      --ok: 74 222 128;
+      --warn: 234 179 8;
+      --warn-text: 250 204 21;
+      --warn-soft: 40 32 10;
+      --danger: 248 113 113;
+      --danger-soft: 44 18 18;
+      --danger-line: 92 34 34;
+      --success: 74 222 128;
+      --success-soft: 14 36 22;
+      --success-line: 24 82 46;
+      --good: 34 197 94;
+      --bad: 239 68 68;
+      --good-text: 74 222 128;
+      --bad-text: 248 113 113;
+      --empty: 42 42 50;
+      --gradient-violet: 167 139 250;
+      --gradient-blue: 96 165 250;
+    }
+  }
 
-  /* Lenis smooth scroll */
-  html.lenis, html.lenis body { height: auto; }
-  .lenis.lenis-smooth { scroll-behavior: auto !important; }
-  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
-  .lenis.lenis-stopped { overflow: hidden; }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-size: 100%; }
   body {
     margin: 0;
-    background: #eceef2;
-    color: #16161a;
-    font-family: 'Hanken Grotesk', system-ui, sans-serif;
+    background: rgb(var(--bg));
+    color: rgb(var(--ink));
+    font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.6;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.006em;
     overflow-x: hidden;
   }
-  ::selection { background: #e7dcff; }
+  ::selection { background: rgb(var(--accent) / 0.22); }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+  input, textarea, select { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
+  /* phones zoom into a field under 16px when it's focused, held sideways too */
+  @media (max-width: 639px), (pointer: coarse) {
+    input, textarea, select { font-size: max(16px, 1em) !important; }
+  }
 }
 
 @layer utilities {
-  .font-display { font-family: 'Hanken Grotesk', system-ui, sans-serif; }
-  .font-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
-
-  /* mono eyebrow with a leading dot (websnacks) */
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    font-weight: 500;
-    font-size: 0.72rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #6f6878;
+  /* a pasted secret shown as dots, in a plain text field (lib/secretField: not a password field) */
+  .secret:not(:placeholder-shown) {
+    -webkit-text-security: disc;
   }
-  .eyebrow::before {
-    content: '\2022\2009\2022\2009\2022';
-    color: #8f63ff;
-    letter-spacing: 0.04em;
-    font-size: 0.7rem;
-    line-height: 1;
-  }
-  .eyebrow-light { color: #cdb4d8; }
 
-  .card { background: #fff; border: 1px solid #ccd3dd; }
+  .font-display { font-family: var(--font-sans); }
+  .font-mono { font-family: var(--font-mono); }
+  /* aligned figures for numbers that change or line up */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .eyebrow-light { color: #e9e3ff; background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.14); }
+
+  .card { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 14px; }
   .card-dark { background: #18191e; border: 1px solid #2f313a; }
 
   /* faint ruler/grid margins like websnacks */
   .rulers::before, .rulers::after {
     content: '';
     position: absolute; top: 0; bottom: 0; width: 1px;
-    background: repeating-linear-gradient(#e4e7ed 0 6px, transparent 6px 12px);
+    background: repeating-linear-gradient(rgb(var(--line)) 0 6px, transparent 6px 12px);
     opacity: 0.6;
   }
   .rulers::before { left: 0; }
@@ -88,11 +212,229 @@
 @keyframes fsDash { to { stroke-dashoffset: -18; } }
 .fs-line { stroke-dasharray: 2 5; animation: fsDash 1.1s linear infinite; }
 
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-  /* keep content that relies on an animation to appear visible */
-  .fs-rise { opacity: 1 !important; }
-  .fs-ekg { stroke-dashoffset: 0 !important; }
-  /* the brand ticker is content, not decoration — keep it scrolling */
-  .marquee { animation: marquee 9s linear infinite !important; }
+/* ── The page-change curtain (lib/curtain): columns that rise over the page ── */
+.curtain { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 9990; display: none; pointer-events: none; contain: strict; }
+.curtain:not([data-state="idle"]) { display: flex; }
+.curtain-col { flex: 1 1 0; height: 100%; background: rgb(var(--curtain)); outline: 1px solid rgb(var(--curtain)); pointer-events: auto; will-change: transform; transform: translateY(100%); }
+.curtain-label { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; color: #fff; pointer-events: none; }
+.curtain-mask { display: block; overflow: hidden; padding: 0.04em 0.06em 0.12em; }
+.curtain-name { display: block; font-family: var(--font-sans); font-weight: 450; font-size: clamp(2rem, 1.39rem + 2.5vw, 3.5rem); line-height: 1.05; letter-spacing: -0.04em; }
+.curtain-bar { display: block; width: 120px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 0.25); overflow: hidden; opacity: 0; }
+.curtain-bar i { display: block; width: 40%; height: 100%; background: #fff; animation: route-progress 1.1s ease-in-out infinite; }
+/* the curtain moves focus to the new page's title: no ring for a mouse click */
+#main h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+@keyframes route-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* ── Shared pieces ─────────────────────────────────────────────── */
+@layer components {
+  /* ── Type roles ────────────────────────────────────────────────────────
+     One sans (Geist) at Regular for everything large, with tracking that
+     tightens as the size grows; Geist Mono, uppercase, for labels; few sizes.
+     Sizes are fluid between a 390px and a 1440px wide window, so the
+     hierarchy holds on a phone. Give a text element one t-* class and no
+     text-[..], font-*, tracking-* or leading-* beside it (colour and spacing
+     utilities are fine). Weights: 400 for anything large, 450 for t-h3, 500
+     for titles, buttons and labels; 600 only for the logo and the wordmark. */
+  .t-display { font-family: var(--font-sans); font-size: clamp(2.5rem, 1.386rem + 4.571vw, 5.5rem); font-weight: 400; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+  .t-h1, .page-title { font-family: var(--font-sans); font-size: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); font-weight: 400; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; }
+  /* titles can hold a name (owner/repo, a site): under 1024px a long one breaks instead of
+     running off the screen; wider, it may run past its measure rather than split a word */
+  @media (max-width: 1023px) { .t-h1, .page-title { overflow-wrap: anywhere; } }
+  .t-h2 { font-family: var(--font-sans); font-size: clamp(1.875rem, 1.457rem + 1.714vw, 3rem); font-weight: 400; line-height: 1.08; letter-spacing: -0.032em; text-wrap: balance; }
+  .t-h3 { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); font-weight: 450; line-height: 1.2; letter-spacing: -0.022em; text-wrap: balance; }
+  .t-title { font-family: var(--font-sans); font-size: clamp(1.0625rem, 1.016rem + 0.19vw, 1.1875rem); font-weight: 500; line-height: 1.35; letter-spacing: -0.012em; }
+  .t-lead, .page-lead { font-family: var(--font-sans); font-size: clamp(1.0625rem, 0.993rem + 0.286vw, 1.25rem); font-weight: 400; line-height: 1.55; letter-spacing: -0.01em; color: rgb(var(--ink2)); text-wrap: pretty; }
+  .t-body { font-size: 1rem; line-height: 1.6; letter-spacing: -0.006em; }
+  .t-small { font-size: 0.875rem; line-height: 1.5; letter-spacing: -0.003em; }
+  .t-fine { font-size: 0.8125rem; line-height: 1.5; letter-spacing: 0; color: rgb(var(--muted)); }
+  .t-eyebrow, .eyebrow { font-family: var(--font-mono); font-size: clamp(0.75rem, 0.727rem + 0.095vw, 0.8125rem); font-weight: 400; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; font-feature-settings: 'case'; color: rgb(var(--ink2)); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 1px; background: rgb(var(--accent)); }
+  .t-label { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.05em; text-transform: uppercase; font-feature-settings: 'case'; color: rgb(var(--muted)); }
+  .t-index { font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1.4; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+  .t-code { font-family: var(--font-mono); font-size: max(0.75rem, 0.92em); letter-spacing: 0; font-variant-ligatures: none; }
+  .t-stat { font-family: var(--font-sans); font-size: clamp(2rem, 1.629rem + 1.524vw, 3rem); font-weight: 400; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; text-wrap: balance; }
+  .t-quote { font-family: var(--font-sans); font-size: clamp(1.375rem, 1.05rem + 1.333vw, 2.25rem); font-weight: 400; line-height: 1.25; letter-spacing: -0.022em; }
+  .t-nav { font-size: 0.875rem; font-weight: 450; line-height: 1.4; letter-spacing: -0.003em; }
+  /* the second, quieter clause of a two-part headline */
+  .t-dim { color: rgb(var(--muted)); }
+
+  /* the footer's giant wordmark (ConversionPanel): its ink runs edge to edge
+     across the column at any width (font-size = column / measured ink width),
+     standing on the footer's bottom edge and fading toward it; one mask for
+     the fade, so a pointed-at letter's colour can change smoothly */
+  .wordmark { container-type: inline-size; margin-top: clamp(0.5rem, 0.36rem + 0.57vw, 0.875rem); -webkit-user-select: none; user-select: none; }
+  .wordmark-row {
+    display: flex;
+    white-space: nowrap;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    font-size: min(calc((100vw - 4rem) / var(--k)), calc(70rem / var(--k)));
+    font-size: calc(100cqi / var(--k));
+    /* capitals stand right on the edge; the first letter's side bearing is pulled in */
+    margin: 0 0 -0.145em calc(var(--lsb) * -1em);
+    color: rgb(var(--ink));
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.55) 62%, rgb(0 0 0 / 0.12) 86%);
+    mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.55) 62%, rgb(0 0 0 / 0.12) 86%);
+  }
+  .wordmark-char { display: inline-block; flex: none; transition: color 0.35s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  .wordmark-gap { flex: none; width: 0.186em; }
+  @media (hover: hover) {
+    .wordmark-char:hover { color: rgb(var(--accent)); transform: translateY(-0.07em); }
+    .wordmark-char:hover + .wordmark-char, .wordmark-char:has(+ .wordmark-char:hover) { transform: translateY(-0.03em); }
+  }
+
+  /* the home page's statement: words light up as the reader scrolls (Statement.tsx) */
+  .statement [data-w] { color: rgb(var(--muted)); transition: color 0.35s ease; }
+  .statement [data-w][data-on] { color: rgb(var(--ink)); }
+
+  /* a page's title and intro keep their spacing */
+  .page-title { margin-top: 1rem; color: rgb(var(--ink)); }
+  .page-lead { margin-top: 1.1rem; max-width: 34em; }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.6rem;
+    background-color: rgb(var(--accent-fill));
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.6rem;
+    border: 1px solid rgb(var(--line));
+    background: rgb(var(--surface));
+    color: rgb(var(--ink));
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .btn-secondary:hover { border-color: rgb(var(--ink) / 0.2); background: rgb(var(--bg2)); }
+  /* button text roles: after .btn-* so "btn-primary t-button-lg" gets the larger size */
+  .t-button { font-size: 0.875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
+  .t-button-lg { font-size: 0.9375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.006em; }
+
+  /* white text on violet (buttons, step numbers, badges) sits on the fill, not the text accent */
+  .bg-accent.text-white { background-color: rgb(var(--accent-fill)); border-color: rgb(var(--accent-fill)); }
+  /* violet text on the violet tint (step numbers) takes the text violet, like the site's other tinted labels: the accent is 4.4:1 there in light */
+  .bg-accentSoft.text-accent { color: rgb(var(--accent-text)); }
+  /* every filled accent button: a little depth and a soft glow */
+  .btn-primary,
+  a.bg-accent.text-white,
+  button.bg-accent.text-white {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(20 10 60 / 0.2), 0 6px 16px -6px rgb(var(--accent) / 0.55);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.15s ease, opacity 0.15s;
+  }
+  .btn-primary:hover,
+  a.bg-accent.text-white:hover,
+  button.bg-accent.text-white:hover:not(:disabled) {
+    background-color: rgb(var(--accent-hover));
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 2px 4px rgb(20 10 60 / 0.2), 0 10px 24px -8px rgb(var(--accent) / 0.65);
+  }
+  .btn-primary:active,
+  a.bg-accent.text-white:active,
+  button.bg-accent.text-white:active { transform: translateY(0); }
+  /* moved by GSAP (lib/motion magnetic): no CSS transition on transform */
+  .btn-primary.magnet { transition: box-shadow 0.2s ease, background-color 0.15s ease, opacity 0.15s; }
+  .btn-primary.magnet:hover, .btn-primary.magnet:active { transform: none; }
+
+  /* cards that are links: lift a little and catch the accent */
+  .lift {
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .lift:hover {
+    transform: translateY(-3px);
+    border-color: rgb(var(--accent) / 0.35);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 16px 32px -16px rgb(var(--accent) / 0.35);
+  }
+
+  /* twice as wide as the text, mirrored: the hero sweeps it from the far half to the near one */
+  /* a card that tilts toward the pointer (lib/motion): GSAP moves it, and a soft light follows */
+  .lift[data-tilt] { transition: box-shadow 0.2s ease, border-color 0.2s ease; transform-style: preserve-3d; }
+  /* cards gliding to a new place (GSAP Flip on the Showcase) */
+  .lift.flipping { transition: none !important; }
+  .lift[data-tilt]:hover { transform: none; }
+  [data-tilt] { position: relative; }
+  [data-tilt]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent) / 0.12), transparent 45%);
+  }
+  [data-tilt]:hover::after { opacity: 1; }
+
+  .text-gradient {
+    background: linear-gradient(100deg, rgb(var(--accent)) 0%, rgb(var(--gradient-violet)) 22%, rgb(var(--gradient-blue)) 50%, rgb(var(--gradient-violet)) 78%, rgb(var(--accent)) 100%) 0% 0% / 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* the home page's backdrop: soft colour that drifts slowly, over a faint grid */
+  .aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  .aurora::before, .aurora::after {
+    content: '';
+    position: absolute;
+    width: 62vw;
+    max-width: 820px;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    filter: blur(80px);
+    opacity: 0.32;
+  }
+  .aurora::before { left: 8%; top: -38%; background: radial-gradient(circle, #8b5cf6, transparent 65%); animation: drift-a 18s ease-in-out infinite alternate; }
+  .aurora::after { right: 6%; top: -30%; background: radial-gradient(circle, #60a5fa, transparent 65%); animation: drift-b 22s ease-in-out infinite alternate; }
+  .grid-fade {
+    position: absolute; inset: 0; pointer-events: none; z-index: -1;
+    background-image:
+      linear-gradient(rgb(var(--ink) / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--ink) / 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+  }
+
+  /* a page's content arrives with a short rise */
+  .page-in { animation: page-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .rise { animation: page-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
+
+dialog[open]::backdrop { animation: shade-in 0.3s ease-out; }
+/* waiting to rise into view (lib/motion): chart bars and week cells are hidden here, not per element */
+[data-reveal="bars"][data-prep] > * { transform: scaleY(0); transform-origin: 50% 100%; }
+[data-reveal="wave"][data-prep] [data-cell] { opacity: 0; transform: scale(0.4); }
+/* printing shows what the visitor hasn't scrolled to yet */
+@media print {
+  [data-prep],
+  [data-reveal="bars"][data-prep] > *,
+  [data-reveal="wave"][data-prep] [data-cell] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+}
+@keyframes shade-in { from { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(12%, 10%) scale(1.15); } }
+@keyframes drift-b { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-14%, 8%) scale(0.95); } }
+
+/* switching pages: a quick cross-fade where the browser supports it */
+::view-transition-old(root) { animation: 0.16s ease-out both vt-out; }
+::view-transition-new(root) { animation: 0.24s cubic-bezier(0.16, 1, 0.3, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }

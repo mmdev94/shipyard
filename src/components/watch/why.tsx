@@ -3,30 +3,31 @@ import { DATA, DATA_TREE, minSec, pct, PROBE_RUNS, secs, useCompare, useDeploys,
 import { timeFromBrowser } from '../../lib/watch/browser'
 import { percentile } from '../../lib/watch/model'
 import { href } from '../../lib/watch/route'
+import { Bone, LinesSkeleton } from '../Skeleton'
 
-// "Why ms.computer": four proofs at the top of #/proof. Every number comes
+// "Why ms.computer": four proofs at the top of /proof. Every number comes
 // from a signed file in the probe's data branch, and each tile links to the
 // raw evidence behind it.
 
 function Tile({ n, label, value, note, children }: { n: number; label: string; value: ReactNode; note: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col border border-line bg-white p-5">
-      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
+    <div className="rounded-xl flex flex-col border border-line bg-surface p-5">
+      <span className="t-label text-accent">
         {String(n).padStart(2, '0')} · {label}
       </span>
-      <p className="font-display mt-3 text-[clamp(1.9rem,3.4vw,2.6rem)] font-semibold leading-none tracking-[-0.03em]">{value}</p>
-      <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{note}</p>
-      {children && <div className="mt-4 text-[13px]">{children}</div>}
+      <div className="mt-3 t-stat text-balance">{value}</div>
+      <div className="mt-2 flex-1 t-small text-muted">{note}</div>
+      {children && <div className="mt-4 t-fine">{children}</div>}
     </div>
   )
 }
 
-const ev = 'font-semibold text-accent underline underline-offset-2'
+const ev = 'whitespace-nowrap text-accent underline underline-offset-2'
 
 function PushToLive() {
   const d = useDeploys()
   const [open, setOpen] = useState(false)
-  if (d === undefined) return <Tile n={1} label="Push → live" value="…" note="Reading the deploy records…" />
+  if (d === undefined) return <Tile n={1} label="Push → live" value={<Bone className="h-9 w-32" />} note={<LinesSkeleton label="Reading the deploy records" className="pt-1" />} />
   if (!d || !d.all.count)
     return <Tile n={1} label="Push → live" value="—" note="No deploys measured yet: the probe reads them once an hour." />
   const rows = d.repos.flatMap((r) => r.deploys.map((x) => ({ ...x, repo: r.repo }))).sort((a, b) => Date.parse(b.pushed) - Date.parse(a.pushed))
@@ -37,12 +38,12 @@ function PushToLive() {
       value={minSec(d.all.median)}
       note={
         <>
-          from <code className="font-mono text-[12.5px]">git push</code> to the new version live, the median over <strong>{d.all.count} real deploys</strong> in {d.all.repos} repos. 90% were
+          from <code className="t-code">git push</code> to the new version live, the median over <strong>{d.all.count} real deploys</strong> in {d.all.repos} repos. 90% were
           live within {minSec(d.all.p90)}; the fastest took {minSec(d.all.fastest)}. That includes GitHub building the site.
         </>
       }
     >
-      <button type="button" onClick={() => setOpen((o) => !o)} className={ev}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={ev}>
         {open ? 'Hide' : 'See'} every deploy
       </button>
       {' · '}
@@ -50,7 +51,7 @@ function PushToLive() {
         signed data ↗
       </a>
       {open && (
-        <ul className="font-mono mt-3 max-h-[240px] space-y-1 overflow-auto text-[12px] text-ink2" data-lenis-prevent>
+        <ul className="font-mono mt-3 max-h-[240px] space-y-1 overflow-auto t-fine text-ink2" data-lenis-prevent>
           {rows.map((r) => (
             <li key={`${r.repo}${r.sha}${r.pushed}`} className="flex justify-between gap-3">
               <a href={r.run} target="_blank" rel="noopener" className="truncate hover:text-accent">
@@ -90,7 +91,7 @@ function Uptime({ data }: { data: Loaded }) {
         </>
       }
     >
-      <a href="#sites" onClick={(e) => (e.preventDefault(), document.getElementById('sites')?.scrollIntoView({ behavior: 'smooth' }))} className={ev}>
+      <a href="#sites" className={ev}>
         Every site, hour by hour
       </a>
       {' · '}
@@ -125,7 +126,7 @@ function BrowserRace({ ms, other, host }: { ms: string; other: string; host: str
         {busy ? 'Racing them from your browser…' : res ? 'Race them again' : 'Race them from your browser'}
       </button>
       {res && (
-        <p className="font-mono mt-2 text-[12px] text-ink2">
+        <p className="font-mono mt-2 t-fine text-ink2">
           ms.computer {secs(med(res.ms))} · {host} {secs(med(res.other))}
           {res.failed ? ` · ${res.failed} failed` : ''}
           <span className="block text-muted">median of up to 3 each, from where you are</span>
@@ -138,7 +139,7 @@ function BrowserRace({ ms, other, host }: { ms: string; other: string; host: str
 function SideBySide() {
   const c = useCompare()
   const p = c?.window24[0]
-  if (c === undefined) return <Tile n={3} label="Side by side" value="…" note="Reading the measurements…" />
+  if (c === undefined) return <Tile n={3} label="Side by side" value={<Bone className="h-9 w-40" />} note={<LinesSkeleton label="Reading the measurements" className="pt-1" />} />
   if (!p || !p.runs || p.ms.ttfb50 == null || p.other.ttfb50 == null)
     return <Tile n={3} label="Side by side" value="Measuring" note="The same page on ms.computer and on GitHub Pages, measured in the same runs from the same place. The first runs are in progress — no number until there is one." />
   const first = (p.ms.ttfb50 ?? 0) <= (p.other.ttfb50 ?? 0)
@@ -146,7 +147,7 @@ function SideBySide() {
     <Tile
       n={3}
       label="Side by side"
-      value={<span className="text-[0.62em] leading-tight">{secs(p.ms.ttfb50)} <span className="text-muted">vs</span> {secs(p.other.ttfb50)}</span>}
+      value={<span>{secs(p.ms.ttfb50)} <span className="text-muted">vs</span> {secs(p.other.ttfb50)}</span>}
       note={
         <>
           to the first byte: <strong>the same page</strong> ({p.name}, same commit) on ms.computer vs {p.other.host}, median over {p.runs} run{p.runs === 1 ? '' : 's'} in 24 hours, measured
@@ -203,12 +204,13 @@ export function WhyMsComputer({ data }: { data: Loaded }) {
     <section className="border-b border-line bg-bg2">
       <div className="mx-auto max-w-shell px-5 pb-12 pt-14 md:px-8 md:pt-20">
         <span className="eyebrow">Why ms.computer</span>
-        <h1 className="font-display mt-4 max-w-[20ch] text-[clamp(2.4rem,6vw,4.2rem)] font-semibold leading-[1.0] tracking-[-0.04em]">Measured, not claimed.</h1>
-        <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted">
+        <h1 className="page-title max-w-[20ch]">Measured, not claimed.</h1>
+        <p className="page-lead">
           What it’s like to put a site on ms.computer, in numbers taken from real deploys and real checks. Every number links to the raw, signed data — and the{' '}
           <a href={DATA_TREE} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">data branch</a> keeps every past measurement.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* two by two at every width: the side-by-side tile says the most, and four in a row left the other three mostly empty */}
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
           <PushToLive />
           <Uptime data={data} />
           <SideBySide />

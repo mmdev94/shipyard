@@ -49,22 +49,39 @@ async function running(): Promise<boolean> {
 
 let users = 0
 let opening: Promise<Store | null> | null = null
+/** What `opening` gave, once it has: a page that mounts later gets it straight away. */
+let opened: Store | null | undefined
+let closing: ReturnType<typeof setTimeout> | undefined
+/** How long the store stays open after the last page using it leaves: the next page usually wants it too. */
+const LINGER_MS = 15_000
 
 /** Opens the store while a component needs it: undefined while asking, null when this site runs without it. */
 export function useStore(): Store | null | undefined {
-  const [store, setStore] = useState<Store | null | undefined>(undefined)
+  const [store, setStore] = useState<Store | null | undefined>(() => (opening ? opened : undefined))
   useEffect(() => {
     let here = true
     users++
+    clearTimeout(closing)
     opening ??= running().then((yes) => (yes ? (openStore(STORE) as Promise<Store>) : null))
     const mine = opening
-    mine.then((s) => here && setStore(s), () => here && setStore(null))
+    mine.then(
+      (s) => {
+        if (opening === mine) opened = s
+        if (here) setStore(s)
+      },
+      () => here && setStore(null),
+    )
     return () => {
       here = false
-      if (--users === 0) {
+      if (--users > 0) return
+      // switching pages unmounts one page before the next mounts: keep the
+      // connection (and the rows it holds) for a moment rather than reopening it
+      closing = setTimeout(() => {
+        if (users > 0 || opening !== mine) return
         opening = null
+        opened = undefined
         void mine.then((s) => s?.close()).catch(() => {})
-      }
+      }, LINGER_MS)
     }
   }, [])
   return store

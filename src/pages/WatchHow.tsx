@@ -7,9 +7,9 @@ const GH = `https://github.com/${REPO}`
 
 function Block({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-line pt-10">
-      <h2 className="font-display text-[1.7rem] font-semibold tracking-[-0.02em]">{title}</h2>
-      <div className="mt-4 space-y-4 text-[16px] leading-relaxed text-ink2">{children}</div>
+    <section id={id} className="scroll-mt-24">
+      <h2 className="t-h2">{title}</h2>
+      <div className="mt-4 space-y-4 t-body text-ink2">{children}</div>
     </section>
   )
 }
@@ -21,10 +21,10 @@ const A = ({ to, children }: { to: string; children: ReactNode }) => (
 export function How() {
   return (
     <div className="mx-auto max-w-[760px] px-5 pb-10 pt-10 md:px-8">
-      <a href={href.home} className="text-sm text-muted hover:text-accent">← All sites</a>
+      <a href={href.home} className="t-small text-muted hover:text-accent">← All sites</a>
       <span className="eyebrow mt-8 flex">How it’s measured</span>
-      <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.035em]">Every number has a receipt.</h1>
-      <p className="mt-5 text-lg leading-relaxed text-muted">
+      <h1 className="page-title">Every number has a receipt.</h1>
+      <p className="page-lead">
         A status page is only worth something if you can check it. Here is exactly what Shipyard’s probe does, where to see it happen, and what it can’t tell you.
       </p>
 
@@ -39,11 +39,11 @@ export function How() {
             <li><strong>Up or down.</strong> Up is any 2xx or 3xx answer. If the first try fails it waits 5 seconds and tries once more; only two failures count as down.</li>
             <li><strong>Time to first byte</strong>, split into finding the address, connecting, the secure handshake, and the server’s answer.</li>
             <li>
-              <strong>Who answered.</strong> ms.computer adds a header, <code className="font-mono text-[14px]">x-ms-edge-upstream</code>, to every page:{' '}
-              <code className="font-mono text-[14px]">replica</code> when a miner’s copy of the site answered, <code className="font-mono text-[14px]">origin</code> when
+              <strong>Who answered.</strong> ms.computer adds a header, <code className="t-code">x-ms-edge-upstream</code>, to every page:{' '}
+              <code className="t-code">replica</code> when a miner’s copy of the site answered, <code className="t-code">origin</code> when
               ms.computer’s own copy did (usual right after a deploy).
             </li>
-            <li><strong>Where from.</strong> The Cloudflare location in the <code className="font-mono text-[14px]">cf-ray</code> header — it shows which data centre the check went through.</li>
+            <li><strong>Where from.</strong> The Cloudflare location in the <code className="t-code">cf-ray</code> header — it shows which data centre the check went through.</li>
           </ul>
           <p>The run’s log prints every check as a line of text, so the raw measurement is readable without any tools.</p>
         </Block>
@@ -108,9 +108,9 @@ export function How() {
 
         <Block id="add" title="Add your site">
           <p>
-            <strong>Have a GitHub repo for it?</strong> Add the topic <code className="font-mono text-[14px]">ms-computer</code> (⚙ next to <em>About</em> on the repo page) and set{' '}
-            <em>Website</em> to your <code className="font-mono text-[14px]">…ms.computer</code> address. The probe looks for tagged repos once an hour. If the Website field is empty, it also looks at the repo’s latest GitHub deployment to an
-            environment named <code className="font-mono text-[14px]">ms-computer</code>.
+            <strong>Have a GitHub repo for it?</strong> Add the topic <code className="t-code">ms-computer</code> (⚙ next to <em>About</em> on the repo page) and set{' '}
+            <em>Website</em> to your <code className="t-code">…ms.computer</code> address. The probe looks for tagged repos once an hour. If the Website field is empty, it also looks at the repo’s latest GitHub deployment to an
+            environment named <code className="t-code">ms-computer</code>.
           </p>
           <p>
             <strong>No repo?</strong> <A to={`${GH}/issues/new?template=add-site.yml`}>Open an issue with the address</A> and it gets added to{' '}
@@ -118,8 +118,8 @@ export function How() {
           </p>
           <p>
             <strong>Want yours removed?</strong> <A to={`${GH}/issues/new?template=remove-site.yml`}>Open an issue</A>, or a pull request adding it to{' '}
-            <code className="font-mono text-[14px]">exclude</code>. The probe sends about 12 requests an hour, identified as{' '}
-            <code className="font-mono text-[14px]">Watchtower/1.0</code>.
+            <code className="t-code">exclude</code>. The probe sends about 12 requests an hour, identified as{' '}
+            <code className="t-code">Watchtower/1.0</code>.
           </p>
         </Block>
 

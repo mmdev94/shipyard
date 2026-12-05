@@ -34,14 +34,14 @@ export interface Clip {
 export function Window({ url = 'shipyard-h0413.ms.computer', children, style, dark = false }: { url?: string; children: ReactNode; style?: CSSProperties; dark?: boolean }) {
   return (
     <div
-      className={`absolute overflow-hidden rounded-xl border ${dark ? 'border-darkline bg-dark' : 'border-line bg-white'}`}
+      className={`absolute overflow-hidden rounded-xl border ${dark ? 'border-darkline bg-dark' : 'border-line bg-surface'}`}
       style={{ boxShadow: '0 30px 60px -30px rgba(20,16,30,.45)', ...style }}
     >
       <div className={`flex h-9 items-center gap-2 border-b px-3 ${dark ? 'border-darkline bg-dark2' : 'border-line bg-bg2'}`}>
         <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
         <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
         <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-        <span className={`font-mono ml-3 flex-1 truncate rounded-md px-3 py-1 text-center text-[11px] ${dark ? 'bg-dark text-white/50' : 'bg-white text-muted'}`}>{url}</span>
+        <span className={`font-mono ml-3 flex-1 truncate rounded-md px-3 py-1 text-center text-[11px] ${dark ? 'bg-dark text-white/50' : 'bg-surface text-muted'}`}>{url}</span>
       </div>
       <div className="relative h-[calc(100%-36px)]">{children}</div>
     </div>
@@ -109,7 +109,7 @@ export function Stage({ children, className = '', height = H }: { children: Reac
     return () => ro.disconnect()
   }, [])
   return (
-    <div ref={box} className={`relative w-full overflow-hidden ${className}`} style={{ aspectRatio: `${W} / ${height}` }}>
+    <div ref={box} aria-hidden="true" className={`relative w-full overflow-hidden ${className}`} style={{ aspectRatio: `${W} / ${height}` }}>
       <div className="absolute left-0 top-0" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         {children}
       </div>
@@ -118,14 +118,12 @@ export function Stage({ children, className = '', height = H }: { children: Reac
 }
 
 /**
- * Time for a clip playing on the page: loops while it's on screen, freezes on
- * its final frame for people who prefer reduced motion.
+ * Time for a clip playing on the page: loops while it's on screen.
  */
 export function useClipTime(duration: number, hold = 1800) {
   const box = useRef<HTMLDivElement>(null)
   const [t, setT] = useState(duration)
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     let raf = 0
     let start = 0
     let visible = false

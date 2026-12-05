@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useReorderGlide } from '../lib/reorder'
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { DeployList } from '../components/DeployList'
 import { useRows, useStore, type Store } from '../lib/deploys.ts'
-import { directory, type Place } from '../lib/directory.ts'
+import { directory, placeOf, type Place } from '../lib/directory.ts'
+import { findPicture, shrinkPicture, usePictures } from '../lib/sitePicture.ts'
 import { useSession } from '../lib/github/client.ts'
-import { href } from '../lib/route'
+import { href, navigateTo } from '../lib/route'
 import { ReportLink } from '../components/Report'
 import { displayName, loadShowcase, TOPIC, type Listing } from '../lib/showcase'
 import { label, personOf, siteFrom, summary, type Message, type Person, type Reaction } from '../lib/talk.ts'
@@ -14,6 +16,7 @@ import { keepDraft } from '../lib/draft.ts'
 import { statusIndex, statusOfSite, type SiteStatus } from '../lib/siteStatus.ts'
 import { useSummary } from '../lib/watch/data'
 import { HealthLine } from '../components/talk/status'
+import { Collapse } from '../components/Collapse'
 
 function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -52,7 +55,7 @@ function LivePreview({ url, title }: { url: string; title: string }) {
   }, [])
   return (
     <div ref={box} className="relative aspect-[16/10] overflow-hidden border-b border-line bg-bg2">
-      <span className="font-mono absolute inset-0 grid place-items-center text-xs text-muted">loading {url.replace('https://', '')}…</span>
+      <span className="font-mono t-fine absolute inset-0 grid place-items-center text-muted">loading {url.replace('https://', '')}…</span>
       {show && (
         <iframe
           src={url}
@@ -63,52 +66,92 @@ function LivePreview({ url, title }: { url: string; title: string }) {
           tabIndex={-1}
           aria-hidden="true"
           style={{ width: 1280, height: 800, transform: `scale(${scale})`, transformOrigin: '0 0' }}
-          className="pointer-events-none absolute left-0 top-0 border-0 bg-white"
+          className="pointer-events-none absolute left-0 top-0 border-0 bg-surface"
         />
       )}
     </div>
   )
 }
 
-function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
+/** A plain card face, for a site with no picture that can't be shown in a frame. */
+function Placeholder({ p }: { p: Place }) {
+  return (
+    <div className="relative isolate grid aspect-[16/10] place-items-center overflow-hidden border-b border-line bg-bg2">
+      <div className="aurora opacity-70" aria-hidden />
+      <div className="relative text-center">
+        <span className="t-h3 mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface text-accent shadow-card">
+          {p.title.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <span className="font-mono t-fine mt-3 block text-muted">{p.site}.ms.computer</span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The card's picture: Shipyard's screenshot, else the site's own preview
+ * picture (read by the probe), else one given when it was shared, else the live
+ * site in a frame when it allows that, else a plain face.
+ */
+function Cover({ p, st, given }: { p: Place; st: SiteStatus; given?: string }) {
+  const [broken, setBroken] = useState<string[]>([])
+  const pics = [p.img && { src: p.img, top: true }, st.s?.image && { src: st.s.image, top: false }, given && { src: given, top: true }].filter(
+    (x): x is { src: string; top: boolean } => Boolean(x) && !broken.includes((x as { src: string }).src),
+  )
+  const pic = pics[0]
+  if (pic)
+    return (
+      <img
+        src={pic.src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken((b) => [...b, pic.src])}
+        className={`aspect-[16/10] w-full border-b border-line bg-bg2 object-cover ${pic.top ? 'object-top' : 'object-center'}`}
+      />
+    )
+  return st.s?.frames === false ? <Placeholder p={p} /> : <LivePreview url={p.url} title={p.title} />
+}
+
+function SiteCard({ p, st, given, messages, reactions, people, hidden, read, me }: { p: Place; st: SiteStatus; given?: string; messages: Message[] | undefined; reactions: Reaction[]; people: Map<string, Person>; hidden: ReadonlySet<string>; read: number; me: string | null }) {
   const l = p.listing
   const s = summary(messages, hidden)
   const unread = read ? (messages ?? []).filter((m) => m.at > read && m.by !== me && !hidden.has(m.by)).length : 0
   return (
-    <article className="group relative flex flex-col overflow-hidden border border-line bg-white transition-shadow hover:shadow-[0_28px_56px_-28px_rgba(20,16,30,0.45)]">
-      {p.img ? <img src={p.img} alt="" loading="lazy" className="aspect-[16/10] w-full border-b border-line object-cover object-top" /> : <LivePreview url={p.url} title={p.title} />}
+    <article className="lift group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <Cover p={p} st={st} given={given} />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[1.25rem] font-semibold leading-snug tracking-[-0.02em]">
+          <h2 className="t-title">
             {/* the whole card is the link; the links inside sit above it */}
             <a href={href.site(p.site)} className="after:absolute after:inset-0 after:content-[''] group-hover:text-accent">{p.title}</a>
-          </h3>
+          </h2>
           {l?.viaShipyard && (
-            <span title="Deploys on every push with Shipyard" className="shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-[11px] font-bold tracking-normal text-accent2">auto-deploys</span>
+            <span title="Deploys on every push with Shipyard" className="t-label shrink-0 rounded-full bg-accentSoft px-2 py-0.5 text-accentText">auto-deploys</span>
           )}
         </div>
         <div className="mt-1.5"><HealthLine st={st} /></div>
-        {p.desc && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted">{p.desc}</p>}
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+        {p.desc && <p className="t-small mt-1.5 line-clamp-2 text-muted">{p.desc}</p>}
+        <p className="t-fine mt-2 flex flex-wrap items-center gap-x-3 text-muted">
           {p.author && <span>by {p.author}</span>}
           {p.added && <span>{p.addedByMe ? (st.seenUp ? 'shared by you' : 'shared by you · listed once it’s seen live') : 'shared by a visitor'}</span>}
           {l && <span>updated {ago(l.pushedAt)}</span>}
           {l && <a href={l.repoUrl} target="_blank" rel="noopener" className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">code ↗</a>}
           {l?.viaShipyard && <a href={href.track(l.owner, l.repo)} className="relative z-10 inline-flex min-h-[28px] items-center hover:text-accent">deploys</a>}
-          <a href={p.url} target="_blank" rel="noopener" className="relative z-10 ml-auto inline-flex min-h-[28px] items-center font-semibold text-accent hover:underline">open ↗</a>
+          <a href={p.url} target="_blank" rel="noopener" className="t-button relative z-10 ml-auto inline-flex min-h-[28px] items-center text-accent hover:underline">open ↗</a>
         </p>
         <div className="mt-auto pt-4">
           <div className="border-t border-line pt-3">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+            <p className="t-small flex flex-wrap items-center gap-x-3 gap-y-1">
               {reactions.map((r) => (
-                <span key={r.emoji} className="tabular-nums text-ink2">{r.emoji} {r.by.length}</span>
+                <span key={r.emoji} className="tabular text-ink2">{r.emoji} {r.by.length}</span>
               ))}
-              <span className="font-semibold text-ink">{s.messages ? `${s.messages} message${s.messages === 1 ? '' : 's'}` : 'Start the chat'}</span>
-              {unread > 0 && <span className="rounded-full bg-accent px-2 py-px text-[12px] font-semibold text-white">{unread} new</span>}
+              <strong className="text-ink">{s.messages ? `${s.messages} message${s.messages === 1 ? '' : 's'}` : 'Start the chat'}</strong>
+              {unread > 0 && <span className="t-label rounded-full bg-accent px-2 py-px text-white">{unread} new</span>}
             </p>
             {s.last && (
-              <p className="mt-1 truncate text-[13.5px] text-muted">
-                <strong className="font-semibold text-ink2">{label(personOf(people, s.last.by))}</strong> {s.last.text.replace(/\s+/g, ' ')}
+              <p className="t-small mt-1 truncate text-muted">
+                <strong className="text-ink2">{label(personOf(people, s.last.by))}</strong> {s.last.text.replace(/\s+/g, ' ')}
               </p>
             )}
           </div>
@@ -118,22 +161,73 @@ function SiteCard({ p, st, messages, reactions, people, hidden, read, me }: { p:
   )
 }
 
-/** Anyone can add an ms.computer site, with an idea for its chat. It's listed for everyone once the probe has seen it live. */
-function AddSite({ store, known: has }: { store: Store; known: (site: string) => boolean }) {
+type Find = { site: string; state: 'looking' } | { site: string; state: 'found'; src: string } | { site: string; state: 'none' }
+
+/**
+ * Anyone can add an ms.computer site, with an idea for its chat. It's listed
+ * for everyone once the probe has seen it live. Its picture is found on the
+ * site when there is one; if not, they're asked for a screenshot.
+ */
+function AddSite({ store, known: has, pictureOf }: { store: Store | undefined; known: (site: string) => boolean; pictureOf: (site: string) => string | null }) {
   const [text, setText] = useState('')
   const [idea, setIdea] = useState('')
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
+  const [find, setFind] = useState<Find | null>(null)
+  const [upload, setUpload] = useState<{ site: string; data: string } | null>(null)
+  const [shrinking, setShrinking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const site = siteFrom(text)
+  const already = site ? pictureOf(site) : null
+
+  // once a whole address is typed, look for its picture
+  useEffect(() => {
+    if (!site || already) return void setFind(null)
+    let alive = true
+    const t = setTimeout(() => {
+      setFind({ site, state: 'looking' })
+      findPicture(site).then((src) => alive && setFind(src ? { site, state: 'found', src } : { site, state: 'none' }))
+    }, 450)
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [site, already])
+
+  const pick = async (f: File | undefined) => {
+    if (!f || !site) return
+    setError('')
+    setShrinking(true)
+    try {
+      setUpload({ site, data: await shrinkPicture(f) })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setShrinking(false)
+    }
+  }
+
+  const mine = upload && upload.site === site ? upload.data : null
+  const found = find && find.site === site && find.state === 'found' ? find.src : null
   const go = async (e: FormEvent) => {
     e.preventDefault()
-    const site = siteFrom(text)
     if (!site) return setError('Only ms.computer sites: an address like my-site-a1234.ms.computer.')
-    if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+    if (!store) return
+    setBusy(true)
+    try {
+      if (!has(site)) await store.put('sites', site, 1).catch(() => {})
+      if (!already && (mine || found)) await store.put('pictures', site, mine ? { d: mine } : { u: found }).catch(() => {})
+    } finally {
+      setBusy(false)
+    }
     keepDraft(site, idea)
-    location.hash = href.site(site).slice(1)
+    navigateTo(href.site(site))
   }
+
+  const thumb = 'aspect-[16/10] w-[132px] shrink-0 overflow-hidden rounded-lg border border-line bg-bg2'
   return (
-    <form onSubmit={go} className="border border-line bg-white p-4 sm:p-5">
+    <form onSubmit={go} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={text}
@@ -142,13 +236,15 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
             setError('')
           }}
           onFocus={() => setOpen(true)}
-          placeholder="Share a site: my-site-a1234.ms.computer"
+          placeholder="your-app-a1234.ms.computer"
           aria-label="An ms.computer address to share"
           autoCapitalize="off"
           spellCheck={false}
-          className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="t-body rounded-lg min-w-0 flex-1 border border-line bg-bg px-4 py-3 outline-none transition-colors focus:border-accent"
         />
-        <button type="submit" disabled={!text.trim()} className="min-h-[48px] shrink-0 border border-ink bg-ink px-5 text-[15px] font-semibold text-white hover:bg-ink2 disabled:opacity-50">Share it</button>
+        <button type="submit" disabled={!store || !text.trim() || busy || shrinking} className="btn-primary t-button-lg min-h-[48px] shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+          {busy ? 'Sharing…' : 'Share it'}
+        </button>
       </div>
       {open && (
         <textarea
@@ -158,10 +254,61 @@ function AddSite({ store, known: has }: { store: Store; known: (site: string) =>
           maxLength={2000}
           placeholder="Your idea or what you think of it (optional): it opens the site’s chat"
           aria-label="Your idea for the site’s chat"
-          className="mt-2 w-full resize-y border border-line px-4 py-3 text-[15px] outline-none focus:border-accent"
+          className="t-body rounded-lg mt-2 w-full resize-y border border-line bg-bg px-4 py-3 outline-none transition-colors focus:border-accent"
         />
       )}
-      <p className={`mt-2 text-[13.5px] ${error ? 'text-[#b3302a]' : 'text-muted'}`} role={error ? 'alert' : undefined}>
+      <Collapse open={Boolean(site)}>
+        <div className="mt-3 flex items-center gap-4 rounded-lg border border-line bg-bg2/60 p-3" aria-live="polite">
+          {already ? (
+            <>
+              <img src={already} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-top`} />
+              <p className="t-small text-ink2">This site already has a preview picture.</p>
+            </>
+          ) : mine ? (
+            <>
+              <img src={mine} alt="Your screenshot" className={`${thumb} object-cover object-top`} />
+              <p className="t-small text-ink2">
+                <strong className="text-ink">Your screenshot</strong> will be the site’s picture.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="t-button text-accent underline underline-offset-2">Change</button>{' · '}
+                <button type="button" onClick={() => setUpload(null)} className="t-button text-muted underline underline-offset-2 hover:text-ink">Remove</button>
+              </p>
+            </>
+          ) : find?.site === site && find.state === 'found' ? (
+            <>
+              <img src={find.src} alt="" referrerPolicy="no-referrer" className={`${thumb} object-cover object-center`} />
+              <p className="t-small text-ink2">
+                <strong className="text-ink">Found the site’s preview picture.</strong> It goes on the card.{' '}
+                <button type="button" onClick={() => file.current?.click()} className="t-button text-accent underline underline-offset-2">Use my own instead</button>
+              </p>
+            </>
+          ) : find?.site === site && find.state === 'none' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => file.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  void pick(e.dataTransfer.files[0])
+                }}
+                className={`${thumb} t-button grid place-items-center border-dashed text-muted transition-colors hover:border-accent hover:text-accent`}
+              >
+                {shrinking ? 'Shrinking…' : '+ Add picture'}
+              </button>
+              <p className="t-small text-ink2">
+                <strong className="text-ink">No preview picture on this site.</strong> Add a screenshot so its card isn’t blank (optional; drop it here or click). It’s made small and kept with the site.
+              </p>
+            </>
+          ) : (
+            <>
+              <span className={`${thumb} animate-pulse`} />
+              <p className="t-small text-muted">Looking for the site’s preview picture…</p>
+            </>
+          )}
+        </div>
+      </Collapse>
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
+      <p className={`t-small mt-2 ${error ? 'text-danger' : 'text-muted'}`} role={error ? 'alert' : undefined}>
         {error || 'Only sites already live on ms.computer: it’s listed for everyone once Shipyard’s probe has seen it answer (it checks every 5 minutes).'}
       </p>
     </form>
@@ -172,25 +319,25 @@ function GetListed() {
   const session = useSession()
   const repos = session ? `https://github.com/${session.viewer.login}?tab=repositories` : 'https://github.com'
   return (
-    <div className="border border-accent/40 bg-white p-6 md:p-7">
-      <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.02em]">Add your repo and deploys</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted">
+    <div className="rounded-xl border border-accent/40 bg-surface p-6 md:p-7">
+      <h2 className="t-title">Add your repo and deploys</h2>
+      <p className="t-small mt-2 text-muted">
         Tag your repo on GitHub and its card shows your code, your latest push and your deploys. Any ms.computer site
         counts, deployed with Shipyard or not.
       </p>
-      <ol className="mt-5 space-y-4 text-[15px] text-ink2">
+      <ol className="t-small mt-5 space-y-4 text-ink2">
         <li className="flex gap-3">
           <span className="font-mono text-accent">1</span>
           <span>
             On your repo’s GitHub page, click ⚙ next to <em>About</em> and add the topic{' '}
-            <code className="font-mono border border-line bg-bg2 px-1.5 py-0.5 text-[13px]">{TOPIC}</code>{' '}
+            <code className="t-code rounded-lg border border-line bg-bg2 px-1.5 py-0.5">{TOPIC}</code>{' '}
             <CopyButton text={TOPIC} label="Copy" className="ml-1 align-middle" />
           </span>
         </li>
         <li className="flex gap-3">
           <span className="font-mono text-accent">2</span>
           <span>
-            In the same box, set <em>Website</em> to your <span className="font-mono text-[13px]">…ms.computer</span> address.
+            In the same box, set <em>Website</em> to your <span className="t-code">…ms.computer</span> address.
             Deploying with Shipyard? Skip this — the showcase reads the address from your deploys.
           </span>
         </li>
@@ -200,10 +347,10 @@ function GetListed() {
         </li>
       </ol>
       <div className="mt-5 flex flex-wrap gap-2">
-        <a href={repos} target="_blank" rel="noopener" className="border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7d4ff0]">
+        <a href={repos} target="_blank" rel="noopener" className="t-button rounded-lg border border-accent bg-accent px-4 py-2.5 text-white hover:bg-accentHover">
           Open your repos on GitHub ↗
         </a>
-        <a href={href.newSite()} className="border border-line bg-white px-4 py-2.5 text-sm font-semibold hover:border-ink/30">
+        <a href={href.newSite()} className="t-button rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-ink/30">
           No site yet? Start from a template
         </a>
       </div>
@@ -213,8 +360,16 @@ function GetListed() {
 
 type Sort = 'talk' | 'new' | 'name'
 
+// The tagged repos, kept for a while between visits: coming back to the page
+// (Back from a site) then shows the cards in their final order at once, so
+// the scroll lands where it was, and GitHub's 60-an-hour limit isn't spent
+// on every visit.
+const KEEP_MS = 10 * 60_000
+let kept: { at: number; listings: Listing[] } | null = null
+const keptListings = () => (kept && Date.now() - kept.at < KEEP_MS ? kept.listings : null)
+
 export function Showcase() {
-  const [listings, setListings] = useState<Listing[] | null>(null)
+  const [listings, setListings] = useState<Listing[] | null>(keptListings)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>('talk')
@@ -225,11 +380,17 @@ export function Showcase() {
   const { data: watch } = useSummary()
   const index = useMemo(() => statusIndex(watch?.summary), [watch])
   const st = (site: string) => statusOfSite(index, watch?.summary.generated, site)
+  const pictures = usePictures(store, hidden)
+  const pictureOf = (site: string) => placeOf(site).img ?? index.get(site)?.image ?? pictures.get(site) ?? null
 
   useEffect(() => {
+    if (keptListings()) return
     let alive = true
     loadShowcase()
-      .then((l) => alive && setListings(l))
+      .then((l) => {
+        kept = { at: Date.now(), listings: l }
+        if (alive) setListings(l)
+      })
       .catch((e) => alive && setError((e as Error).message))
     return () => {
       alive = false
@@ -247,23 +408,27 @@ export function Showcase() {
       sort === 'name' ? a.title.localeCompare(b.title) : sort === 'new' ? pushed(b) - pushed(a) || a.title.localeCompare(b.title) : last(b) - last(a) || Number(Boolean(a.added)) - Number(Boolean(b.added)) || pushed(b) - pushed(a),
     )
   }, [places, query, sort, rooms, hidden])
+  // when the order changes (a search, a new sort, data arriving), cards glide
+  // to their new places instead of jumping (lib/reorder)
+  const grid = useRef<HTMLDivElement>(null)
+  useReorderGlide(grid, shown.map((p) => p.site).join(' '))
   const homeless = (listings ?? []).filter((l) => !l.url)
   const messages = [...rooms.values()].reduce((n, l) => n + l.length, 0)
 
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[760px]">
           <span className="eyebrow">Showcase</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">
+          <h1 className="page-title">
             See what’s live. Tell them what you think.
           </h1>
-          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
+          <p className="page-lead">
             Every ms.computer site here has its own page: try the site, react, and talk with whoever’s there. No account. The chat
             is kept on ms.computer itself, with no database.
           </p>
-          <p className="font-mono mt-4 text-sm text-muted">
+          <p className="font-mono t-small mt-4 text-muted">
             {places.length} sites{messages > 0 && ` · ${messages} message${messages === 1 ? '' : 's'} from ${new Set([...rooms.values()].flat().map((m) => m.by)).size} people`}
           </p>
         </div>
@@ -274,28 +439,30 @@ export function Showcase() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a site or a maker"
             aria-label="Find a site or a maker"
-            className="min-w-0 flex-1 border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-accent"
+            className="t-body rounded-lg min-w-0 flex-1 border border-line bg-surface px-4 py-3 outline-none focus:border-accent"
           />
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="border border-line bg-white px-3 py-3 text-[15px] outline-none focus:border-accent">
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order" className="t-body rounded-lg border border-line bg-surface px-3 py-3 outline-none focus:border-accent">
             <option value="talk">Latest talk first</option>
             <option value="new">Latest push first</option>
             <option value="name">By name</option>
           </select>
         </div>
-        {store && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} /></div>}
-        {error && (
-          <p className="mt-5 border border-[#f1c2bd] bg-[#fff6f5] p-4 text-[14.5px] text-[#b3302a]">
-            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-[#b3302a]" />
-          </p>
-        )}
-        <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {/* there while the store opens (sharing waits for it), so the cards below don't move down when it's ready */}
+        {store !== null && <div className="mt-4"><AddSite store={store} known={(s) => places.some((p) => p.site === s)} pictureOf={pictureOf} /></div>}
+        <div ref={grid} className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((p) => (
-            <SiteCard key={p.site} p={p} st={st(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
+            <SiteCard key={p.site} p={p} st={st(p.site)} given={pictures.get(p.site)} messages={rooms.get(p.site)} reactions={reactions.get(p.site) ?? []} people={people} hidden={hidden} read={Number(read[p.site]) || 0} me={store?.me ?? null} />
           ))}
         </div>
         {shown.length === 0 && <p className="mt-6 text-muted">Nothing matches “{query}”.</p>}
+        {/* under the cards: it comes when GitHub answers, and mustn't push them down */}
+        {error && (
+          <p className="t-small rounded-xl mt-6 border border-dangerLine bg-dangerSoft p-4 text-danger">
+            Repos tagged on GitHub aren’t shown: {error} <ReportLink preset={{ error }} className="text-danger" />
+          </p>
+        )}
         {homeless.length > 0 && (
-          <p className="mt-6 text-[14px] text-muted">
+          <p className="t-small mt-6 text-muted">
             Tagged, but with no ms.computer address found: {homeless.map((l, i) => <span key={l.repoUrl}>{i ? ', ' : ''}<a href={l.repoUrl} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-accent">{l.owner}/{l.repo}</a></span>)}. Set it as the repo’s Website{homeless.some((l) => l.unchecked) ? ', or try again when GitHub’s hourly limit resets' : ''}.
           </p>
         )}

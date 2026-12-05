@@ -73,7 +73,7 @@ export function collectContext(opts: {
   channel?: string
 }): string[] {
   const lines = [
-    `Page: ${opts.hash || '#/'}`,
+    `Page: ${opts.hash || '/'}`,
     `Shipyard: ${opts.channel ? `${opts.channel} preview · ` : ''}${opts.commit} (built ${opts.builtAt.slice(0, 16).replace('T', ' ')} UTC)`,
     `Browser: ${describeBrowser(opts.ua)} · ${opts.viewport[0]}×${opts.viewport[1]}`,
     `GitHub connected: ${opts.connected ? 'yes' : 'no'}`,

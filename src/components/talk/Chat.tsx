@@ -6,6 +6,7 @@ import { label, MAX_TEXT, mentions, MESSAGE_REACTIONS, onlyEmoji, personOf, same
 import { takeDraft } from '../../lib/draft.ts'
 import { edit, hidePerson, lastRead, markRead, react, send } from '../../lib/useTalk.ts'
 import { Avatar, EmojiGrid, Name, Popover, ReactionChips, share, Text } from './bits'
+import { LinesSkeleton } from '../Skeleton'
 
 const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 const dayOf = (t: number) => new Date(t).toDateString()
@@ -16,7 +17,7 @@ function dayLabel(t: number): string {
   return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })
 }
 const oneLine = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n)}…` : s).replace(/\s+/g, ' ')
-const icon = 'grid h-9 min-w-[36px] place-items-center px-2 text-[14px] text-ink2 hover:bg-bg2'
+const icon = 't-button grid h-9 min-w-[36px] place-items-center px-2 text-ink2 hover:bg-bg2'
 /** Two messages a second apart is talking; faster is a script or a stuck key. */
 const PAUSE_MS = 900
 
@@ -43,10 +44,10 @@ function Saved({ m, online }: { m: Message; online: boolean }) {
   if (m.saved === undefined) return null
   const n = Math.min(m.saved, 3)
   return (
-    <span className="font-mono inline-flex items-center gap-1 text-[11.5px] text-muted" title={n ? `${n} of the 3 replicas confirmed this message` : 'Waiting for a replica. It’s kept in this browser and sent by itself.'}>
+    <span className="t-label inline-flex items-center gap-1 text-muted" title={n ? `${n} of the 3 replicas confirmed this message` : 'Waiting for a replica. It’s kept in this browser and sent by itself.'}>
       <span aria-hidden className="inline-flex gap-[2px]">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={`h-[7px] w-[7px] rounded-full transition-colors duration-300 ${i < n ? 'bg-[#13804a]' : 'bg-line'}`} />
+          <span key={i} className={`h-[7px] w-[7px] rounded-full transition-colors duration-300 ${i < n ? 'bg-success' : 'bg-line'}`} />
         ))}
       </span>
       {n === 0 ? (online ? 'sending' : 'waiting to send') : `${n}/3`}
@@ -70,15 +71,15 @@ function Proof({ m, onClose }: { m: Message; onClose: () => void }) {
   }, [])
   const holders = check?.heldBy.get(heldKey('posts', m.by, m.key)) ?? []
   return (
-    <div className="mt-2 max-w-[460px] border border-accent/40 bg-accentSoft/40 p-3.5 text-[13.5px] leading-relaxed text-ink2">
+    <div className="t-small rounded-xl mt-2 max-w-[460px] border border-accent/40 bg-accentSoft/40 p-3.5 text-ink2">
       <div className="flex items-start justify-between gap-3">
-        <strong className="text-ink">How this message is stored</strong>
+        <strong className="t-title text-ink">How this message is stored</strong>
         <button type="button" onClick={onClose} aria-label="Close" className="-m-2 grid h-9 w-9 place-items-center text-muted hover:text-ink">✕</button>
       </div>
       {error ? (
         <p className="mt-1">Couldn’t ask the replicas: {error}.</p>
       ) : !check ? (
-        <p className="mt-1">Asking all three replicas…</p>
+        <LinesSkeleton label="Asking all three replicas" className="mt-2" />
       ) : (
         <ul className="mt-1.5 space-y-1">
           <li>
@@ -87,11 +88,11 @@ function Proof({ m, onClose }: { m: Message; onClose: () => void }) {
           <li className="flex flex-wrap items-center gap-1.5">
             Held by {holders.length} of {check.replicas.length} replicas:
             {check.replicas.map((r) => (
-              <code key={r.id} className={`font-mono px-1.5 py-0.5 text-[12px] ${holders.includes(r.id) ? 'bg-[#e4f5eb] text-[#13804a]' : 'bg-white text-muted'}`}>{r.id.slice(0, 6)}{holders.includes(r.id) ? ' ✓' : ''}</code>
+              <code key={r.id} className={`t-code px-1.5 py-0.5 ${holders.includes(r.id) ? 'bg-successSoft text-success' : 'bg-surface text-muted'}`}>{r.id.slice(0, 6)}{holders.includes(r.id) ? ' ✓' : ''}</code>
             ))}
           </li>
           {m.signed < check.started && <li>It’s older than every replica running now, so it outlived a redeploy or a restart.</li>}
-          <li>There’s no database. <a href={href.store} className="font-semibold text-accent underline underline-offset-2">How it works</a></li>
+          <li>There’s no database. <a href={href.store} className="t-button text-accent underline underline-offset-2">How it works</a></li>
         </ul>
       )}
     </div>
@@ -321,7 +322,7 @@ export function Chat(p: ChatProps) {
 
   const actions = (m: Message): ReactNode => (
     <div
-      className={`absolute -top-4 right-2 z-20 border border-line bg-white shadow-[0_8px_20px_-10px_rgba(20,16,30,0.4)] ${open === m.ref || menu?.ref === m.ref ? 'flex' : 'hidden'} group-focus-within:flex [@media(hover:hover)]:group-hover:flex`}
+      className={`rounded-lg absolute -top-4 right-2 z-20 border border-line bg-surface shadow-[0_8px_20px_-10px_rgba(20,16,30,0.4)] ${open === m.ref || menu?.ref === m.ref ? 'flex' : 'hidden'} group-focus-within:flex [@media(hover:hover)]:group-hover:flex`}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="relative">
@@ -339,13 +340,13 @@ export function Chat(p: ChatProps) {
       <div className="relative">
         <button type="button" className={icon} aria-label="More" title="More" aria-expanded={menu?.ref === m.ref && menu.kind === 'more'} onClick={() => setMenu((x) => (x?.ref === m.ref && x.kind === 'more' ? null : { ref: m.ref, kind: 'more' }))}>⋯</button>
         {menu?.ref === m.ref && menu.kind === 'more' && (
-          <Popover onClose={() => setMenu(null)} className="right-0 top-full mt-1 w-[210px] py-1 text-[14.5px] [&>button:hover]:bg-bg2 [&>button]:block [&>button]:min-h-[40px] [&>button]:w-full [&>button]:px-3.5 [&>button]:text-left">
+          <Popover onClose={() => setMenu(null)} className="t-button right-0 top-full mt-1 w-[210px] py-1 [&>button:hover]:bg-bg2 [&>button]:block [&>button]:min-h-[40px] [&>button]:w-full [&>button]:px-3.5 [&>button]:text-left">
             <button type="button" onClick={choose(() => void navigator.clipboard.writeText(m.text).then(() => tell('Text copied'), () => tell('Couldn’t copy')))}>Copy text</button>
             <button type="button" onClick={choose(() => void copyLink(m))}>Share link to message</button>
             <button type="button" onClick={choose(() => setProof(m.ref))}>How it’s stored</button>
-            {m.mine && <button type="button" className="text-[#b3302a]" onClick={choose(() => remove(m))}>Delete</button>}
+            {m.mine && <button type="button" className="text-danger" onClick={choose(() => remove(m))}>Delete</button>}
             {!m.mine && <button type="button" onClick={choose(() => hidePerson(m.by))}>Hide {names(m.by)} for me</button>}
-            {p.moderator && <button type="button" className="text-[#b3302a]" onClick={choose(() => void p.moderator!.moderate('posts', m.by, m.key).catch((x) => setError((x as Error).message)))}>Remove for everyone</button>}
+            {p.moderator && <button type="button" className="text-danger" onClick={choose(() => void p.moderator!.moderate('posts', m.by, m.key).catch((x) => setError((x as Error).message)))}>Remove for everyone</button>}
           </Popover>
         )}
       </div>
@@ -353,9 +354,9 @@ export function Chat(p: ChatProps) {
   )
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-white">
+    <div className="relative flex h-full min-h-0 flex-col bg-surface">
       {!status.online && status.replicas.length > 0 && (
-        <p className="border-b border-[#ecd9a8] bg-[#fff8e5] px-4 py-2 text-[13.5px] text-[#7a5410]" role="status">
+        <p className="t-small border-b border-warn/40 bg-warnSoft px-4 py-2 text-warnText" role="status">
           Not connected. You can keep writing: messages wait here and go out by themselves.
         </p>
       )}
@@ -363,8 +364,8 @@ export function Chat(p: ChatProps) {
         {messages.length === 0 && (
           <div className="grid h-full place-items-center px-6 text-center">
             <div>
-              <p className="font-display text-[1.3rem] font-semibold tracking-[-0.02em] text-ink">Nobody has written here yet.</p>
-              <p className="mt-1.5 text-[15px] text-muted">Tell the maker what you liked, what broke, or what you’d build next.</p>
+              <p className="t-title text-ink">Nobody has written here yet.</p>
+              <p className="t-small mt-1.5 text-muted">Tell the maker what you liked, what broke, or what you’d build next.</p>
             </div>
           </div>
         )}
@@ -380,13 +381,13 @@ export function Chat(p: ChatProps) {
           return (
             <div key={m.ref}>
               {newDay && (
-                <div className="my-3 flex items-center gap-3 text-[12.5px] font-semibold text-muted" role="separator">
+                <div className="t-label my-3 flex items-center gap-3 text-muted" role="separator">
                   <span className="h-px flex-1 bg-line" /> {dayLabel(m.at)} <span className="h-px flex-1 bg-line" />
                 </div>
               )}
               {m.ref === firstNew && (
-                <div className="my-2 flex items-center gap-3 text-[12.5px] font-semibold text-[#b3302a]" role="separator">
-                  <span className="h-px flex-1 bg-[#e6b3ae]" /> New
+                <div className="t-label my-2 flex items-center gap-3 text-danger" role="separator">
+                  <span className="h-px flex-1 bg-dangerLine" /> New
                 </div>
               )}
               <article
@@ -394,27 +395,27 @@ export function Chat(p: ChatProps) {
                 onClick={(e) => {
                   if (!(e.target as HTMLElement).closest('a,button') && matchMedia('(hover: none)').matches) setOpen((o) => (o === m.ref ? null : m.ref))
                 }}
-                className={`group relative flex gap-3 px-2 py-[3px] transition-colors duration-500 ${head ? 'mt-2.5' : ''} ${flash === m.ref ? 'bg-[#fff0c2]' : forMe ? 'bg-[#fff9e6] shadow-[inset_2px_0_0_#d99b1c]' : 'hover:bg-bg2/70'}`}
+                className={`group relative flex gap-3 px-2 py-[3px] transition-colors duration-500 ${head ? 'mt-2.5' : ''} ${flash === m.ref ? 'bg-warnSoft' : forMe ? 'bg-warnSoft shadow-[inset_2px_0_0_#d99b1c]' : 'hover:bg-bg2/70'}`}
               >
                 <div className="w-9 shrink-0">
-                  {head ? <Avatar p={who} /> : <time className="font-mono hidden pt-1 text-[10.5px] text-muted group-hover:block">{time(m.at)}</time>}
+                  {head ? <Avatar p={who} /> : <time className="t-fine hidden pt-1 text-muted group-hover:block">{time(m.at)}</time>}
                 </div>
                 <div className="min-w-0 flex-1">
                   {m.reply && (
-                    <button type="button" onClick={() => quoted && jump(quoted.ref)} disabled={!quoted} className="mb-0.5 flex max-w-full items-center gap-1.5 text-left text-[13px] text-muted hover:text-ink2">
+                    <button type="button" onClick={() => quoted && jump(quoted.ref)} disabled={!quoted} className="t-fine mb-0.5 flex max-w-full items-center gap-1.5 text-left text-muted hover:text-ink2">
                       <span aria-hidden className="shrink-0">↱</span>
-                      {quoted ? <><strong className="shrink-0 font-semibold">{names(quoted.by)}</strong><span className="truncate">{oneLine(quoted.text)}</span></> : <em>a message that’s gone or hidden</em>}
+                      {quoted ? <><strong className="shrink-0">{names(quoted.by)}</strong><span className="truncate">{oneLine(quoted.text)}</span></> : <em>a message that’s gone or hidden</em>}
                     </button>
                   )}
                   {head && (
-                    <p className="flex flex-wrap items-baseline gap-x-2 text-[14.5px] leading-snug">
+                    <p className="t-small flex flex-wrap items-baseline gap-x-2">
                       <Name p={who} />
-                      <time dateTime={new Date(m.at).toISOString()} className="text-[12px] text-muted">{time(m.at)}</time>
+                      <time dateTime={new Date(m.at).toISOString()} className="t-fine text-muted">{time(m.at)}</time>
                     </p>
                   )}
-                  <div className={`whitespace-pre-wrap break-words text-ink ${big ? 'text-[2.1rem] leading-tight' : 'text-[15.5px] leading-[1.5]'}`}>
+                  <div className={`whitespace-pre-wrap break-words text-ink ${big ? 'text-[2.1rem] leading-tight' : 't-small'}`}>
                     <Text text={m.text} me={me?.name ?? null} />
-                    {m.edited && <span className="ml-1.5 text-[12px] text-muted" title={`Edited ${new Date(m.signed).toLocaleString()}`}>(edited)</span>}
+                    {m.edited && <span className="t-fine ml-1.5 text-muted" title={`Edited ${new Date(m.signed).toLocaleString()}`}>(edited)</span>}
                   </div>
                   {(rs.length > 0 || m.saved !== undefined) && (
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -431,19 +432,19 @@ export function Chat(p: ChatProps) {
         })}
       </div>
       {below && messages.length > 0 && (
-        <button type="button" onClick={() => { stick.current = true; toEnd(true) }} className="absolute bottom-[116px] left-1/2 z-10 min-h-[36px] -translate-x-1/2 rounded-full border border-line bg-white px-4 text-[13.5px] font-semibold text-ink shadow-[0_10px_24px_-12px_rgba(20,16,30,0.5)] hover:border-ink/30">
+        <button type="button" onClick={() => { stick.current = true; toEnd(true) }} className="t-button absolute bottom-[116px] left-1/2 z-10 min-h-[36px] -translate-x-1/2 rounded-full border border-line bg-surface px-4 text-ink shadow-[0_10px_24px_-12px_rgba(20,16,30,0.5)] hover:border-ink/30">
           {unreadBelow ? `${unreadBelow} new message${unreadBelow === 1 ? '' : 's'} ↓` : 'Latest ↓'}
         </button>
       )}
-      {note && <p role="status" className="absolute bottom-[116px] right-4 z-20 bg-ink px-3 py-1.5 text-[13.5px] text-white">{note}</p>}
+      {note && <p role="status" className="t-small absolute bottom-[116px] right-4 z-20 bg-ink px-3 py-1.5 text-bg">{note}</p>}
 
       {/* composer */}
-      <div className="border-t border-line bg-white px-3 pb-3 pt-1.5 sm:px-4">
-        <p className="h-[20px] truncate text-[12.5px] text-muted" aria-live="polite">
+      <div className="border-t border-line bg-surface px-3 pb-3 pt-1.5 sm:px-4">
+        <p className="t-fine h-[20px] truncate text-muted" aria-live="polite">
           {typingNames.length === 0 ? '' : typingNames.length === 1 ? `${typingNames[0]} is typing…` : typingNames.length === 2 ? `${typingNames[0]} and ${typingNames[1]} are typing…` : 'Several people are typing…'}
         </p>
         {(reply || editing) && (
-          <div className="mb-1.5 flex items-center justify-between gap-3 border-l-2 border-accent bg-bg2 px-3 py-1.5 text-[13.5px]">
+          <div className="t-small mb-1.5 flex items-center justify-between gap-3 border-l-2 border-accent bg-bg2 px-3 py-1.5">
             <span className="min-w-0 truncate text-ink2">
               {editing ? <strong>Editing your message</strong> : <><strong>Replying to {names(reply!.by)}</strong> <span className="text-muted">{oneLine(reply!.text, 70)}</span></>}
             </span>
@@ -452,17 +453,17 @@ export function Chat(p: ChatProps) {
         )}
         <div className="relative">
           {suggestions.length > 0 && (
-            <ul role="listbox" aria-label="People" className="absolute bottom-full left-0 z-30 mb-1 w-[260px] max-w-full border border-line bg-white py-1 shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)]">
+            <ul role="listbox" aria-label="People" className="rounded-lg absolute bottom-full left-0 z-30 mb-1 w-[260px] max-w-full border border-line bg-surface py-1 shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)]">
               {suggestions.map((x, i) => (
                 <li key={x.by} role="option" aria-selected={i === pick}>
-                  <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => complete(x)} className={`flex min-h-[40px] w-full items-center gap-2 px-3 text-left text-[14.5px] ${i === pick ? 'bg-accentSoft' : 'hover:bg-bg2'}`}>
+                  <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => complete(x)} className={`t-small flex min-h-[40px] w-full items-center gap-2 px-3 text-left ${i === pick ? 'bg-accentSoft' : 'hover:bg-bg2'}`}>
                     <Avatar p={x} size={24} /> <Name p={x} />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <div className="flex items-end gap-1 border border-line focus-within:border-accent">
+          <div className="rounded-lg flex items-end gap-1 border border-line focus-within:border-accent">
             <div className="relative self-end">
               <button type="button" aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji((x) => !x)} className="grid h-[46px] w-11 place-items-center text-[20px] hover:bg-bg2">😊</button>
               {emoji && (
@@ -487,16 +488,16 @@ export function Chat(p: ChatProps) {
               placeholder={me?.name ? `Message as ${me.name}` : 'Write a message'}
               aria-label="Message"
               data-lenis-prevent
-              className="max-h-[160px] min-h-[46px] min-w-0 flex-1 resize-none bg-transparent py-[11px] text-[16px] leading-[1.5] outline-none"
+              className="t-body max-h-[160px] min-h-[46px] min-w-0 flex-1 resize-none bg-transparent py-[11px] outline-none"
             />
-            <button type="button" onClick={submit} disabled={!text.trim()} className="m-1 min-h-[38px] shrink-0 self-end bg-accent px-4 text-[14.5px] font-semibold text-white hover:bg-[#7d4ff0] disabled:opacity-40">
+            <button type="button" onClick={submit} disabled={!text.trim()} className="t-button m-1 min-h-[38px] shrink-0 self-end bg-accent px-4 text-white hover:bg-accentHover disabled:opacity-40">
               {editing ? 'Save' : 'Send'}
             </button>
           </div>
         </div>
-        <p className="mt-1.5 flex justify-between gap-3 text-[12.5px] text-muted">
-          <span className={error ? 'text-[#b3302a]' : ''} role={error ? 'alert' : undefined}>{error || 'Public, signed by your browser. Never post secrets.'}</span>
-          {text.length > MAX_TEXT - 300 && <span className={`font-mono shrink-0 ${text.length > MAX_TEXT ? 'text-[#b3302a]' : ''}`}>{text.length}/{MAX_TEXT}</span>}
+        <p className="t-fine mt-1.5 flex justify-between gap-3 text-muted">
+          <span className={error ? 'text-danger' : ''} role={error ? 'alert' : undefined}>{error || 'Public, signed by your browser. Never post secrets.'}</span>
+          {text.length > MAX_TEXT - 300 && <span className={`font-mono shrink-0 ${text.length > MAX_TEXT ? 'text-danger' : ''}`}>{text.length}/{MAX_TEXT}</span>}
         </p>
       </div>
     </div>

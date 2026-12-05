@@ -1,55 +1,40 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { checkSnapshot, GitHubError, parseRepoInput, type Report, type RepoSnapshot } from './lib/checker/index.ts'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { checkErrorText as errorText, checkSnapshot, parseRepoInput, type Report, type RepoSnapshot } from './lib/checker/index.ts'
 import { diffFindings, type Recheck } from './lib/recheck.ts'
 import { fetchSnapshot, headCommit, needsConnect } from './lib/checker/github.ts'
 import { useSession } from './lib/github/client.ts'
-import { useLenis } from './lib/useLenis'
-import { useRoute } from './lib/route'
+import { Outlet, useRouterState } from '@tanstack/react-router'
+import { href, scrollToSection, useShownRoute } from './lib/route'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { RecheckBar } from './components/Recheck'
-import { FilmStory } from './components/FilmStory'
-import { Proof } from './components/Proof'
 import { Features } from './components/Features'
+import { Statement } from './components/Statement'
 import { Guide } from './components/Guide'
-import { StatsStrip } from './components/StatsStrip'
-import { StoreStrip } from './components/StoreStrip'
 import { Gallery } from './components/Gallery'
 import { Faq } from './components/Faq'
 import { ConversionPanel } from './components/ConversionPanel'
 import { ActivityDrawer } from './components/Activity'
-import { ConnectGitHub } from './components/Connect'
+import { ConnectGitHub, SessionLayer } from './components/Connect'
 import { ChannelBanner } from './components/ChannelBanner'
-import { ChunkBoundary, reloadForNewVersion } from './components/ChunkBoundary'
+import { ChunkBoundary } from './components/ChunkBoundary'
+import { importWithRetry } from './lib/loadCode'
 import { ReportButton, ReportDialog, ReportLink } from './components/Report'
+import { PanelSkeleton } from './components/Skeleton'
 
-// a preloaded chunk that's gone (a deploy replaced it): fetch the new version
+// A page's styles are fetched ahead as a hint; if that fails, carry on (the
+// page still works, and the next visit fetches them again). A failed import
+// is left to throw, so importWithRetry can try it again (lib/loadCode).
 if (typeof window !== 'undefined')
   window.addEventListener('vite:preloadError', (e) => {
-    if (reloadForNewVersion()) e.preventDefault()
+    if (/Unable to preload CSS/.test(String((e as Event & { payload?: Error }).payload?.message))) e.preventDefault()
   })
 
-// pages and the results panel load on demand: the home page doesn't need them
-const Results = lazy(() => import('./components/Results').then((m) => ({ default: m.Results })))
-const Track = lazy(() => import('./pages/Track').then((m) => ({ default: m.Track })))
-const DeployCopy = lazy(() => import('./pages/DeployCopy').then((m) => ({ default: m.DeployCopy })))
-const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules })))
-const NewSite = lazy(() => import('./pages/NewSite').then((m) => ({ default: m.NewSite })))
-const Sites = lazy(() => import('./pages/Sites').then((m) => ({ default: m.Sites })))
-const Showcase = lazy(() => import('./pages/Showcase').then((m) => ({ default: m.Showcase })))
-const SiteRoom = lazy(() => import('./pages/SiteRoom').then((m) => ({ default: m.SiteRoom })))
-const Moderate = lazy(() => import('./pages/Moderate').then((m) => ({ default: m.Moderate })))
-const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.Roadmap })))
-const WatchNetwork = lazy(() => import('./pages/WatchNetwork').then((m) => ({ default: m.Network })))
-const WatchSite = lazy(() => import('./pages/WatchSite').then((m) => ({ default: m.SitePage })))
-const WatchHow = lazy(() => import('./pages/WatchHow').then((m) => ({ default: m.How })))
-const Storage = lazy(() => import('./pages/Storage').then((m) => ({ default: m.Storage })))
-const Move = lazy(() => import('./pages/Move').then((m) => ({ default: m.Move })))
-const ClipStage = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.ClipStage })))
-const OgCard = lazy(() => import('./pages/ClipStage').then((m) => ({ default: m.OgCard })))
+// the results panel loads on demand: the home page doesn't need it until a check is done
+const Results = lazy(() => importWithRetry(() => import('./components/Results'), 'Results').then((c) => ({ default: c })))
 
-const FRAME = 'relative mx-auto max-w-frame overflow-x-clip border-x border-line bg-white'
-const STACK = `${FRAME} [&>section:not(:last-child)]:border-b [&>section]:border-line`
+const FRAME = 'relative overflow-x-clip'
+const STACK = `${FRAME} [&>section:not(:last-of-type)]:border-b [&>section]:border-line`
 
 type Check =
   | { state: 'idle' }
@@ -200,21 +185,69 @@ function useWatch(active: boolean, report: Report | null, checkAgain: () => Prom
   return { state, resume, connected: Boolean(session) }
 }
 
-/** While a page's code loads — usually a blink. Same height as a short page, so the footer doesn't jump. */
-function PageLoading() {
+/** While a page's code loads, if that takes more than a blink: the shape of a page, not a word. A screen tall (under the header), so the footer waits below and isn't pushed out when the page arrives. */
+export function PageLoading() {
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20" aria-busy="true">
-      <div className="mx-auto min-h-[50vh] max-w-shell">
-        <p className="text-sm text-muted">Loading…</p>
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14" aria-busy="true" aria-label="Loading the page">
+      <div className="mx-auto min-h-[calc(100svh-4rem)] max-w-shell animate-pulse">
+        <div className="h-3 w-24 rounded bg-line/70" />
+        <div className="mt-5 h-9 w-2/3 max-w-xl rounded bg-line/70" />
+        <div className="mt-4 h-4 w-full max-w-2xl rounded bg-line/50" />
+        <div className="mt-2 h-4 w-5/6 max-w-xl rounded bg-line/50" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-36 rounded border border-line bg-bg2" />
+          ))}
+        </div>
       </div>
     </section>
   )
 }
 
-function errorText(e: unknown): string {
-  return e instanceof GitHubError && e.rateLimitReset
-    ? `${e.message} It resets at ${e.rateLimitReset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-    : (e as Error).message || 'Something went wrong reading the repo.'
+/** A path that isn't a page. */
+export function NotFound() {
+  return (
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
+      <div className="mx-auto min-h-[40vh] max-w-shell">
+        <span className="eyebrow">404</span>
+        <h1 className="page-title">There’s no page here.</h1>
+        <p className="page-lead">The link may be old or mistyped.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href={href.home} className="btn-primary t-button-lg px-5 py-3">Check a repo</a>
+          <a href={href.showcase} className="btn-secondary t-button-lg px-5 py-3">Showcase</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** A thin bar along the top while the next page is on its way (only if it takes a moment). */
+function Progress() {
+  const busy = useRouterState({ select: (s) => s.status === 'pending' })
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!busy) return void setShown(false)
+    const t = setTimeout(() => setShown(true), 120)
+    return () => clearTimeout(t)
+  }, [busy])
+  return (
+    <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2px] overflow-hidden transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`}>
+      <div className="h-full w-1/3 animate-[route-progress_1.1s_ease-in-out_infinite] bg-accent" />
+    </div>
+  )
+}
+
+/** "/proof/how#gaps": scroll to that section once the page has rendered (it may still be loading). */
+function useSectionScroll() {
+  const at = useRouterState({ select: (s) => `${s.location.pathname}#${s.location.hash}` })
+  const was = useRef(window.location.pathname)
+  useEffect(() => {
+    const [path, id] = at.split('#')
+    const samePage = path === was.current
+    was.current = path
+    if (!id) return
+    return scrollToSection(decodeURIComponent(id), samePage)
+  }, [at])
 }
 
 function Home({ repo }: { repo?: string }) {
@@ -224,15 +257,13 @@ function Home({ repo }: { repo?: string }) {
 
   // bring the results into view once they're in
   useEffect(() => {
-    if (check.state === 'done') setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    if (check.state === 'done') setTimeout(() => scrollToSection('results', true), 120)
   }, [check.state])
 
   return (
     <>
-      <div className={FRAME}>
+      <div className={FRAME} data-motion>
         <Hero initial={repo} busy={check.state === 'running'} />
-        {check.state === 'idle' && <StoreStrip />}
-        {check.state === 'idle' && <Guide />}
         {check.state === 'running' && (
           <div className="border-t border-line px-6 py-10 text-center md:px-14" aria-live="polite">
             <p className="font-mono text-sm text-muted">
@@ -249,9 +280,9 @@ function Home({ repo }: { repo?: string }) {
         )}
         {check.state === 'error' && (
           <div className="border-t border-line px-6 py-10 md:px-14" role="alert">
-            <p className="mx-auto max-w-xl border border-[#f1c2bd] bg-[#fff6f5] px-5 py-4 text-center text-[#b3302a]">
+            <p className="rounded-lg mx-auto max-w-xl border border-dangerLine bg-dangerSoft px-5 py-4 text-center text-danger">
               {check.message}{' '}
-              <ReportLink preset={{ error: check.message, details: repo ? [`Repo: ${repo}`] : [] }} className="text-[#b3302a]" />
+              <ReportLink preset={{ error: check.message, details: repo ? [`Repo: ${repo}`] : [] }} className="text-danger" />
             </p>
             {check.connect && (
               <div className="mx-auto mt-5 max-w-xl">
@@ -262,7 +293,7 @@ function Home({ repo }: { repo?: string }) {
         )}
         {check.state === 'done' && (
           <ChunkBoundary>
-          <Suspense fallback={<p className="border-t border-line px-6 py-10 text-center text-sm text-muted">Loading the results…</p>}>
+          <Suspense fallback={<div className="border-t border-line px-5 py-10 md:px-8"><PanelSkeleton label="Loading the results" className="mx-auto max-w-shell" /></div>}>
             <Results
               key={`${check.report.repo.owner}/${check.report.repo.repo}/${check.report.detection.workingDir}`}
               report={check.report}
@@ -274,73 +305,52 @@ function Home({ repo }: { repo?: string }) {
         )}
       </div>
 
-      <FilmStory />
-
-      <div className={STACK}>
-        <Features />
-        <Proof />
-        <StatsStrip />
-        <Gallery />
-        <Faq />
-        <ConversionPanel />
-      </div>
+      {check.state === 'idle' && (
+        <div className={FRAME} data-motion>
+          <Statement />
+          <Features />
+          <Guide />
+          <Gallery />
+          <Faq />
+        </div>
+      )}
     </>
   )
 }
 
-export default function App() {
-  useLenis()
-  const route = useRoute()
-  useEffect(() => {
-    if (route.page !== 'home' || !route.repo) window.scrollTo(0, 0)
-  }, [route])
-  // "#/proof/how?gaps" — scroll to that section once the page has rendered
-  useEffect(() => {
-    const on = () => {
-      const section = window.location.hash.split('?')[1]
-      if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 120)
-    }
-    on()
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-
-  // bare pages for exporting the guide clips and the link-preview image
-  if (route.page === 'clip') return <Suspense fallback={null}><ClipStage id={route.id} /></Suspense>
-  if (route.page === 'og') return <Suspense fallback={null}><OgCard /></Suspense>
+/** The frame around every page: banner, navigation, the page, the closing panel. */
+export function Shell({ children }: { children?: ReactNode }) {
+  // the page on screen (not the one being loaded), so leaving home never shows an empty frame
+  const route = useShownRoute()
+  useSectionScroll()
 
   return (
     <>
+      <Progress />
       <ChannelBanner />
       <Nav />
       <ActivityDrawer />
+      <SessionLayer />
       <ReportDialog />
       {/* on a site's page it would sit on the chat; the page has its own link */}
       {route.page !== 'site' && <ReportButton />}
-      {route.page === 'home' && <Home repo={route.repo} />}
-      {route.page !== 'home' && (
-        <div className={STACK}>
-          <ChunkBoundary key={route.page}>
-          <Suspense fallback={<PageLoading />}>
-          {route.page === 'track' && <Track owner={route.owner} repo={route.repo} />}
-          {route.page === 'deploy' && <DeployCopy key={`${route.owner}/${route.repo}`} owner={route.owner} repo={route.repo} />}
-          {route.page === 'rules' && <Rules />}
-          {route.page === 'new' && <NewSite initial={route.template} />}
-          {route.page === 'sites' && <Sites />}
-          {route.page === 'showcase' && <Showcase />}
-          {route.page === 'site' && <SiteRoom key={route.site} site={route.site} message={route.message} />}
-          {route.page === 'moderate' && <Moderate />}
-          {route.page === 'roadmap' && <Roadmap />}
-          {route.page === 'move' && <Move />}
-          {route.page === 'store' && <Storage />}
-          {route.page === 'proof' && <WatchNetwork />}
-          {route.page === 'proof-site' && <WatchSite slug={route.slug} />}
-          {route.page === 'proof-how' && <WatchHow />}
-          </Suspense>
-          </ChunkBoundary>
-          <ConversionPanel />
-        </div>
-      )}
+      <main id="main">
+        {route.page === 'home' && !children ? (
+          <Home repo={route.repo} />
+        ) : (
+          <div className={STACK} data-motion>
+            <ChunkBoundary resetKey={route.page}>
+              <Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
+            </ChunkBoundary>
+          </div>
+        )}
+      </main>
+      {/* after <main>, so it's the page's footer (contentinfo) and not part of
+          its content; its words rise in like the page's (data-motion), and the
+          page-change curtain moves it with the page (lib/curtain) */}
+      <div id="footer" data-motion>
+        <ConversionPanel />
+      </div>
     </>
   )
 }

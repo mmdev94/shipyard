@@ -15,7 +15,7 @@ export function CopyButton({ text, label = 'Copy', className = '' }: { text: str
           /* clipboard blocked — the text is still selectable */
         }
       }}
-      className={`border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink2 transition-colors hover:border-accent hover:text-accent ${className}`}
+      className={`t-button rounded-lg border border-line bg-surface px-3 py-1.5 text-ink2 transition-colors hover:border-accent hover:text-accent ${className}`}
     >
       {done ? 'Copied ✓' : label}
     </button>

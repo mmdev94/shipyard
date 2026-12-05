@@ -1,5 +1,5 @@
 import type { RepoSnapshot, TreeEntry } from './types.ts'
-import { currentToken } from '../github/client.ts'
+import { currentToken, sessionReady, sessionRefused } from '../github/client.ts'
 import { logActivity } from '../github/activity.ts'
 import { hideRepo } from '../report.ts'
 
@@ -72,6 +72,8 @@ export const isRateLimited = (res: Response) =>
  * the hourly limit — so asking again about something unchanged is free.
  */
 async function apiFetch(fetchImpl: FetchLike, path: string, accept = 'application/vnd.github+json'): Promise<Response> {
+  // a check right after the page loads waits for a token kept in this browser
+  await sessionReady()
   let token = currentToken()
   let res: Response | undefined
   for (let attempt = 0; attempt < 3 && !res; attempt++) {
@@ -81,8 +83,9 @@ async function apiFetch(fetchImpl: FetchLike, path: string, accept = 'applicatio
         headers: { Accept: accept, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       })
       if (token) logActivity('GET', path, res.status)
-      // an expired or revoked token: fall back to reading anonymously
+      // an expired or revoked token: forget it, and read anonymously instead
       if (res.status === 401 && token) {
+        sessionRefused(token)
         token = null
         res = undefined
       }
@@ -107,7 +110,7 @@ async function apiFetch(fetchImpl: FetchLike, path: string, accept = 'applicatio
 export function notFoundMessage(withToken: boolean): string {
   return withToken
     ? 'Couldn’t find that repo or branch. Check the spelling — or, if it’s private, your GitHub connection doesn’t include it: make a token whose Repository access covers this repo and connect again.'
-    : 'Couldn’t find that repo or branch. Check the spelling — or, if it’s private, connect GitHub with a token that covers it, and Shipyard reads it with your token (in this tab only).'
+    : 'Couldn’t find that repo or branch. Check the spelling — or, if it’s private, connect GitHub with a token that covers it, and Shipyard reads it with your token, straight from your browser.'
 }
 
 /** The 404 that a private repo gives to a visitor who isn't connected — worth offering to connect. */
@@ -152,6 +155,7 @@ function limiter(n: number) {
  * files come back as "not modified" (free) and only changed ones are fetched.
  */
 async function readBlob(fetchImpl: FetchLike, owner: string, repo: string, sha: string, path: string): Promise<string | null> {
+  await sessionReady()
   const token = currentToken()
   if (!token) return null
   const api = `/repos/${owner}/${repo}/git/blobs/${sha}`
@@ -160,6 +164,7 @@ async function readBlob(fetchImpl: FetchLike, owner: string, repo: string, sha: 
     headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` },
   })
   logActivity('GET', `${api} (${path})`, res.status)
+  if (res.status === 401) sessionRefused(token)
   return res.ok ? res.text() : null
 }
 
@@ -178,6 +183,7 @@ export async function readRepoFile(
     const res = await fetchImpl(`${RAW}/${r.owner}/${r.repo}/${at}/${enc(path)}`)
     return res.ok ? res.text() : null
   }
+  await sessionReady()
   const token = currentToken()
   if (!token) return null
   const api = `/repos/${r.owner}/${r.repo}/contents/${enc(path)}?ref=${at}`
@@ -186,6 +192,7 @@ export async function readRepoFile(
     headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` },
   })
   logActivity('GET', api, res.status)
+  if (res.status === 401) sessionRefused(token)
   return res.ok ? res.text() : null
 }
 

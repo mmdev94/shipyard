@@ -1,3 +1,4 @@
+import { gsap } from '../../lib/motion'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { placeOf } from '../../lib/directory.ts'
 import { href } from '../../lib/route'
@@ -19,9 +20,9 @@ export function Avatar({ p, size = 36 }: { p: Person; size?: number }) {
 export function Name({ p, className = '' }: { p: Person; className?: string }) {
   return (
     <span className={`min-w-0 ${className}`} title={`ID ${p.id}. Names are picked by their owners; the ID comes from their key and can’t be picked.`}>
-      <span className="font-semibold" style={{ color: `hsl(${hue(p.by)} 60% 34%)` }}>{label(p)}</span>
-      {p.name && <span className="font-mono ml-1 text-[11.5px] text-muted">#{shortId(p.by)}</span>}
-      {p.mine && <span className="ml-1.5 rounded-full bg-accentSoft px-1.5 py-px text-[11px] font-semibold text-accent2">you</span>}
+      <strong style={{ color: `hsl(${hue(p.by)} 60% var(--name-l))` }}>{label(p)}</strong>
+      {p.name && <span className="t-code ml-1 text-muted">#{shortId(p.by)}</span>}
+      {p.mine && <span className="t-label ml-1.5 rounded-full bg-accentSoft px-1.5 py-px text-accentText">you</span>}
     </span>
   )
 }
@@ -31,14 +32,14 @@ export function Text({ text, me }: { text: string; me: string | null }) {
   return (
     <>
       {parts(text).map((p, i) => {
-        if (p.t === 'code') return <code key={i} className="font-mono bg-bg2 px-1 py-0.5 text-[0.9em]">{p.s}</code>
-        if (p.t === 'at') return <span key={i} className={`font-semibold ${me && sameName(me) === sameName(p.name) ? 'bg-[#fff0c2] px-0.5 text-ink' : 'text-accent2'}`}>{p.s}</span>
+        if (p.t === 'code') return <code key={i} className="t-code bg-bg2 px-1 py-0.5">{p.s}</code>
+        if (p.t === 'at') return <strong key={i} className={me && sameName(me) === sameName(p.name) ? 'bg-warnSoft px-0.5 text-ink' : 'text-accentText'}>{p.s}</strong>
         if (p.t === 'link') {
           const site = /^https:\/\/[a-z0-9-]+\.ms\.computer\/?$/.test(p.href) ? siteFrom(p.href) : null
           return (
             <span key={i}>
-              <a href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all text-accent2 underline underline-offset-2 hover:text-accent">{p.s}</a>
-              {site && <a href={href.site(site)} className="ml-1 text-[12px] font-semibold text-accent hover:underline">{placeOf(site).title} chat</a>}
+              <a href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all text-accentText underline underline-offset-2 hover:text-accent">{p.s}</a>
+              {site && <a href={href.site(site)} className="t-button ml-1 text-accent hover:underline">{placeOf(site).title} chat</a>}
             </span>
           )
         }
@@ -48,22 +49,38 @@ export function Text({ text, me }: { text: string; me: string | null }) {
   )
 }
 
+/** One reaction: its emoji pops when its count changes. */
+function Chip({ r, names, onToggle, size }: { r: Reaction; names: (by: string) => string; onToggle: (emoji: string) => void; size: 'sm' | 'lg' }) {
+  const face = useRef<HTMLSpanElement>(null)
+  const count = r.by.length
+  const was = useRef(count)
+  useEffect(() => {
+    if (was.current === count) return
+    const up = count > was.current
+    was.current = count
+    if (!face.current) return
+    gsap.fromTo(face.current, { scale: up ? 1.6 : 0.7, rotation: up ? -12 : 0 }, { scale: 1, rotation: 0, duration: 0.7, ease: 'elastic.out(1, 0.4)' })
+  }, [count])
+  return (
+    <button
+      type="button"
+      aria-pressed={r.mine}
+      aria-label={`${r.emoji}, ${count}${r.mine ? ', including you' : ''}`}
+      title={`${r.by.slice(0, 8).map(names).join(', ')}${count > 8 ? ` and ${count - 8} more` : ''}`}
+      onClick={() => onToggle(r.emoji)}
+      className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 't-button-lg min-h-[40px] px-3' : 't-button min-h-[28px] px-2'} ${r.mine ? 'border-accent bg-accentSoft text-accentText' : 'border-line bg-surface text-ink2 hover:border-ink/30'}`}
+    >
+      <span ref={face} aria-hidden className="inline-block">{r.emoji}</span>
+      <span className="tabular">{count}</span>
+    </button>
+  )
+}
+
 export function ReactionChips({ list, names, onToggle, size = 'sm' }: { list: Reaction[]; names: (by: string) => string; onToggle: (emoji: string) => void; size?: 'sm' | 'lg' }) {
   return (
     <>
       {list.map((r) => (
-        <button
-          key={r.emoji}
-          type="button"
-          aria-pressed={r.mine}
-          aria-label={`${r.emoji}, ${r.by.length}${r.mine ? ', including you' : ''}`}
-          title={`${r.by.slice(0, 8).map(names).join(', ')}${r.by.length > 8 ? ` and ${r.by.length - 8} more` : ''}`}
-          onClick={() => onToggle(r.emoji)}
-          className={`inline-flex items-center gap-1 rounded-full border transition-colors ${size === 'lg' ? 'min-h-[40px] px-3 text-[15px]' : 'min-h-[28px] px-2 text-[13px]'} ${r.mine ? 'border-accent bg-accentSoft text-accent2' : 'border-line bg-white text-ink2 hover:border-ink/30'}`}
-        >
-          <span aria-hidden>{r.emoji}</span>
-          <span className="font-semibold tabular-nums">{r.by.length}</span>
-        </button>
+        <Chip key={r.emoji} r={r} names={names} onToggle={onToggle} size={size} />
       ))}
     </>
   )
@@ -105,15 +122,15 @@ export function Popover({ onClose, className = '', children }: { onClose: () => 
     }
   }, [])
   return (
-    <div ref={box} className={`absolute z-30 border border-line bg-white shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)] ${className}`}>
+    <div ref={box} className={`rounded-lg absolute z-30 border border-line bg-surface shadow-[0_18px_40px_-16px_rgba(20,16,30,0.4)] ${className}`}>
       {children}
     </div>
   )
 }
 
 /** Copies, or hands the link to the phone's share sheet. */
-export async function share(title: string, hash: string): Promise<'shared' | 'copied' | 'failed'> {
-  const url = `${location.origin}${location.pathname}${hash}`
+export async function share(title: string, path: string): Promise<'shared' | 'copied' | 'failed'> {
+  const url = `${location.origin}${path}`
   const phone = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches
   try {
     if (phone) {

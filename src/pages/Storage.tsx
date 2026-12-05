@@ -1,7 +1,7 @@
 import { BackLink } from '../components/BackLink'
 import { CopyButton } from '../components/CopyButton'
 import { StoreLive } from '../components/StoreLive'
-import { href } from '../lib/route'
+import { StoreStart } from '../components/StoreStart'
 import { storeSnippet } from '../lib/store.ts'
 import { STORE_PROOF } from '../lib/storeProof.ts'
 
@@ -32,37 +32,33 @@ const LIMITS: [string, string][] = [
 export function Storage() {
   const code = storeSnippet('guestbook', { notes: 'own' })
   return (
-    <section className="px-6 py-14 md:px-14 md:py-20">
+    <section className="px-5 pb-20 pt-10 md:px-8 md:pb-24 md:pt-14">
       <div className="mx-auto max-w-shell">
         <BackLink />
         <div className="mt-6 max-w-[800px]">
           <span className="eyebrow">Storage</span>
-          <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.035em]">Apps on ms.computer can remember now.</h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <h1 className="page-title">Apps on ms.computer can remember now.</h1>
+          <p className="page-lead">
             Comments, votes, scores, a guestbook: data that outlives a lost replica and a redeploy, on a platform with no database. One pull request adds it, with no account and no extra service.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href={href.home} className="border border-accent bg-accent px-5 py-3 font-semibold text-white hover:bg-[#7d4ff0]">
-              Add it to a repo
-            </a>
-          </div>
+          <StoreStart />
         </div>
 
         <div className="mt-14">
-          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Shipyard runs on it</h2>
-          <p className="mb-5 mt-2 max-w-[64ch] text-muted">The deploys people list in the showcase are kept in this same storage, by this site’s own replicas on ms.computer. This is that data, read and checked by your browser. Every push to Shipyard replaces all three.</p>
+          <h2 className="t-h2">Shipyard runs on it</h2>
+          <p className="t-lead mb-5 mt-2 max-w-[64ch] text-muted">The deploys people list in the showcase are kept in this same storage, by this site’s own replicas on ms.computer. This is that data, read and checked by your browser. Every push to Shipyard replaces all three.</p>
           <StoreLive />
         </div>
 
         {STORE_PROOF.length > 0 && (
           <div className="mt-16">
-            <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">Measured on a test app</h2>
-            <p className="mt-2 max-w-[64ch] text-muted">On ms.computer, 30 November 2026: 20 writes with a second browser watching, then two redeploys with notes being written while they ran.</p>
-            <dl className="mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className="t-h2">Measured on a test app</h2>
+            <p className="t-lead mt-2 max-w-[64ch] text-muted">On ms.computer, 30 November 2026: 20 writes with a second browser watching, then two redeploys with notes being written while they ran.</p>
+            <dl className="rounded-lg mt-6 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
               {STORE_PROOF.map((p) => (
-                <div key={p.label} className="flex flex-col bg-white p-5">
-                  <dt className="order-2 mt-2 text-[14px] leading-relaxed text-muted">{p.label}</dt>
-                  <dd className="font-display text-[1.9rem] font-semibold leading-none tracking-[-0.03em]">{p.value}</dd>
+                <div key={p.label} className="flex flex-col bg-surface p-5">
+                  <dt className="t-small order-2 mt-2 text-muted">{p.label}</dt>
+                  <dd className="t-stat">{p.value}</dd>
                 </div>
               ))}
             </dl>
@@ -71,23 +67,23 @@ export function Storage() {
 
         <div className="mt-16 grid gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">What stands in the way</h2>
+            <h2 className="t-h2">What stands in the way</h2>
             <dl className="mt-5 divide-y divide-line border-y border-line">
               {PROBLEM.map(([t, d]) => (
                 <div key={t} className="py-3.5">
-                  <dt className="font-semibold text-ink">{t}</dt>
-                  <dd className="mt-0.5 text-[15px] text-muted">{d}</dd>
+                  <dt className="t-title text-ink">{t}</dt>
+                  <dd className="t-body mt-0.5 text-muted">{d}</dd>
                 </div>
               ))}
             </dl>
           </div>
           <div>
-            <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">How it gets around it</h2>
+            <h2 className="t-h2">How it gets around it</h2>
             <dl className="mt-5 divide-y divide-line border-y border-line">
               {HOW.map(([t, d]) => (
                 <div key={t} className="py-3.5">
-                  <dt className="font-semibold text-ink">{t}</dt>
-                  <dd className="mt-0.5 text-[15px] text-muted">{d}</dd>
+                  <dt className="t-title text-ink">{t}</dt>
+                  <dd className="t-body mt-0.5 text-muted">{d}</dd>
                 </div>
               ))}
             </dl>
@@ -95,31 +91,31 @@ export function Storage() {
         </div>
 
         <div className="mt-16">
-          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">The code you write</h2>
-          <div className="mt-5 border border-line">
+          <h2 className="t-h2">The code you write</h2>
+          <div className="rounded-lg mt-5 border border-line">
             <div className="flex items-center justify-between border-b border-line bg-bg2 px-4 py-2">
-              <span className="font-mono text-[12px] text-muted">index.html</span>
+              <span className="font-mono t-fine text-muted">index.html</span>
               <CopyButton text={code} />
             </div>
-            <pre className="font-mono overflow-x-auto bg-white p-4 text-[13px] leading-relaxed text-ink2" data-lenis-prevent>
+            <pre className="font-mono t-fine overflow-x-auto bg-surface p-4 text-ink2" data-lenis-prevent>
               {code}
             </pre>
           </div>
         </div>
 
         <div className="mt-16">
-          <h2 className="font-display text-[clamp(1.5rem,3vw,2.1rem)] font-medium tracking-[-0.03em]">What it isn’t</h2>
+          <h2 className="t-h2">What it isn’t</h2>
           <dl className="mt-5 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             {LIMITS.map(([t, d]) => (
               <div key={t}>
-                <dt className="font-semibold text-ink">{t}</dt>
-                <dd className="mt-1 text-[15px] leading-relaxed text-muted">{d}</dd>
+                <dt className="t-title text-ink">{t}</dt>
+                <dd className="t-body mt-1 text-muted">{d}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-8 text-[15px] text-muted">
+          <p className="t-body mt-8 text-muted">
             The library is about 1,400 lines of plain JavaScript with no dependencies:{' '}
-            <a href="https://github.com/mmdev94/shipyard/tree/main/shipyard-store" target="_blank" rel="noopener" className="font-semibold text-accent underline underline-offset-2">
+            <a href="https://github.com/mmdev94/shipyard/tree/v2/shipyard-store" target="_blank" rel="noopener" className="text-accent underline underline-offset-2">
               read it on GitHub ↗
             </a>
           </p>
