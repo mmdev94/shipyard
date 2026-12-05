@@ -58,7 +58,7 @@ export function ReportButton() {
       onFocus={(e) => setHeld(e.currentTarget.matches(':focus-visible'))}
       onBlur={() => setHeld(false)}
       aria-label="Report a problem"
-      // away: no clicks, no focus, nothing for screen readers (the fade is off with reduced motion)
+      // away: no clicks, no focus, nothing for screen readers
       inert={away}
       className={`t-button fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-2 text-muted shadow-pop backdrop-blur transition-opacity duration-300 hover:text-ink sm:px-3.5 ${away ? 'pointer-events-none opacity-0' : ''}`}
     >

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { reduced } from '../lib/motion'
 
 const TEXT =
   'Shipyard turns a GitHub repo into a live ms.computer site. It checks every rule before you deploy, puts each push live at the same address, and keeps your app’s data across updates. No account, and no server of ours in between.'
@@ -7,7 +6,7 @@ const TEXT =
 /**
  * One sentence, lit word by word as you scroll through it: the words start in
  * the quiet grey (still readable) and turn to full ink as the reading line
- * passes them. Static for people who prefer less motion.
+ * passes them.
  */
 export function Statement() {
   const box = useRef<HTMLParagraphElement>(null)
@@ -15,10 +14,6 @@ export function Statement() {
     const el = box.current
     if (!el) return
     const words = [...el.querySelectorAll<HTMLElement>('[data-w]')]
-    if (reduced()) {
-      for (const w of words) w.dataset.on = ''
-      return
-    }
     let raf = 0
     let lit = -1
     const paint = () => {

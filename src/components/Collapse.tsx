@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { gsap, reduced } from '../lib/motion'
+import { gsap } from '../lib/motion'
 
 /**
  * Opens to its content's own height and closes back, its content fading with
@@ -23,7 +23,7 @@ export function Collapse({ open, children, className = '' }: { open: boolean; ch
     const initial = first.current
     first.current = false
     if (!el) return
-    if (reduced() || (initial && open)) {
+    if (initial && open) {
       if (!open) setShown(false)
       return
     }

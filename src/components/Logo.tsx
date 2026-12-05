@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { gsap, reduced } from '../lib/motion'
+import { gsap } from '../lib/motion'
 
 // Shipyard's mark: a split orb. The top half stays, the lower half has moved
 // on: a site leaving GitHub and landing live. No text and no picture of a
@@ -45,7 +45,6 @@ export function Logo({ light = false, tag = false, pulse }: { light?: boolean; t
   const box = useRef<HTMLSpanElement>(null)
   const halves = () => ({ top: box.current?.querySelector('[data-orb="top"]'), bottom: box.current?.querySelector('[data-orb="bottom"]') })
   const part = (open: boolean) => {
-    if (reduced()) return
     const { top, bottom } = halves()
     if (!top || !bottom) return
     if (open) {
@@ -57,7 +56,7 @@ export function Logo({ light = false, tag = false, pulse }: { light?: boolean; t
   }
   const first = useRef(true)
   useEffect(() => {
-    if (first.current || pulse === undefined || reduced()) return void (first.current = false)
+    if (first.current || pulse === undefined) return void (first.current = false)
     const { bottom } = halves()
     if (bottom) gsap.fromTo(bottom, { x: 0 }, { keyframes: [{ x: 4, duration: 0.18, ease: 'power2.out' }, { x: 0, duration: 0.8, ease: 'elastic.out(1, 0.35)' }], overwrite: 'auto' })
   }, [pulse])

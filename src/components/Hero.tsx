@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
-import { gsap, reduced, useGSAP, whenRevealsFree } from '../lib/motion'
+import { gsap, useGSAP, whenRevealsFree } from '../lib/motion'
 import { parseRepoInput } from '../lib/checker/index.ts'
 import { href, navigateTo } from '../lib/route'
 
@@ -10,8 +10,8 @@ const EXAMPLES = [
   { label: 'fastapi/full-stack-fastapi-template', note: 'database' },
 ]
 
-/** The home page's headline and repo box; `titleAs="h2"` where another page shows it under its own h1 (/motion). */
-export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: string; busy: boolean; titleAs?: 'h1' | 'h2' }) {
+/** The home page's headline and repo box. */
+export function Hero({ initial, busy }: { initial?: string; busy: boolean }) {
   const [value, setValue] = useState(initial ?? '')
   const [error, setError] = useState('')
   useEffect(() => {
@@ -39,7 +39,6 @@ export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: strin
   const box = useRef<HTMLElement>(null)
   useGSAP(
     () => {
-      if (reduced()) return
       const q = gsap.utils.selector(box)
       const tl = gsap
         .timeline({ paused: true, defaults: { ease: 'expo.out' } })
@@ -69,7 +68,7 @@ export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: strin
           Storage for ms.computer apps
           <span aria-hidden>→</span>
         </a>
-        <Title className="t-display mt-6 text-ink">
+        <h1 className="t-display mt-6 text-ink">
           {'Deploy on every push.'.split(' ').map((w, i) => (
             <Fragment key={i}>
               <span className="inline-block overflow-hidden pb-[0.06em] align-top">
@@ -78,7 +77,7 @@ export function Hero({ initial, busy, titleAs: Title = 'h1' }: { initial?: strin
             </Fragment>
           ))}
           <span data-line className="text-gradient block pb-1">Keep your data.</span>
-        </Title>
+        </h1>
         {/* 54 of Geist's zeros, in em not ch: the box keeps its width while the fallback font shows */}
         <p data-intro className="t-lead mx-auto mt-5 max-w-[35.1em] text-muted">
           Paste a GitHub repo. Shipyard checks it against every ms.computer rule, puts it live on each push, and keeps your app’s data across updates.

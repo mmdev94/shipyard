@@ -1,12 +1,11 @@
 import { useRef, type CSSProperties } from 'react'
 import { openReport } from '../lib/report.ts'
-import { gsap, reduced, useGSAP, whenRevealsFree } from '../lib/motion'
+import { gsap, useGSAP, whenRevealsFree } from '../lib/motion'
 import { Logo } from './Logo'
-import { MotionSwitch } from './MotionSwitch'
 
 const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
   { title: 'Product', links: [['Check a repo', '/'], ['Templates', '/new'], ['Showcase', '/showcase'], ['My sites', '/sites']] },
-  { title: 'Docs', links: [['What runs on ms.computer', '/rules'], ['Storage', '/storage'], ['Why ms.computer', '/proof'], ['Move a site', '/move'], ['Motion', '/motion']] },
+  { title: 'Docs', links: [['What runs on ms.computer', '/rules'], ['Storage', '/storage'], ['Why ms.computer', '/proof'], ['Move a site', '/move']] },
   {
     title: 'Community',
     links: [
@@ -41,17 +40,14 @@ function Wordmark() {
   useGSAP(
     () => {
       const el = box.current
-      if (!el || reduced()) return
+      if (!el) return
       const row = el.firstElementChild as HTMLElement
       const chars = el.querySelectorAll<HTMLElement>('[data-char]')
       // no CSS transform transition while GSAP owns the letters (it would slide
       // them down before they rise, and lag every frame of the rise); the
       // stylesheet's comes back with clearProps, for the pointed-at lift
       gsap.set(chars, { yPercent: 100, transition: 'color 0.35s ease' })
-      const rise = () =>
-        reduced()
-          ? gsap.set(chars, { clearProps: 'transform,transition' })
-          : gsap.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,transition' })
+      const rise = () => gsap.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05, clearProps: 'transform,transition' })
       const io = new IntersectionObserver(
         ([e]) => {
           if (!e.isIntersecting) return
@@ -72,7 +68,7 @@ function Wordmark() {
           let top = -window.scrollY
           for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop
           const h = el.offsetHeight
-          if (h) lift(reduced() ? 0 : (1 - gsap.utils.clamp(0, 1, (window.innerHeight - top) / h)) * 24)
+          if (h) lift((1 - gsap.utils.clamp(0, 1, (window.innerHeight - top) / h)) * 24)
         })
       }
       follow()
@@ -122,11 +118,6 @@ export function ConversionPanel() {
           <button type="button" onClick={() => openReport()} className="t-small mt-4 text-ink2 underline decoration-line underline-offset-4 hover:decoration-ink">
             Report a problem
           </button>
-          {/* animations: follow the system, or on / off for this browser */}
-          <div className="t-fine mt-5 flex flex-wrap items-center gap-2">
-            <span>Animations</span>
-            <MotionSwitch />
-          </div>
         </div>
         {COLUMNS.map((c) => (
           <div key={c.title}>

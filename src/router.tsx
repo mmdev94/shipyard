@@ -26,7 +26,6 @@ const WatchSite = page(() => import('./pages/WatchSite'), 'SitePage')
 const WatchHow = page(() => import('./pages/WatchHow'), 'How')
 const Storage = page(() => import('./pages/Storage'), 'Storage')
 const Move = page(() => import('./pages/Move'), 'Move')
-const Motion = page(() => import('./pages/Motion'), 'Motion')
 const ClipStage = page(() => import('./pages/ClipStage'), 'ClipStage')
 const OgCard = page(() => import('./pages/ClipStage'), 'OgCard')
 
@@ -109,9 +108,9 @@ const siteMessage = createRoute({
   },
 })
 const moderate = createRoute({ getParentRoute: () => app, path: '/moderate', loader: () => Moderate.preload(), component: () => <Moderate /> })
-// the roadmap page is gone; links to it land on the home page
+// the roadmap and motion pages are gone; links to them land on the home page
 const roadmap = createRoute({ getParentRoute: () => app, path: '/roadmap', beforeLoad: () => { throw redirect({ to: '/', replace: true }) } })
-const motion = createRoute({ getParentRoute: () => app, path: '/motion', loader: () => Motion.preload(), component: () => <Motion /> })
+const motion = createRoute({ getParentRoute: () => app, path: '/motion', beforeLoad: () => { throw redirect({ to: '/', replace: true }) } })
 const move = createRoute({ getParentRoute: () => app, path: '/move', loader: () => Move.preload(), component: () => <Move /> })
 const storage = createRoute({ getParentRoute: () => app, path: '/storage', loader: () => Storage.preload(), component: () => <Storage /> })
 const proof = createRoute({ getParentRoute: () => app, path: '/proof', loader: () => WatchNetwork.preload(), component: () => <WatchNetwork /> })
@@ -202,7 +201,7 @@ export function routeLinks() {
 }
 
 /** The pages the menu and the footer link to, most visited first. */
-const MENU_PAGES = ['/showcase', '/new', '/sites', '/proof', '/rules', '/storage', '/move', '/motion']
+const MENU_PAGES = ['/showcase', '/new', '/sites', '/proof', '/rules', '/storage', '/move']
 
 /**
  * Once the first page is in and the browser has nothing else to do, the code

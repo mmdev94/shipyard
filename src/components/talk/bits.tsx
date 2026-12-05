@@ -1,4 +1,4 @@
-import { gsap, reduced } from '../../lib/motion'
+import { gsap } from '../../lib/motion'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { placeOf } from '../../lib/directory.ts'
 import { href } from '../../lib/route'
@@ -58,7 +58,7 @@ function Chip({ r, names, onToggle, size }: { r: Reaction; names: (by: string) =
     if (was.current === count) return
     const up = count > was.current
     was.current = count
-    if (!face.current || reduced()) return
+    if (!face.current) return
     gsap.fromTo(face.current, { scale: up ? 1.6 : 0.7, rotation: up ? -12 : 0 }, { scale: 1, rotation: 0, duration: 0.7, ease: 'elastic.out(1, 0.4)' })
   }, [count])
   return (

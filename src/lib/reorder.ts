@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { Flip } from 'gsap/Flip'
-import { gsap, reduced, risen } from './motion'
+import { gsap, risen } from './motion'
 
 gsap.registerPlugin(Flip)
 
@@ -12,7 +12,7 @@ gsap.registerPlugin(Flip)
  */
 export function useReorderGlide(grid: RefObject<HTMLElement | null>, order: string, cards = ':scope > article') {
   const was = useRef({ order, state: null as Flip.FlipState | null })
-  if (was.current.order !== order && grid.current && !reduced()) {
+  if (was.current.order !== order && grid.current) {
     // only cards that have finished rising into view: one still waiting (or
     // mid-rise, or so new the reveal engine hasn't taken it in yet) would have
     // the reveal's inline opacity and transform recorded by Flip and put back

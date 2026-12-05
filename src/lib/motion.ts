@@ -1,20 +1,17 @@
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { motionPref, reduced } from './motionPref'
 
 // Shipyard's motion, all in one place. Short and calm: 0.35–0.8 s, things
 // rise into place and settle; only transform and opacity move, nothing waits
 // on an animation to be clicked, and each thing animates once, when it first
-// appears. Everything here is off for people who ask their system for less
-// motion.
+// appears. It runs for everyone, whatever the system's "reduce motion"
+// setting says.
 
 gsap.registerPlugin(useGSAP)
 gsap.defaults({ ease: 'power3.out', duration: 0.6 })
 
 export { gsap, useGSAP }
 
-// keep still when chosen Off here, or when following a system that asks for less motion
-export { reduced } from './motionPref'
 
 /** A stagger that never takes longer than `max` seconds in all, however many things arrive. */
 export const stagger = (n: number, each = 0.07, max = 0.5) => Math.min(each, n > 1 ? max / (n - 1) : each)
@@ -59,7 +56,7 @@ function prep(el: HTMLElement, k: Kind) {
   s.transform = k === 'pop' ? 'scale(0)' : `translateY(${k === 'title' ? 26 : k === 'text' ? 12 : 28}px)`
 }
 
-/** Shows a prepped element at once, as it is (reduced motion switched on). */
+/** Shows a prepped element at once, as it is (one that was scrolled past before it rose). */
 function show(el: HTMLElement) {
   gsap.killTweensOf(el)
   gsap.set(el, { clearProps: 'opacity,transform,clipPath,transition' })
@@ -121,7 +118,7 @@ function play(el: HTMLElement, k: Kind, delay: number) {
 
 /** An SVG line drawing itself from its start. */
 export function draw(path: SVGGeometryElement, delay = 0, duration = 0.9) {
-  if (reduced() || typeof path.getTotalLength !== 'function') return
+  if (typeof path.getTotalLength !== 'function') return
   const len = path.getTotalLength()
   if (!len) return
   gsap.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration, delay, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' })
@@ -133,7 +130,6 @@ export function draw(path: SVGGeometryElement, delay = 0, duration = 0.9) {
  * number meanwhile, its value wins and counting stops.
  */
 export function countText(el: HTMLElement, delay = 0, duration = 1.2) {
-  if (reduced()) return
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   const nodes: Text[] = []
   for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/\d/.test(n.nodeValue ?? '')) nodes.push(n as Text)
@@ -198,7 +194,7 @@ export const whenRevealsFree = (fn: () => void) => void (held ? afterHold.push(f
 
 let started = false
 export function startReveals() {
-  if (started || typeof window === 'undefined' || reduced() || !('IntersectionObserver' in window)) return
+  if (started || typeof window === 'undefined' || !('IntersectionObserver' in window)) return
   started = true
 
   const io = new IntersectionObserver(
@@ -206,8 +202,6 @@ export function startReveals() {
       const shown = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement)
       if (!shown.length) return
       for (const el of shown) io.unobserve(el)
-      // reduced motion switched on since: just show them
-      if (reduced()) return void shown.forEach(show)
       if (held) return void waiting.push(...shown)
       wave(shown, 0)
     },
@@ -227,12 +221,8 @@ export function startReveals() {
     const fresh = [...document.querySelectorAll<HTMLElement>(`[data-motion] :is(${ALL})`)].filter(
       (el) => !seen.has(el) && !el.closest('[data-no-reveal], dialog, [role="dialog"]'),
     )
-    // with reduced motion they're only noted, so turning it off again later
-    // doesn't hide what the visitor is already reading
-    const still = reduced()
     for (const el of fresh) {
       seen.add(el)
-      if (still) continue
       prep(el, kindOf(el))
       io.observe(el)
     }
@@ -259,15 +249,6 @@ export function startReveals() {
   }
   // at most five times a second: reading the boxes costs a style pass while other things move
   window.addEventListener('scroll', () => void (catching ||= window.setTimeout(catchUp, 200)), { passive: true })
-  // someone turns on reduced motion while the site is open: show everything still waiting
-  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
-    // (a choice made on this site wins over the system's)
-    if (!e.matches || motionPref() !== 'system') return
-    for (const el of document.querySelectorAll<HTMLElement>('[data-prep]')) {
-      io.unobserve(el)
-      show(el)
-    }
-  })
   startTilt()
   startEnters()
 }
@@ -275,7 +256,6 @@ export function startReveals() {
 // ── dialogs and drawers arrive instead of appearing ─────────────────────────
 
 function enter(el: HTMLElement) {
-  if (reduced()) return
   const kind = el.dataset.enter ?? (el.tagName === 'DIALOG' ? 'modal' : '')
   if (kind === 'modal') return void gsap.fromTo(el, { opacity: 0, scale: 0.96, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: 0.4, ease: 'power3.out', clearProps: 'opacity,transform' })
   const shade = el.firstElementChild as HTMLElement | null
@@ -319,8 +299,7 @@ function startTilt() {
   const outs = new WeakMap<HTMLElement, gsap.core.Tween>()
   const leave = () => {
     if (!card) return
-    if (reduced()) gsap.set(card, { clearProps: 'transform' })
-    else outs.set(card, gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' }))
+    outs.set(card, gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)', clearProps: 'transform' }))
     card.style.removeProperty('--mx')
     card = null
   }
@@ -328,8 +307,8 @@ function startTilt() {
     'pointermove',
     (e) => {
       let el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt]') ?? null
-      // not while the reveal still owns the card (it sets opacity while it plays), nor with reduced motion
-      if (el && (el.style.opacity || el.hasAttribute('data-prep') || reduced())) el = null
+      // not while the reveal still owns the card (it sets opacity while it plays)
+      if (el && (el.style.opacity || el.hasAttribute('data-prep'))) el = null
       if (el !== card) {
         leave()
         if (!el) return
@@ -358,31 +337,29 @@ function startTilt() {
 
 /** Counts a number up when it first shows; `format` turns the value into text. */
 export function countUp(el: HTMLElement, to: number, format: (v: number) => string, duration = 1.2) {
-  if (reduced()) return void (el.textContent = format(to))
   const o = { v: 0 }
   return gsap.to(o, { v: to, duration, ease: 'power2.out', onUpdate: () => void (el.textContent = format(o.v)) })
 }
 
 /** A button that leans toward the pointer a little and springs back. */
 export function magnetic(el: HTMLElement, strength = 0.18, max = 6) {
-  if (reduced() || window.matchMedia('(hover: none)').matches) return () => {}
+  if (window.matchMedia('(hover: none)').matches) return () => {}
   // made on the first hover: a quickTo is a paused tween in GSAP's global
   // timeline until it plays, so making it up front would keep every button
   // (and the page around it) alive after it leaves the page
   let x: ((v: number) => void) | undefined
   let y: ((v: number) => void) | undefined
   const move = (e: PointerEvent) => {
-    if (reduced()) return
     x ??= gsap.quickTo(el, 'x', { duration: 0.4, ease: 'power3.out' })
     y ??= gsap.quickTo(el, 'y', { duration: 0.4, ease: 'power3.out' })
     const r = el.getBoundingClientRect()
     x(gsap.utils.clamp(-max, max, (e.clientX - (r.left + r.width / 2)) * strength))
     y(gsap.utils.clamp(-max, max, (e.clientY - (r.top + r.height / 2)) * strength))
   }
-  const leave = () => (reduced() ? gsap.set(el, { x: 0, y: 0, scale: 1 }) : gsap.to(el, { x: 0, y: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' }))
+  const leave = () => gsap.to(el, { x: 0, y: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' })
   // a little squish when pressed
-  const down = () => void (reduced() || gsap.to(el, { scale: 0.96, duration: 0.12, ease: 'power2.out' }))
-  const up = () => void (reduced() || gsap.to(el, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' }))
+  const down = () => void gsap.to(el, { scale: 0.96, duration: 0.12, ease: 'power2.out' })
+  const up = () => void gsap.to(el, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' })
   el.classList.add('magnet')
   el.addEventListener('pointermove', move)
   el.addEventListener('pointerleave', leave)
@@ -400,7 +377,7 @@ export function magnetic(el: HTMLElement, strength = 0.18, max = 6) {
 /** Every .btn-primary on the page leans toward the pointer (added as they appear). */
 let magnets = false
 export function startMagnets() {
-  if (magnets || typeof window === 'undefined' || reduced()) return
+  if (magnets || typeof window === 'undefined') return
   magnets = true
   const done = new WeakSet<Element>()
   const scan = () => {

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
-import { gsap, reduced } from '../lib/motion'
+import { gsap } from '../lib/motion'
 import { Logo } from './Logo'
 import { SessionChip, SessionRow } from './Connect'
 import { useSession } from '../lib/github/client.ts'
@@ -25,7 +25,7 @@ const DOCS: { label: string; note: string; href: string; pages: Page[] }[] = [
   { label: 'FAQ', note: 'Short answers', href: '/#faq', pages: [] },
 ]
 
-export const linkClass = (on: boolean) =>
+const linkClass = (on: boolean) =>
   `t-nav relative overflow-hidden rounded-full px-3.5 py-1.5 transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`
 
 /**
@@ -33,7 +33,7 @@ export const linkClass = (on: boolean) =>
  * where it leaves. Put <Hover /> inside the link and these on the link.
  */
 const hoverAt = (e: RPointerEvent<HTMLElement>, enter: boolean) => {
-  if (e.pointerType === 'touch' || reduced()) return
+  if (e.pointerType === 'touch') return
   const el = e.currentTarget
   const dot = el.querySelector<HTMLElement>('[data-hover]')
   if (!dot) return
@@ -43,7 +43,7 @@ const hoverAt = (e: RPointerEvent<HTMLElement>, enter: boolean) => {
   // overwrite: a quick pass's leave must win over its enter, or the circle stays grown
   gsap.to(dot, enter ? { scale: cover, duration: 0.5, ease: 'power3.out', overwrite: true } : { scale: 0, duration: 0.4, ease: 'power3.in', overwrite: true })
 }
-export const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
+const hoverProps = { onPointerEnter: (e: RPointerEvent<HTMLElement>) => hoverAt(e, true), onPointerLeave: (e: RPointerEvent<HTMLElement>) => hoverAt(e, false) }
 export function Hover() {
   return <span data-hover aria-hidden className="pointer-events-none absolute -z-10 -ml-1 -mt-1 h-2 w-2 scale-0 rounded-full bg-ink/[0.07]" />
 }
@@ -52,7 +52,7 @@ export function Hover() {
  * The highlight behind the current page's link. Moving to another page, it
  * stretches toward the new link, then snaps onto it.
  */
-export function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObject<HTMLElement | null>, page: unknown) {
+function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.RefObject<HTMLElement | null>, page: unknown) {
   const at = useRef<{ x: number; w: number } | null>(null)
   const place = (animate: boolean) => {
     const box = nav.current
@@ -72,7 +72,7 @@ export function useGlide(nav: React.RefObject<HTMLElement | null>, pill: React.R
     const from = at.current
     at.current = next
     gsap.killTweensOf(p)
-    if (!animate || !from || reduced()) {
+    if (!animate || !from) {
       gsap.set(p, { x: next.x, width: next.w, opacity: 1, scale: 1 })
       return
     }
@@ -109,7 +109,7 @@ function DocsMenu({ page, onPick }: { page: Page; onPick: (p: Page, e: RMouseEve
   useEffect(() => setOpen(false), [page])
   // drops in, its entries following one after another
   useLayoutEffect(() => {
-    if (!open || !menu.current || reduced()) return
+    if (!open || !menu.current) return
     gsap.fromTo(menu.current, { opacity: 0, y: -8, scale: 0.97, xPercent: -50 }, { opacity: 1, y: 0, scale: 1, xPercent: -50, duration: 0.3, ease: 'power3.out' })
     gsap.fromTo(menu.current.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.035, delay: 0.05, ease: 'power3.out' })
   }, [open])
@@ -181,7 +181,7 @@ function useMobileMenu(open: boolean) {
       gsap.set(lines[1], { svgOrigin: '10 10' })
       gsap.set(lines[2], { svgOrigin: '10 14' })
     }
-    const d = reduced() ? 0 : 0.35
+    const d = 0.35
     gsap.to(lines[0], { y: open ? 4 : 0, rotation: open ? 45 : 0, duration: d, ease: 'power3.inOut', overwrite: true })
     gsap.to(lines[1], { opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1, duration: d * 0.7, overwrite: true })
     gsap.to(lines[2], { y: open ? -4 : 0, rotation: open ? -45 : 0, duration: d, ease: 'power3.inOut', overwrite: true })
@@ -201,11 +201,6 @@ function useMobileMenu(open: boolean) {
     const y = b ? b.top + b.height / 2 - r.top : -24
     const closed = `circle(0px at ${x}px ${y}px)`
     const full = `circle(${Math.hypot(r.width, r.height) * 1.1}px at ${x}px ${y}px)`
-    if (reduced()) {
-      gsap.set([el, ...entries], { clearProps: 'clipPath,opacity,transform' })
-      if (!open) setShown(false)
-      return
-    }
     // from wherever the circle is now (mid-way when toggled again quickly)
     const now = el.style.clipPath
     if (open) {

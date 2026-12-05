@@ -3,7 +3,7 @@ import { canKeepHere, endedOnItsOwn, signIn, signOut, useNotice, useRestoring, u
 import { isWrite, setActivityOpen, useActivity } from '../lib/github/activity.ts'
 import { DAY, keepPrefOr, MAX_DAYS, parseDays, setKeepPref, untilText } from '../lib/github/keep.ts'
 import { CONNECT_PERMISSIONS, connectTokenUrl, tokenDays } from '../lib/setup'
-import { gsap, reduced } from '../lib/motion'
+import { gsap } from '../lib/motion'
 import { useRoute } from '../lib/route'
 import { ActivityButton } from './Activity'
 import { SECRET_FIELD } from '../lib/secretField'
@@ -397,7 +397,7 @@ export function SessionChip() {
   }, [s])
   // drops in, its entries following one after another (as the Docs menu does)
   useLayoutEffect(() => {
-    if (!open || !menu.current || reduced()) return
+    if (!open || !menu.current) return
     gsap.fromTo(menu.current, { opacity: 0, y: -8, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'power3.out', clearProps: 'opacity,transform' })
     gsap.fromTo(menu.current.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.035, delay: 0.05, ease: 'power3.out', clearProps: 'opacity,transform' })
   }, [open])

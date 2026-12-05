@@ -34,7 +34,6 @@ export type Route =
   | { page: 'proof' }
   | { page: 'proof-site'; slug: string }
   | { page: 'proof-how' }
-  | { page: 'motion' }
   | { page: 'clip'; id: string }
   | { page: 'og' }
   | { page: 'notfound' }
@@ -52,7 +51,6 @@ export function parseRoute(path: string): Route {
   if (parts[0] === 'move') return { page: 'move' }
   if (parts[0] === 'storage') return { page: 'store' }
   if (parts[0] === 'moderate') return { page: 'moderate' }
-  if (parts[0] === 'motion') return { page: 'motion' }
   if (parts[0] === 'proof') {
     if (parts[1] === 'site' && /^[a-z0-9-]+$/.test(parts[2] ?? '')) return { page: 'proof-site', slug: parts[2] }
     if (parts[1] === 'how') return { page: 'proof-how' }
@@ -67,8 +65,8 @@ export function parseRoute(path: string): Route {
     return { page: 'deploy', owner: parts[1], repo: parts[2] }
   }
   if (parts[0] === 'check' && parts.length >= 3) return { page: 'home', repo: parts.slice(1).join('/') }
-  // the home page; a short /check/… and the old roadmap address land there too
-  if (!parts.length || parts[0] === 'check' || parts[0] === 'roadmap') return { page: 'home' }
+  // the home page; a short /check/… and the old roadmap and motion addresses land there too
+  if (!parts.length || parts[0] === 'check' || parts[0] === 'roadmap' || parts[0] === 'motion') return { page: 'home' }
   // not a page: no menu link is "current" for it
   return { page: 'notfound' }
 }
@@ -181,8 +179,6 @@ export function backLabel(r: Route): string {
       return 'Move my site'
     case 'moderate':
       return 'Moderation'
-    case 'motion':
-      return 'Motion'
     case 'store':
       return 'Storage'
     case 'proof':

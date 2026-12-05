@@ -5,10 +5,10 @@
 //
 // Rules: another page gets the curtain; moving within a page doesn't (home and
 // a check, a #section, a message on a site); browser back/forward gets it on a
-// computer but not on touch screens (their swipe-back already animates); with
-// reduced motion there's none at all. The old page takes no clicks while
+// computer but not on touch screens (their swipe-back already animates). The
+// old page takes no clicks while
 // covered, scrolling waits, and focus moves to the new page's title.
-import { gsap, holdReveals, releaseReveals, reduced } from './motion'
+import { gsap, holdReveals, releaseReveals } from './motion'
 import { stopGlide } from './smooth'
 import { backLabel, parseRoute, previousPage, samePage } from './route'
 import { setActivityOpen } from './github/activity'
@@ -281,7 +281,7 @@ export async function go(href: string, opts: { replace?: boolean } = {}): Promis
     return
   }
   const other = !samePage(window.location.pathname, url.pathname)
-  if (reduced() || !other) {
+  if (!other) {
     await router.navigate({ href: target, replace: opts.replace })
     // focus as after the curtain: what the click asked for, else another page's title
     const then = afterNav
@@ -310,7 +310,7 @@ export async function go(href: string, opts: { replace?: boolean } = {}): Promis
 /** The in-app "← Back" link: the curtain, then back (on touch screens too). */
 export async function goBack() {
   // no curtain: the browser's own Back, which moves focus to the page's title (startCurtain)
-  if (!router || phase !== 'idle' || reduced()) return void window.history.back()
+  if (!router || phase !== 'idle') return void window.history.back()
   const to = previousPage()?.path ?? '/'
   const g = gen
   await cover(label(to))
@@ -320,25 +320,6 @@ export async function goBack() {
   window.history.back()
   await hold(ready)
   if (g === gen) await reveal()
-}
-
-/**
- * Plays the curtain on the spot, for the /motion review page. Not with
- * reduced motion: the curtain is hidden then, so all it would do is freeze
- * the page for a moment and nudge it up and down.
- */
-export async function playCurtainDemo() {
-  if (phase !== 'idle' || reduced()) return
-  build()
-  // focus goes back where it was (the button), not to the page's title
-  const was = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  const then = afterNav
-  afterNav = () => was?.focus({ preventScroll: true })
-  await cover('Shipyard')
-  await new Promise((r) => setTimeout(r, 650))
-  await hold(Promise.resolve())
-  await reveal()
-  afterNav = then
 }
 
 /**
@@ -391,9 +372,9 @@ export function startCurtain(r: Router) {
         return false
       }
       const other = !samePage(currentLocation.pathname, nextLocation.pathname)
-      if (phase !== 'idle' || reduced() || !finePointer() || !other) {
-        // no curtain (reduced motion, a touch screen, a Back during the
-        // reveal): focus still moves to the page's title, once it's in
+      if (phase !== 'idle' || !finePointer() || !other) {
+        // no curtain (a touch screen, a Back during the reveal): focus still
+        // moves to the page's title, once it's in
         if (other) void resolved().then(focusTitle)
         return false
       }
