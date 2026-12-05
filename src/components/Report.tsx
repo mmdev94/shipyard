@@ -20,8 +20,10 @@ export function ReportLink({ preset, className = '' }: { preset: ReportPreset; c
 /**
  * The small button on every page. It steps aside while the footer is on
  * screen: it would sit on the giant wordmark there, and the footer has a
- * "Report a problem" of its own. (It stays while the dialog is open, so the
- * focus can come back to it.)
+ * "Report a problem" of its own. On a phone it also steps aside while the page
+ * scrolls down, so it doesn't sit on what's being read or tapped, and comes
+ * back on the way up. (It stays while the dialog is open, so the focus can
+ * come back to it.)
  */
 export function ReportButton() {
   // the footer is on screen; taken as so until it's been found, so the button fades in rather than out on a short page
@@ -35,7 +37,20 @@ export function ReportButton() {
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  const away = footer && !held
+  // a phone scrolling down (past the first screenful)
+  const [reading, setReading] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const on = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 12) return
+      setReading(y > last && y > 160 && window.innerWidth < 640)
+      last = y
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  const away = (footer || reading) && !held
   return (
     <button
       type="button"

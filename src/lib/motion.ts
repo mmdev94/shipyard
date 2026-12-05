@@ -243,6 +243,22 @@ export function startReveals() {
     raf = requestAnimationFrame(scan)
   }).observe(document.body, { childList: true, subtree: true })
   scan()
+  // A waiting element that ends up above the screen without ever crossing it
+  // (a list re-sorted while the visitor scrolled fast past it) never gets an
+  // entry from the observer: show it as it is, so scrolling back up finds it
+  // there instead of a blank. (Not while the curtain holds: those play when it lifts.)
+  let catching = 0
+  const catchUp = () => {
+    catching = 0
+    if (held) return
+    for (const el of document.querySelectorAll<HTMLElement>('[data-motion] [data-prep]')) {
+      if (el.getBoundingClientRect().bottom >= 0) continue
+      io.unobserve(el)
+      show(el)
+    }
+  }
+  // at most five times a second: reading the boxes costs a style pass while other things move
+  window.addEventListener('scroll', () => void (catching ||= window.setTimeout(catchUp, 200)), { passive: true })
   // someone turns on reduced motion while the site is open: show everything still waiting
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
     // (a choice made on this site wins over the system's)
